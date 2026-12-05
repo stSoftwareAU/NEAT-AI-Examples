@@ -48,6 +48,7 @@ import { join } from "@std/path";
 import {
   Creature,
   type CreatureExport,
+  foldTracedConstantsIndexed,
   type NeatOptions,
   safeWriteJson,
 } from "@stsoftware/neat-ai";
@@ -418,64 +419,91 @@ export function pruneConstantNeurons(
   constants: ReadonlyArray<{ index: number; constantOutput: number }>,
 ): PrunedNeuronRecord[] {
   if (constants.length === 0) return [];
-  const constantByIndex = new Map<number, number>();
-  for (const c of constants) constantByIndex.set(c.index, c.constantOutput);
-
-  const records = new Map<number, PrunedNeuronRecord>();
-  for (const c of constants) {
-    records.set(c.index, {
-      neuronIndex: c.index,
-      constantOutput: c.constantOutput,
-      biasFoldTargets: [],
-    });
-  }
-
-  // Fold every outgoing synapse from a constant neuron into the target's
-  // bias, then drop those synapses. We also drop synapses that lead INTO
-  // a constant neuron (they carry no information for the surviving
-  // network).
-  const survivingSynapses: NetworkSynapse[] = [];
-  for (const s of network.synapses) {
-    if (constantByIndex.has(s.from)) {
-      const v = constantByIndex.get(s.from) as number;
-      network.neurons[s.to].bias += s.weight * v;
-      const rec = records.get(s.from) as PrunedNeuronRecord;
-      if (!rec.biasFoldTargets.includes(s.to)) {
-        rec.biasFoldTargets.push(s.to);
-      }
-      continue;
+  // Transient buffer indices avoid serialising a UUID graph that this
+  // analytical view does not own. All folding and survivor selection is Rust.
+  const biases = new Float64Array(network.neurons.length);
+  const squashes = new Uint8Array(network.neurons.length);
+  for (let index = 0; index < network.neurons.length; index++) {
+    const neuron = network.neurons[index];
+    // Input bias is an unused Infinity sentinel in Creature; it is not a core parameter.
+    biases[index] = index < network.inputCount ? 0 : neuron.bias;
+    switch (neuron.squash) {
+      case "IDENTITY":
+        squashes[index] = 0;
+        break;
+      case "LOGISTIC":
+        squashes[index] = 6;
+        break;
+      case "TANH":
+        squashes[index] = 7;
+        break;
+      default:
+        throw new Error(`Unsupported analytical squash ${neuron.squash}`);
     }
-    if (constantByIndex.has(s.to)) {
-      // Drop synapses targeting a pruned neuron — the neuron is gone.
-      continue;
+  }
+  const from = new Uint32Array(network.synapses.length);
+  const to = new Uint32Array(network.synapses.length);
+  const weights = new Float64Array(network.synapses.length);
+  for (let index = 0; index < network.synapses.length; index++) {
+    const edge = network.synapses[index];
+    if (
+      !Number.isInteger(edge.from) || !Number.isInteger(edge.to) || edge.from < 0 || edge.to < 0 ||
+      edge.from >= network.neurons.length || edge.to >= network.neurons.length
+    ) {
+      throw new Error("Analytical synapse endpoints must be non-negative integer indices");
     }
-    survivingSynapses.push(s);
+    from[index] = edge.from;
+    to[index] = edge.to;
+    weights[index] = edge.weight;
   }
-
-  // Sort each record's targets ascending for stable reporting.
-  for (const rec of records.values()) {
-    rec.biasFoldTargets.sort((a, b) => a - b);
+  const indices = new Uint32Array(constants.length);
+  const values = new Float64Array(constants.length);
+  for (let index = 0; index < constants.length; index++) {
+    const constant = constants[index];
+    if (
+      !Number.isInteger(constant.index) || constant.index < 0 ||
+      constant.index >= network.neurons.length
+    ) {
+      throw new Error("Analytical constant must name a non-negative integer index");
+    }
+    indices[index] = constant.index;
+    values[index] = constant.constantOutput;
   }
-
-  // Rebuild the neurons array without the pruned ones; build an
-  // old-index → new-index translation table for synapse re-indexing.
-  const newNeurons: NetworkNeuron[] = [];
-  const remap = new Map<number, number>();
-  for (let i = 0; i < network.neurons.length; i++) {
-    if (constantByIndex.has(i)) continue;
-    const newIdx = newNeurons.length;
-    remap.set(i, newIdx);
-    newNeurons.push({ ...network.neurons[i], index: newIdx });
-  }
-
-  network.neurons = newNeurons;
-  network.synapses = survivingSynapses.map((s) => ({
-    from: remap.get(s.from) as number,
-    to: remap.get(s.to) as number,
-    weight: s.weight,
+  const result = foldTracedConstantsIndexed({
+    input: network.inputCount,
+    output: network.outputCount,
+    biases,
+    squashes,
+    from,
+    to,
+    weights,
+    indices,
+    values,
+  });
+  const neurons = result.neurons.map((neuron, index) => ({
+    ...network.neurons[neuron.index],
+    index,
+    bias: neuron.index < network.inputCount ? network.neurons[neuron.index].bias : neuron.bias,
   }));
-
-  return [...records.values()].sort((a, b) => a.neuronIndex - b.neuronIndex);
+  const synapses: NetworkSynapse[] = new Array(result.synapseTriples.length / 3);
+  for (let index = 0; index < synapses.length; index++) {
+    const offset = index * 3;
+    const original = result.synapseTriples[offset];
+    synapses[index] = {
+      from: result.synapseTriples[offset + 1],
+      to: result.synapseTriples[offset + 2],
+      weight: network.synapses[original].weight,
+    };
+  }
+  const records = result.records.map((record) => ({
+    neuronIndex: record.index,
+    constantOutput: record.constantOutput,
+    biasFoldTargets: record.biasFoldTargets,
+  }));
+  // Publish only after the entire response has passed the adapter's checks.
+  network.neurons = neurons;
+  network.synapses = synapses;
+  return records;
 }
 
 /** Snapshot the topology for the SVG renderer. */
