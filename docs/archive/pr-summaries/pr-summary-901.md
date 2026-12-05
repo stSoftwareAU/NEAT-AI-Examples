@@ -18,16 +18,18 @@ TypeScript adapter are merged and released. The committed dependency remains 7.1
 dependency points to an unmerged revision. Normal `./bump-deps.sh` must install the compatible
 release and refresh the lockfile before this staged source change can merge.
 
-Verification against the local `local-compaction-indexed` WASM64 build (not a release):
+Verification against local WASM64 builds (latest `local-compaction-final`, not a release):
 
 - The five frozen `pruneConstantNeurons` tests pass unchanged, including chained observed values,
   exact reports, held-out scores and the unchanged saved champion.
 - An exact whole-network and report comparison with the legacy implementation passes at 268 neurons
   / 9,665 edges / 32 removals and 780 neurons / 79,651 edges / 96 removals.
-- Initial transport benchmarks under concurrent CI load measured legacy/indexed times of 23.4/17.1
-  ms and 95.5/94.8 ms respectively. These are diagnostic timings, not a release performance claim;
-  quiet final timings remain required. The prior JSON transport was 27.4 times slower on the larger
-  fixture and is not used by this cutover.
+- A controlled run exposed a 1.55x/1.25x regression in the original indexed decoder despite the
+  misleading busy-host timings. The adapter now validates a typed view of Rust's survivor triples,
+  and this caller hydrates final edges directly, eliminating one intermediate object per edge. Exact
+  parity still passes. The subsequent run measured legacy/indexed times of 2.3/2.1 ms and 24.0/22.2
+  ms respectively (1.08x faster at both sizes). Final release-bundle quiet timings remain required;
+  the prior JSON transport's 27.4x slowdown is also avoided.
 - Input neurons carry an unused Infinity bias sentinel in the analytical view. Buffer packing sends
   zero for this unused slot, and decoding preserves the original input metadata. All computational
   parameters still pass Rust's finite-value checks.

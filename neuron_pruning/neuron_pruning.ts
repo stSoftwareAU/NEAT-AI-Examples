@@ -485,11 +485,16 @@ export function pruneConstantNeurons(
     index,
     bias: neuron.index < network.inputCount ? network.neurons[neuron.index].bias : neuron.bias,
   }));
-  const synapses = result.synapses.map((edge) => ({
-    from: edge.from,
-    to: edge.to,
-    weight: network.synapses[edge.index].weight,
-  }));
+  const synapses: NetworkSynapse[] = new Array(result.synapseTriples.length / 3);
+  for (let index = 0; index < synapses.length; index++) {
+    const offset = index * 3;
+    const original = result.synapseTriples[offset];
+    synapses[index] = {
+      from: result.synapseTriples[offset + 1],
+      to: result.synapseTriples[offset + 2],
+      weight: network.synapses[original].weight,
+    };
+  }
   const records = result.records.map((record) => ({
     neuronIndex: record.index,
     constantOutput: record.constantOutput,
