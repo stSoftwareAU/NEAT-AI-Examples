@@ -13,10 +13,18 @@ f64 bias arithmetic, sorted original-index reporting and unselected neurons. The
 pipeline is not a substitute: it detects structural constants itself and performs additional
 rewrites.
 
-This cutover is **not release-ready** until the additive `tracedConstants` core mode and public
-TypeScript adapter are merged and released. The committed dependency remains 7.1.41; no production
-dependency points to an unmerged revision. Normal `./bump-deps.sh` must install the compatible
-release and refresh the lockfile before this staged source change can merge.
+This cutover is **not release-ready** until the public TypeScript adapter is merged and released.
+The additive core mode is now published in core `v0.30.2`. The committed dependency remains 7.1.41;
+no production dependency points to an unmerged revision. Normal `./bump-deps.sh` must install the
+compatible release and refresh the lockfile before this staged source change can merge.
+
+Follow-up verification after core PR #910 merged used its actual published WASM bundle at
+`ca0a73d326567799f5bf024bb17f68c9d7339ce4`, through the candidate TypeScript adapter at `dd781c2`.
+All 18 analytical tests passed with type checking, including all five unchanged frozen pruning
+tests. Seven evolution/rendering tests were filtered from this focused run; this is not a full
+Examples quality result or a published TypeScript dependency. The temporary import map remains
+outside the repository. Full quality and the dependency update still wait for the TypeScript cutover
+release.
 
 Verification against local WASM64 builds (latest `local-compaction-preflight`, not a release):
 
