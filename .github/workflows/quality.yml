@@ -225,7 +225,12 @@ jobs:
 
       - name: Build rust_scorer
         if: ${{ needs.changes.outputs.code_changed != 'false' }}
-        run: RUSTFLAGS="-D warnings" cargo build --release -p rust_scorer
+        # Explicit operator-owned CI cache: retain through tests and cache upload.
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/NEAT-AI-scorer/target
+        run: |
+          echo "Keeping caller-provided Cargo target: ${CARGO_TARGET_DIR} (CI cache)"
+          RUSTFLAGS="-D warnings" cargo build --release -p rust_scorer
         working-directory: NEAT-AI-scorer
 
       # Tests need --allow-net so the @stsoftware/neat-ai WASM

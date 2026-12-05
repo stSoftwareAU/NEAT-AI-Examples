@@ -1,9 +1,9 @@
 #!/bin/bash
 # =============================================================================
-# SHARED: Build rust_scorer from sibling NEAT-AI-scorer, export env
+# SHARED: Install rust_scorer from sibling NEAT-AI-scorer, export env
 # =============================================================================
 #
-# Shared helper: build rust_scorer from the sibling NEAT-AI-scorer clone and
+# Shared helper: install rust_scorer using the sibling canonical runlib and
 # export the env vars NEAT-AI reads; on build failure fall back to the JS/WASM
 # scorer.
 #
@@ -94,37 +94,21 @@ ensure_neat_ai_native_scorer() {
     return 0
   fi
 
-  if ! command -v cargo >/dev/null 2>&1; then
-    ensure_neat_ai_native_scorer_use_js_fallback "cargo not found (install Rust via rustup)"
+  # The canonical installer owns build intermediates and returns an installed
+  # executable. Its lifetime is independent of target cleanup and example runs.
+  if [[ ! -f "${scorer_repo}/scripts/runlib.sh" ]]; then
+    ensure_neat_ai_native_scorer_use_js_fallback "scripts/runlib.sh missing in ${scorer_repo}"
     return 0
   fi
 
-  local build_log build_status
-  build_log="$(mktemp -t ensure_neat_ai_native_scorer.XXXXXX.log)" || {
-    ensure_neat_ai_native_scorer_use_js_fallback "mktemp failed for cargo build log"
-    return 0
-  }
-
-  set +e
-  (
-    cd "${scorer_repo}"
-    RUSTFLAGS="${RUSTFLAGS:--D warnings}" cargo build --release -p rust_scorer 2>&1
-  ) | tee "${build_log}"
-  build_status="${PIPESTATUS[0]}"
-  set -e
-
-  if [[ "${build_status}" -ne 0 ]]; then
-    printf '[ensure_neat_ai_native_scorer] cargo build --release -p rust_scorer failed in %s (log: %s)\n' \
-      "${scorer_repo}" "${build_log}" >&2
-    ensure_neat_ai_native_scorer_use_js_fallback "cargo build failed"
+  local binary_path
+  if ! binary_path="$(cd "${scorer_repo}" && RUSTFLAGS="${RUSTFLAGS:--D warnings}" bash ./scripts/runlib.sh)"; then
+    ensure_neat_ai_native_scorer_use_js_fallback "canonical scorer installation failed"
     return 0
   fi
 
-  rm -f "${build_log}"
-
-  local binary_path="${scorer_repo}/target/release/rust_scorer"
   if [[ ! -x "${binary_path}" ]]; then
-    ensure_neat_ai_native_scorer_use_js_fallback "built binary missing or not executable"
+    ensure_neat_ai_native_scorer_use_js_fallback "installed binary missing or not executable"
     return 0
   fi
 
