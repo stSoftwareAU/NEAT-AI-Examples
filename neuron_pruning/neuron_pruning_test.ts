@@ -276,6 +276,29 @@ Deno.test("pruneConstantNeurons - preserves genuine Creature serialisation witho
   assertEquals(restored.exportJSON(), exported);
 });
 
+Deno.test("pruneConstantNeurons - refuses a non-hidden constant and leaves the network unchanged", () => {
+  const network = networkFromCreature(buildPruningParityCreature());
+  const before = cloneNetwork(network);
+  // Neuron 5 is an output and neuron 0 an input; only hidden neurons may be folded.
+  for (const index of [5, 0]) {
+    assertThrows(
+      () => pruneConstantNeurons(network, [{ index, constantOutput: 1 }]),
+      Error,
+      `invalid traced hidden neuron: ${index}`,
+    );
+    assertEquals(network, before);
+  }
+  // Allowed control: the same network folds its hidden constant neuron 2.
+  assertEquals(pruneConstantNeurons(network, [{ index: 2, constantOutput: 0.5 }]), [
+    { neuronIndex: 2, constantOutput: 0.5, biasFoldTargets: [3, 4, 5, 6] },
+  ]);
+  assertEquals(network.neurons.length, 6);
+  assertEquals(
+    network.neurons.slice(0, 2).map((n) => n.bias),
+    before.neurons.slice(0, 2).map((n) => n.bias),
+  );
+});
+
 Deno.test(
   "pruneConstantNeurons - bias-fold preserves forward outputs to floating-point",
   () => {
