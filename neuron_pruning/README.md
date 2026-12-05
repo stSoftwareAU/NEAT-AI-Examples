@@ -126,7 +126,7 @@ NEAT-AI evolves the weights and topology in the binary `.bin` pipeline. Once evo
 prune step is a topology operation, not a training step — there is nothing for SGD or NEAT-AI's
 training pipeline to do here. The example evaluates the held-out score with straight feed-forward
 math directly on the synapse array (after remapping any non-supported squash to TANH), which keeps
-the bias-fold path self-contained and byte-deterministic.
+the held-out scoring self-contained and byte-deterministic.
 
 That evaluation core — creature → network conversion, the forward pass, and the held-out scorer —
 lives in [`common/feed_forward_network.ts`](../common/feed_forward_network.ts) and is shared with
@@ -135,23 +135,20 @@ the `synthetic_synapse` demo, so the activation-ordering rule is stated in exact
 
 ### Shared Rust compaction migration
 
-The [migration audit](../docs/archive/pr-summaries/pr-summary-899.md) identifies
-`pruneConstantNeurons` as a local compaction rewrite: constant bias folding, neuron removal and
-synapse reindexing. Constant injection, variance detection, scoring, reports and milestone telemetry
-remain specific to this demonstration. The synthetic-synapse example's removal of its own injected
-edges is a separate strategy and stays there.
+The [migration audit](../docs/archive/pr-summaries/pr-summary-899.md) identified
+`pruneConstantNeurons` as the one local compaction rewrite. It now delegates constant bias folding,
+neuron removal and synapse re-indexing to NEAT-AI's shared Rust engine through the released
+`foldTracedConstantsIndexed` adapter, available from NEAT-AI 7.1.50 (core issue
+[NEAT-AI-core#779](https://github.com/stSoftwareAU/NEAT-AI-core/issues/779); adapter
+[NEAT-AI#4196](https://github.com/stSoftwareAU/NEAT-AI/issues/4196)). The adapter operates on the
+analytical network after activation remapping. A refused fold, such as a constant that is not a
+hidden neuron, throws rather than falling back to local code.
 
-As checked on 26 November 2026, the required
-[core release](https://github.com/stSoftwareAU/NEAT-AI-core/issues/779) and
-[TypeScript adapter](https://github.com/stSoftwareAU/NEAT-AI/issues/4196) issues are open. Runtime
-migration is deferred until their APIs are merged, green and released with verified native/WASM
-artefacts. The current implementation remains local. Its deterministic parity tests freeze the
-existing behaviour; they do not establish shared-engine compatibility or performance.
-
-The future adapter must operate on the analytical network after activation remapping, preserve the
-original snapshot for unsupported or rejected candidates, and retain the existing scoring and
-reporting semantics. Today the demo reports pre/post scores without a candidate acceptance veto. The
-saved evolved champion remains distinct from the remapped, injected and pruned analytical network.
+Constant injection, variance detection, analytical conversion, held-out scoring, reports and
+milestone telemetry remain specific to this demonstration. The synthetic-synapse example's removal
+of its own injected edges is a separate strategy and stays there. Today the demo reports pre/post
+scores without a candidate acceptance veto. The saved evolved champion remains distinct from the
+remapped, injected and pruned analytical network.
 
 ## 📊 Milestone Telemetry
 
@@ -196,6 +193,8 @@ observed score difference is visible at a glance.
 - A deterministic genuine-Creature fixture freezes chained constant folds into a surviving hidden
   neuron and two outputs, exact removal reports, topology reduction, held-out score parity, a
   repeated no-op, and unchanged champion exports across a Creature JSON round-trip.
+- `pruneConstantNeurons` refuses a constant that is not a hidden neuron (an input or output) and
+  leaves the network unchanged.
 - `generateDataset` is deterministic for a given seed and rejects non-positive sizes.
 - `writeBinaryDataset` emits a Float32 `.bin` of the expected size.
 - `runNeuronPruningDemo` reduces the neuron count and the post-prune held-out score does not regress

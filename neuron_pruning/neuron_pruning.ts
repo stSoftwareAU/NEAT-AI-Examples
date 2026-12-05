@@ -48,6 +48,7 @@ import { join } from "@std/path";
 import {
   Creature,
   type CreatureExport,
+  foldTracedConstantsIndexed,
   type NeatOptions,
   safeWriteJson,
 } from "@stsoftware/neat-ai";
@@ -62,6 +63,7 @@ import {
   networkFromCreature as buildFeedForwardNetwork,
   type NetworkNeuron,
   type NetworkSynapse,
+  type SquashName,
 } from "../common/feed_forward_network.ts";
 import { setupWorkingDirs } from "../common/working_dirs.ts";
 import {
@@ -403,79 +405,69 @@ export function detectConstantNeurons(
   return constants;
 }
 
+/** Canonical activation codes of NEAT-AI's indexed constant-fold transport. */
+const FOLD_SQUASH_CODES: Readonly<Record<SquashName, number>> = {
+  IDENTITY: 0,
+  LOGISTIC: 6,
+  TANH: 7,
+};
+
 /**
  * Prune `constants` from `network`, folding each constant neuron's
  * contribution into the bias of every downstream neuron it influenced.
- * The neurons array is rebuilt in original order with the pruned ones
- * removed; remaining synapses are re-indexed against the new neuron
- * positions.
+ * The fold, neuron removal and synapse re-indexing are delegated to
+ * NEAT-AI's shared Rust compaction engine through the released
+ * `foldTracedConstantsIndexed` adapter (NEAT-AI-core#779, NEAT-AI#4196,
+ * issue #899). `network` is mutated in place only once core has
+ * returned; a refusal (e.g. a constant that is not a hidden neuron)
+ * throws and leaves `network` unchanged.
  *
  * Returns one {@link PrunedNeuronRecord} per pruned neuron, ordered by
- * the original neuron index.
+ * the original neuron index, with ascending bias-fold targets.
  */
 export function pruneConstantNeurons(
   network: Network,
   constants: ReadonlyArray<{ index: number; constantOutput: number }>,
 ): PrunedNeuronRecord[] {
   if (constants.length === 0) return [];
-  const constantByIndex = new Map<number, number>();
-  for (const c of constants) constantByIndex.set(c.index, c.constantOutput);
+  const originalNeurons = network.neurons;
+  const originalSynapses = network.synapses;
+  const folded = foldTracedConstantsIndexed({
+    input: network.inputCount,
+    output: network.outputCount,
+    // Input neurons never read a bias in the forward pass, but core validates
+    // every entry and refuses the non-finite value NEAT-AI keeps on inputs.
+    // The original input biases are restored on the result below.
+    biases: Float64Array.from(originalNeurons, (n, i) => (i < network.inputCount ? 0 : n.bias)),
+    squashes: Uint8Array.from(originalNeurons, (n) => FOLD_SQUASH_CODES[n.squash]),
+    from: Uint32Array.from(originalSynapses, (s) => s.from),
+    to: Uint32Array.from(originalSynapses, (s) => s.to),
+    weights: Float64Array.from(originalSynapses, (s) => s.weight),
+    indices: Uint32Array.from(constants, (c) => c.index),
+    values: Float64Array.from(constants, (c) => c.constantOutput),
+  });
 
-  const records = new Map<number, PrunedNeuronRecord>();
-  for (const c of constants) {
-    records.set(c.index, {
-      neuronIndex: c.index,
-      constantOutput: c.constantOutput,
-      biasFoldTargets: [],
+  network.neurons = folded.neurons.map((n, newIndex) => ({
+    ...originalNeurons[n.index],
+    index: newIndex,
+    bias: n.index < network.inputCount ? originalNeurons[n.index].bias : n.bias,
+  }));
+  const triples = folded.synapseTriples;
+  const synapses: NetworkSynapse[] = [];
+  for (let o = 0; o < triples.length; o += 3) {
+    synapses.push({
+      from: triples[o + 1],
+      to: triples[o + 2],
+      weight: originalSynapses[triples[o]].weight,
     });
   }
+  network.synapses = synapses;
 
-  // Fold every outgoing synapse from a constant neuron into the target's
-  // bias, then drop those synapses. We also drop synapses that lead INTO
-  // a constant neuron (they carry no information for the surviving
-  // network).
-  const survivingSynapses: NetworkSynapse[] = [];
-  for (const s of network.synapses) {
-    if (constantByIndex.has(s.from)) {
-      const v = constantByIndex.get(s.from) as number;
-      network.neurons[s.to].bias += s.weight * v;
-      const rec = records.get(s.from) as PrunedNeuronRecord;
-      if (!rec.biasFoldTargets.includes(s.to)) {
-        rec.biasFoldTargets.push(s.to);
-      }
-      continue;
-    }
-    if (constantByIndex.has(s.to)) {
-      // Drop synapses targeting a pruned neuron — the neuron is gone.
-      continue;
-    }
-    survivingSynapses.push(s);
-  }
-
-  // Sort each record's targets ascending for stable reporting.
-  for (const rec of records.values()) {
-    rec.biasFoldTargets.sort((a, b) => a - b);
-  }
-
-  // Rebuild the neurons array without the pruned ones; build an
-  // old-index → new-index translation table for synapse re-indexing.
-  const newNeurons: NetworkNeuron[] = [];
-  const remap = new Map<number, number>();
-  for (let i = 0; i < network.neurons.length; i++) {
-    if (constantByIndex.has(i)) continue;
-    const newIdx = newNeurons.length;
-    remap.set(i, newIdx);
-    newNeurons.push({ ...network.neurons[i], index: newIdx });
-  }
-
-  network.neurons = newNeurons;
-  network.synapses = survivingSynapses.map((s) => ({
-    from: remap.get(s.from) as number,
-    to: remap.get(s.to) as number,
-    weight: s.weight,
+  return folded.records.map((r) => ({
+    neuronIndex: r.index,
+    constantOutput: r.constantOutput,
+    biasFoldTargets: r.biasFoldTargets,
   }));
-
-  return [...records.values()].sort((a, b) => a.neuronIndex - b.neuronIndex);
 }
 
 /** Snapshot the topology for the SVG renderer. */
