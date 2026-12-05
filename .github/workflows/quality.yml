@@ -229,6 +229,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/NEAT-AI-scorer/target
         run: |
+          set -euo pipefail
           echo "Keeping caller-provided Cargo target: ${CARGO_TARGET_DIR} (CI cache)"
           RUSTFLAGS="-D warnings" cargo build --release -p rust_scorer
         working-directory: NEAT-AI-scorer

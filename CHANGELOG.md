@@ -17,7 +17,8 @@ full rationale is one click away.
 ### Changed
 
 - Native scorer setup uses the canonical installer and an installed executable, allowing owned Cargo
-  intermediates to be reclaimed while examples keep scoring (NEAT-AI #4212).
+  intermediates to be reclaimed while examples keep scoring
+  [NEAT-AI (#4212)](https://github.com/stSoftwareAU/NEAT-AI/issues/4212).
 
 - `fetchDataset` (`common/data_cache.ts`) gained an optional `onProgress(bytesWritten)` callback
   reporting the cumulative bytes written to the `<path>.part` scratch file. It replaces the fixed 50
