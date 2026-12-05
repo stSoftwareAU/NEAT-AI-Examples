@@ -3,56 +3,10 @@
  * `--allow-run` flag must reach Deno under `set -u` (issue: macOS bash 3.2
  * cannot `export` array assignments).
  */
-import { assert, assertEquals, assertMatch, assertStringIncludes } from "@std/assert";
+import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { fromFileUrl, join } from "@std/path";
 
 const REPO_ROOT = fromFileUrl(new URL("../", import.meta.url));
-const SCORER_REPO = join(REPO_ROOT, "..", "NEAT-AI-scorer");
-
-async function scorerSiblingPresent(): Promise<boolean> {
-  try {
-    await Deno.stat(SCORER_REPO);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-Deno.test("example runner preamble sets scoped --allow-run for rust_scorer under set -u", async () => {
-  if (!(await scorerSiblingPresent())) {
-    console.log("skip: NEAT-AI-scorer sibling repo not present");
-    return;
-  }
-  const bashScript = [
-    'REPO_ROOT="$(pwd)"',
-    'source "${REPO_ROOT}/common/example_runner_preamble.sh"',
-    "if ((${#ALLOW_RUN_ARGS[@]} != 1)); then",
-    '  echo "ALLOW_RUN_ARGS length=${#ALLOW_RUN_ARGS[@]}"',
-    "  exit 1",
-    "fi",
-    "printf '%s\\n' \"${ALLOW_RUN_ARGS[0]}\"",
-  ].join("\n");
-
-  const cmd = new Deno.Command("bash", {
-    cwd: REPO_ROOT,
-    args: ["-euo", "pipefail", "-c", bashScript],
-    stdout: "piped",
-    stderr: "null",
-  });
-  const { code, stdout } = await cmd.output();
-  const lines = new TextDecoder().decode(stdout).trim().split("\n").filter((line) =>
-    line.startsWith("--allow-run=")
-  );
-  const line = lines.at(-1);
-  if (code !== 0 || line === undefined) {
-    throw new Error(
-      `preamble failed (exit ${code}); ALLOW_RUN_ARGS=${line ?? "empty"}`,
-    );
-  }
-  assertMatch(line, /^--allow-run=.*\/rust_scorer$/);
-  assert(line.includes("NEAT-AI-scorer"), `expected sibling scorer path, got ${line}`);
-});
-
 // ---------------------------------------------------------------------------
 // ensure_rust_scorer_supports_cost — probe helper introduced for issue #502
 // (MNIST native scorer requires rust_scorer CATEGORICAL_ERROR support).
@@ -197,4 +151,80 @@ Deno.test("ensure_rust_scorer_supports_cost — does not match cost as a substri
   );
   assertEquals(result.code, 0);
   assertStringIncludes(result.stderr, "does NOT advertise cost CATEGORICAL_ERROR");
+});
+
+Deno.test("native scorer remains executable after canonical build cleanup", async () => {
+  const tmp = await Deno.makeTempDir({ prefix: "scorer-install-" });
+  try {
+    const common = join(tmp, "Examples", "common");
+    const scorer = join(tmp, "NEAT-AI-scorer");
+    const installed = join(tmp, "installed", "rust_scorer");
+    await Deno.mkdir(common, { recursive: true });
+    await Deno.mkdir(join(scorer, "scripts"), { recursive: true });
+    await Deno.mkdir(join(tmp, "installed"));
+    await Deno.copyFile(
+      join(REPO_ROOT, "common/ensure_neat_ai_native_scorer.sh"),
+      join(common, "helper.sh"),
+    );
+    await Deno.writeTextFile(installed, "#!/bin/bash\necho scoring-ok\n");
+    await Deno.chmod(installed, 0o755);
+    await Deno.writeTextFile(
+      join(scorer, "scripts/runlib.sh"),
+      `#!/bin/bash
+mkdir -p target
+printf build-output > target/intermediate
+rm -rf target
+printf '%s\\n' '${installed}'
+`,
+    );
+    await Deno.chmod(join(scorer, "scripts/runlib.sh"), 0o755);
+    const result = await new Deno.Command("bash", {
+      args: [
+        "-euc",
+        'source "$1"; maybe_load_rust_environment() { :; }; ensure_neat_ai_native_scorer; rust_scorer_allow_run_args; printf "%s\\n" "${ALLOW_RUN_ARGS[0]}"; "$NEAT_AI_RUST_SCORER_BINARY_PATH"',
+        "test",
+        join(common, "helper.sh"),
+      ],
+      stdout: "piped",
+      stderr: "piped",
+    }).output();
+    assertEquals(result.code, 0, new TextDecoder().decode(result.stderr));
+    assertStringIncludes(new TextDecoder().decode(result.stdout), "scoring-ok");
+    assertStringIncludes(new TextDecoder().decode(result.stdout), `--allow-run=${installed}`);
+    assertEquals(await Deno.stat(installed).then((s) => s.isFile), true);
+  } finally {
+    await Deno.remove(tmp, { recursive: true });
+  }
+});
+
+Deno.test("native scorer failed install disables stale native configuration", async () => {
+  const tmp = await Deno.makeTempDir({ prefix: "scorer-failure-" });
+  try {
+    const common = join(tmp, "Examples", "common");
+    const scripts = join(tmp, "NEAT-AI-scorer", "scripts");
+    await Deno.mkdir(common, { recursive: true });
+    await Deno.mkdir(scripts, { recursive: true });
+    await Deno.copyFile(
+      join(REPO_ROOT, "common/ensure_neat_ai_native_scorer.sh"),
+      join(common, "helper.sh"),
+    );
+    await Deno.writeTextFile(join(scripts, "runlib.sh"), "#!/bin/bash\nexit 7\n");
+    const result = await new Deno.Command("bash", {
+      args: [
+        "-euc",
+        'source "$1"; maybe_load_rust_environment() { :; }; export NEAT_AI_RUST_SCORER_BINARY_PATH=stale NEAT_AI_RUST_SCORER_ENABLED=true; ensure_neat_ai_native_scorer; [[ -z "${NEAT_AI_RUST_SCORER_BINARY_PATH:-}" && -z "${NEAT_AI_RUST_SCORER_ENABLED:-}" ]]; [[ ${#ALLOW_RUN_ARGS[@]} == 0 ]]',
+        "test",
+        join(common, "helper.sh"),
+      ],
+      stdout: "piped",
+      stderr: "piped",
+    }).output();
+    assertEquals(result.code, 0, new TextDecoder().decode(result.stderr));
+    assertStringIncludes(
+      new TextDecoder().decode(result.stderr),
+      "canonical scorer installation failed",
+    );
+  } finally {
+    await Deno.remove(tmp, { recursive: true });
+  }
 });
