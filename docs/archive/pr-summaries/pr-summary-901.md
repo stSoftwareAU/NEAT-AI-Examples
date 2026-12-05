@@ -18,18 +18,27 @@ TypeScript adapter are merged and released. The committed dependency remains 7.1
 dependency points to an unmerged revision. Normal `./bump-deps.sh` must install the compatible
 release and refresh the lockfile before this staged source change can merge.
 
-Verification against local WASM64 builds (latest `local-compaction-final`, not a release):
+Verification against local WASM64 builds (latest `local-compaction-preflight`, not a release):
 
 - The five frozen `pruneConstantNeurons` tests pass unchanged, including chained observed values,
   exact reports, held-out scores and the unchanged saved champion.
 - An exact whole-network and report comparison with the legacy implementation passes at 268 neurons
   / 9,665 edges / 32 removals and 780 neurons / 79,651 edges / 96 removals.
-- A controlled run exposed a 1.55x/1.25x regression in the original indexed decoder despite the
-  misleading busy-host timings. The adapter now validates a typed view of Rust's survivor triples,
-  and this caller hydrates final edges directly, eliminating one intermediate object per edge. Exact
-  parity still passes. The subsequent run measured legacy/indexed times of 2.3/2.1 ms and 24.0/22.2
-  ms respectively (1.08x faster at both sizes). Final release-bundle quiet timings remain required;
-  the prior JSON transport's 27.4x slowdown is also avoided.
+- Initial short timing runs were sensitive to JIT warm-up and garbage collection. A quiet control
+  exposed 1.55x/1.25x regressions in the original indexed decoder. The adapter now validates a typed
+  view of Rust's survivor triples, and this caller hydrates final edges directly, eliminating one
+  intermediate object per edge. A shorter 15-warm-up/35-pair run had a worse large-case mean despite
+  faster median/p90, including two approximately 150 ms pauses; that result is retained, not hidden.
+- Final verification alternated legacy/indexed order every pair, warmed both for 30 pairs, then
+  measured 100 pairs per size with the large size first. Exact graph/report comparisons still pass.
+  Small-case mean legacy/indexed was 1.072/0.864 ms (median 0.984/0.744 ms); large-case mean was
+  14.615/11.227 ms (median 10.192/9.004 ms; p90 19.473/15.671 ms). This is 1.24x/1.30x faster in the
+  sustained workload. First timed samples after parity were 57.26/19.73 ms for the large case and
+  1.57/0.91 ms for the small case; these are not cold-process latency measurements.
+- Hydration separately exposed a full-JSON duplicate-prepass regression. Core's shared indexed
+  duplicate predicate now avoids JSON when no merge is needed. Separate-process checks with five
+  warm-ups and ten measurements averaged baseline/indexed 89.83/50.19 ms; reversing process order
+  gave 72.49/52.33 ms. These hydration timings exclude JSON parsing and WASM initialisation.
 - Input neurons carry an unused Infinity bias sentinel in the analytical view. Buffer packing sends
   zero for this unused slot, and decoding preserves the original input metadata. All computational
   parameters still pass Rust's finite-value checks.
