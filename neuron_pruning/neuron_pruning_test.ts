@@ -299,6 +299,36 @@ Deno.test("pruneConstantNeurons - refuses a non-hidden constant and leaves the n
   );
 });
 
+Deno.test("pruneConstantNeurons - rejects lossy constant indices without changing the network", () => {
+  for (const index of [2.5, 2 ** 32 + 2]) {
+    const network = networkFromCreature(buildPruningParityCreature());
+    const before = cloneNetwork(network);
+    assertThrows(() => pruneConstantNeurons(network, [{ index, constantOutput: 0.5 }]));
+    assertEquals(network, before);
+  }
+});
+
+Deno.test("pruneConstantNeurons - rejects lossy synapse endpoints without changing the network", () => {
+  for (const endpoint of ["from", "to"] as const) {
+    for (const offset of [0.5, 2 ** 32]) {
+      const network = networkFromCreature(buildPruningParityCreature());
+      network.synapses[0][endpoint] += offset;
+      const before = cloneNetwork(network);
+      assertThrows(() => pruneConstantNeurons(network, [{ index: 2, constantOutput: 0.5 }]));
+      assertEquals(network, before);
+    }
+  }
+});
+
+Deno.test("pruneConstantNeurons - rejects an unknown squash without changing the network", () => {
+  const network = networkFromCreature(buildPruningParityCreature());
+  // Deliberately invalid runtime data must not become IDENTITY during byte packing.
+  network.neurons[2].squash = "UNKNOWN" as typeof network.neurons[number]["squash"];
+  const before = cloneNetwork(network);
+  assertThrows(() => pruneConstantNeurons(network, [{ index: 2, constantOutput: 0.5 }]));
+  assertEquals(network, before);
+});
+
 Deno.test(
   "pruneConstantNeurons - bias-fold preserves forward outputs to floating-point",
   () => {
