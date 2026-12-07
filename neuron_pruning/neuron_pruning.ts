@@ -412,6 +412,14 @@ const FOLD_SQUASH_CODES: Readonly<Record<SquashName, number>> = {
   TANH: 7,
 };
 
+/** Refuse lossy Uint32 conversion before the Rust boundary sees the index. */
+function transportIndex(index: number): number {
+  if (!Number.isInteger(index) || index < 0 || index > 0xffff_ffff) {
+    throw new Error("Analytical indices must be unsigned 32-bit integers");
+  }
+  return index;
+}
+
 /**
  * Prune `constants` from `network`, folding each constant neuron's
  * contribution into the bias of every downstream neuron it influenced.
@@ -432,35 +440,60 @@ export function pruneConstantNeurons(
   if (constants.length === 0) return [];
   const originalNeurons = network.neurons;
   const originalSynapses = network.synapses;
+  const biases = new Float64Array(originalNeurons.length);
+  const squashes = new Uint8Array(originalNeurons.length);
+  for (let i = 0; i < originalNeurons.length; i++) {
+    const neuron = originalNeurons[i];
+    // Input biases are unused Infinity sentinels, not core parameters.
+    biases[i] = i < network.inputCount ? 0 : neuron.bias;
+    if (!Object.hasOwn(FOLD_SQUASH_CODES, neuron.squash)) {
+      throw new Error(`Unsupported analytical squash ${neuron.squash}`);
+    }
+    squashes[i] = FOLD_SQUASH_CODES[neuron.squash];
+  }
+  const from = new Uint32Array(originalSynapses.length);
+  const to = new Uint32Array(originalSynapses.length);
+  const weights = new Float64Array(originalSynapses.length);
+  for (let i = 0; i < originalSynapses.length; i++) {
+    const synapse = originalSynapses[i];
+    from[i] = transportIndex(synapse.from);
+    to[i] = transportIndex(synapse.to);
+    weights[i] = synapse.weight;
+  }
+  const indices = new Uint32Array(constants.length);
+  const values = new Float64Array(constants.length);
+  for (let i = 0; i < constants.length; i++) {
+    indices[i] = transportIndex(constants[i].index);
+    values[i] = constants[i].constantOutput;
+  }
   const folded = foldTracedConstantsIndexed({
     input: network.inputCount,
     output: network.outputCount,
-    // Input neurons never read a bias in the forward pass, but core validates
-    // every entry and refuses the non-finite value NEAT-AI keeps on inputs.
-    // The original input biases are restored on the result below.
-    biases: Float64Array.from(originalNeurons, (n, i) => (i < network.inputCount ? 0 : n.bias)),
-    squashes: Uint8Array.from(originalNeurons, (n) => FOLD_SQUASH_CODES[n.squash]),
-    from: Uint32Array.from(originalSynapses, (s) => s.from),
-    to: Uint32Array.from(originalSynapses, (s) => s.to),
-    weights: Float64Array.from(originalSynapses, (s) => s.weight),
-    indices: Uint32Array.from(constants, (c) => c.index),
-    values: Float64Array.from(constants, (c) => c.constantOutput),
+    biases,
+    squashes,
+    from,
+    to,
+    weights,
+    indices,
+    values,
   });
 
-  network.neurons = folded.neurons.map((n, newIndex) => ({
+  const neurons = folded.neurons.map((n, newIndex) => ({
     ...originalNeurons[n.index],
     index: newIndex,
     bias: n.index < network.inputCount ? originalNeurons[n.index].bias : n.bias,
   }));
   const triples = folded.synapseTriples;
-  const synapses: NetworkSynapse[] = [];
-  for (let o = 0; o < triples.length; o += 3) {
-    synapses.push({
+  const synapses: NetworkSynapse[] = new Array(triples.length / 3);
+  for (let i = 0; i < synapses.length; i++) {
+    const o = i * 3;
+    synapses[i] = {
       from: triples[o + 1],
       to: triples[o + 2],
       weight: originalSynapses[triples[o]].weight,
-    });
+    };
   }
+  network.neurons = neurons;
   network.synapses = synapses;
 
   return folded.records.map((r) => ({
