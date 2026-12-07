@@ -1,202 +1,130 @@
 ## Summary
 
-Audited existing structural rewrites and froze deterministic neuron-pruning behaviour before the
-shared Rust cutover. Corrected the documentation to distinguish the saved evolved champion from its
-pruned analytical copy. Runtime migration remains release-gated. Part of #899.
+`pruneConstantNeurons` no longer folds constants with its own TypeScript code. It now calls
+NEAT-AI's released `foldTracedConstantsIndexed` adapter, which runs the fold on the shared Rust
+compaction engine (NEAT-AI-core#779, NEAT-AI#4196). The fold covers constant bias folding, neuron
+removal and synapse re-indexing. The audit merged in #900 found this function was the only
+duplicated compaction rewrite in the repository, and that is still true. The demo keeps the parts
+that are its own: constant injection, variance detection, analytical conversion, held-out scoring,
+the fold report SVG and milestone telemetry. Closes #899.
 
 ## Spec
 
 ### Intent and Rationale
 
-- Replace the duplicated constant-fold implementation once the supported released adapter is
-  available; preserve the current behaviour first.
-- The audit found one local compaction rewrite. Synthetic-edge pruning and demonstration setup have
-  separate purposes and retain their current paths.
+- The released adapter's indexed transport has the same shape as the demo's analytical `Network`:
+  original indices in, surviving neurons, `[edge, from, to]` triples and fold records out. So the
+  wrapper only converts the arrays and writes the result back into `network`.
+- Used `foldTracedConstantsIndexed` rather than the UUID-based `foldTracedConstants`, because the
+  demo prunes an index-based analytical copy and not a `Creature`. Converting back to a
+  `CreatureExport` would add a round trip that nothing in the demo needs.
 
 ### Essential Design Decisions
 
-- The parent release contract takes precedence over an immediate cutover: the core API and
-  TypeScript adapter must be merged, green and released, with verified native/WASM artefacts, before
-  production changes.
-- Keep constant injection, sampled variance detection, analytical activation remapping, held-out
-  scoring, original-index reports and milestone telemetry.
-- Pruning acts on an analytical copy; the saved champion is the original evolved Creature. A future
-  rejected or unsupported candidate must preserve its original snapshot. No rejection adapter is
-  implemented in this change.
-- The fresh evolution seed remains uniform-random `new Creature(4, 2)`; the hand-crafted test
-  fixture and post-evolution injection do not seed evolution.
+- There is no TypeScript fallback and no `try/catch`. When core refuses (for example, a constant
+  that is not a hidden neuron), the call throws, and `network` is only rewritten after core returns,
+  so it stays unchanged. The old fold silently deleted an output or input neuron in that case.
+- Input neurons carry a bias of `Infinity` after `networkFromCreature`, and core rejects non-finite
+  parameters. The request therefore sends `0` for input biases (the forward pass never reads them),
+  and the result puts the original input biases back.
+- Records and synapse order come from core and are not re-sorted here. The existing parity test pins
+  the order: records by original index, ascending targets, surviving edges in original order.
+- No new compaction call was added anywhere else. The evolved champion that is saved remains the
+  original `Creature`; only the analytical copy is pruned.
 
 ### Undiscoverable Facts
 
-- On 26 November 2026, `gh issue view` reported both required upstream issues open. The recorded
-  same-repository dependency #776 is a closed, unrelated chart issue; it does not satisfy this
-  migration's release gate.
-- Targeted evolution tests returned success while logging missing native backpropagation errors.
-  Their result does not establish native training parity.
+- Intent revalidation: clear — reviewed Develop@6129fe4843f9 — since 2026-11-26T07:33:24Z (issue
+  opened) — 0 overlapping, 0 cited by an owner, 0 delivered by this issue. Classification:
+  **actionable**.
+- On 5 December 2026, `gh issue view` showed NEAT-AI#4196 CLOSED at 2026-12-05T08:03Z. It was
+  delivered through NEAT-AI PRs #4205, #4210 and #4211. NEAT-AI 7.1.50, which this repo already
+  pins, exports `foldTracedConstantsIndexed` from `mod.ts`. 7.1.52 ships the same file unchanged
+  (checked by diffing the jsr sources). An earlier run found core#779 closed on 1 December.
+- Core's refusal text for a non-hidden index is `invalid traced hidden neuron: <index>`. I took it
+  from a real call to the adapter, not from documentation.
+- The canonical activation codes (`IDENTITY=0`, `LOGISTIC=6`, `TANH=7`) come from the adapter's
+  documented request type. NEAT-AI's `SquashType` enum is not exported from `mod.ts`, so the demo
+  keeps a three-entry map.
 
 ## Evidence
 
-- Base audited: `b8b2d87a43e54a7837baace267c10d8fde81f9a5`. `deno.json`, `deno.lock` and Deno
-  resolution agree on NEAT-AI 7.0.62.
-- [NEAT-AI-core#779](https://github.com/stSoftwareAU/NEAT-AI-core/issues/779): “Compaction migration
-  3: publish one native/WASM compaction API with parity gates” — open.
-- [NEAT-AI#4196](https://github.com/stSoftwareAU/NEAT-AI/issues/4196): “Compaction migration 4A:
-  switch TypeScript compact callers to shared Rust engine” — open.
-- [NEAT-AI-core#775](https://github.com/stSoftwareAU/NEAT-AI-core/issues/775): “Family-wide DRY:
-  unified Rust creature compaction — staged migration tracker” — requires released compatible pins
-  and verified artefacts before consumer cutover.
-- #776: “🟡 Chart scale and tick maths duplicated across three SVG chart renderers” — closed.
-- #899: “Compaction migration 4: audit and converge on shared Rust compaction”.
-- Release discovery found NEAT-AI v7.1.41 and core v0.23.11, plus the core WASM bundle for
-  `9ef3668def917ffa3266c212d2990f1c77cab27d`. Release existence alone does not satisfy the open
-  issues' acceptance gates; no compaction cutover artefact or family CI parity has been verified.
-- Backend test/documentation change; no rendered visual surface changed.
-  `neuron_pruning/neuron_pruning_test.ts` exercises real Creature exports and production detection,
-  pruning, forward evaluation and scoring.
+Backend/CLI change. No UI file is touched. The committed screenshots are unchanged, because the
+gate's regenerated SVGs were reverted.
 
 ```mermaid
 flowchart LR
     E[Evolved Creature] --> J[Saved champion.json]
-    E --> A[Analytical activation remapping]
-    A --> I[Constant injection and detection]
-    I --> P[Local pruning retained pending release]
-    P --> S[Scores and removal reports]
+    E --> A[Analytical network]
+    A --> I[Constant injection and variance detection]
+    I --> P["pruneConstantNeurons<br/>(thin wrapper)"]
+    P -->|indexed request| R["foldTracedConstantsIndexed<br/>shared Rust engine"]
+    R -->|neurons, edge triples, records| P
+    P --> S[Held-out scores and fold report]
 ```
 
-## Audit record
+- Parity: before the change, I called the adapter on the frozen chained-fold fixture from #900. It
+  returned the same biases as the old TS fold (`0.375`, `1.5`, `-1.25`), the same four surviving
+  edges and the same records. After the switch, the existing parity tests pass unchanged.
+- Re-audit on the final head:
+  `git grep -nE "\.compact\(|compactVariants|compactUnused|\.simplify\(|foldTracedConstants|foldConstants"`
+  over `*.ts`/`*.sh` finds only the new call in `neuron_pruning/neuron_pruning.ts`.
 
-- [x] Check the release gate: on 26 November 2026, NEAT-AI-core#779 and NEAT-AI#4196 are open. The
-      checkout resolves NEAT-AI 7.0.62.
-- [x] Inspect `neuron_pruning/neuron_pruning.ts`: `pruneConstantNeurons` folds constant
-      contributions, removes neurons and reindexes synapses. It acts on an analytical copy, while
-      `champion.json` saves the evolved Creature.
-- [x] Inspect `synthetic_synapse/synthetic_synapse_example.ts`: `pruneCreature` removes only
-      recorded synthetic edges below its threshold; retain it.
-- [x] Finish the production source audit: no explicit shared compaction calls found; the local
-      bias-fold rewrite is the migration target.
-- [x] Freeze chained folding, removal reports, topology reduction, no-op behaviour, genuine Creature
-      serialisation and held-out score parity.
-- [ ] Migrate to the released adapter after the upstream release gate passes.
+### Audit record (from #900, re-checked)
 
-| Source area                                                     | Finding                                                                                                                                                                           |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `neuron_pruning/neuron_pruning.ts`                              | `pruneConstantNeurons` is the duplicated structural rewrite; `runNeuronPruningDemo` calls it after analytical remapping and constant injection.                                   |
-| `synthetic_synapse/synthetic_synapse_example.ts`                | `pruneCreature` removes recorded synthetic edges below the configured threshold; preserve this strategy.                                                                          |
-| `discovery/discover_missing_neuron.ts`                          | `createCrippledCreature` removes a named neuron for the legacy discovery setup; it is not a constant-fold or whole-creature compaction pass. The current runner does not call it. |
-| `crispr_injection/crispr_injection.ts`, `tsp_two_opt/hybrid.ts` | `injectGene` adds a gene and remaps indices; it does not compact a creature.                                                                                                      |
-| `intelligent_design/improve_squash_example.ts`                  | Squash scan and application, without a local structural compaction pass.                                                                                                          |
-| Factory seed paths, including MNIST and stock market            | Delegate to `Creature.forDataset`; constant-input pruning is owned upstream.                                                                                                      |
-| Other examples, shared helpers and scripts                      | No explicit compaction API call or additional equivalent local rewrite found by the source scan. Evolution and factory internals remain owned by NEAT-AI.                         |
-
-The scan covered tracked TypeScript sources, then shell/JS/Rust sources, for `compact`, `simplif`,
-`prun`, `removeNeuron`, `disconnect`, `splice` and bias addition. A second scan inspected
-neuron/synapse replacement and filtering; the candidate functions and their callers were read to
-distinguish setup, strategy and compaction. Graft was attempted but returned "no graph".
-
-## Acceptance Criteria
-
-<!-- vibe-spec-review inputs="diff+issue-body" -->
-
-- **missing** — Replace existing compaction with shared Rust core API (or released NEAT-AI adapter),
-  keeping only strategy-specific logic. — evidence:
-  `neuron_pruning/neuron_pruning.ts::pruneConstantNeurons` — reviewer: missing — reason: the
-  released sources still lack the required unified API and adapter; the local rewrite remains
-  pending the parent release contract.
-- **partial** — Use latest compatible merged/released pins and normal dependency sync; verify all
-  existing tests, compatibility of serialized creatures and relevant performance/score semantics. —
-  evidence:
-  `neuron_pruning/neuron_pruning_test.ts::pruneConstantNeurons - preserves genuine Creature serialisation without pruning the champion`
-  and `pruneConstantNeurons - freezes chained folds, removal reports and held-out scores` —
-  reviewer: partial — reason: existing serialisation and analytical score parity are covered, but
-  pins remain at 7.0.62 and full-suite, migrated native/WASM and performance verification remain
-  outstanding.
-
-## Standards Review
-
-<!-- vibe-standards-review inputs="diff+CODING-STANDARDS.md" -->
-
-`CODING-STANDARDS.md` is absent from this repository. The independent standards reviewer checked the
-complete branch diff against the applicable [AGENTS.md](../../../AGENTS.md) instead.
-
-- **clean** — Australian English, observable output/topology/report/score tests, genuine Creature
-  fixtures, adjacent Deno tests, canonical summary location, unchanged minimal random evolution seed
-  and milestone telemetry; no source-inspection, reference-identity or timing assertions added.
-
-## Completion-check retry evidence
-
-The executor and independent spec reviewer rechecked the release dependency on 26 November 2026.
-Neither unmet criterion can be marked `met`; this summary update does not complete the migration.
-
-- NEAT-AI-core#779 and NEAT-AI#4196 are still open. The parent #775 explicitly requires the
-  predecessor API to be merged, green and released before production consumers switch.
-- The latest NEAT-AI release is still
-  [v7.1.41](https://github.com/stSoftwareAU/NEAT-AI/releases/tag/v7.1.41), published on 23 November,
-  before the migration issues. Its
-  [CompactCreature.ts](https://github.com/stSoftwareAU/NEAT-AI/blob/v7.1.41/src/compact/CompactCreature.ts)
-  imports and calls the TypeScript `foldConstants` implementation. Its
-  [bundled declarations](https://github.com/stSoftwareAU/NEAT-AI/blob/v7.1.41/wasm_activation/pkg/wasm_activation.d.ts)
-  export individual pruning functions, with no `compact_creature` export; its
-  [core revision pin](https://github.com/stSoftwareAU/NEAT-AI/blob/v7.1.41/wasm_activation/pkg/neat_core_rev.txt)
-  is `1d44889e405e4e0cfb553321b44cc39e7d771f5f`.
-- The newer released core WASM bundle at `9ef3668def917ffa3266c212d2990f1c77cab27d` also has no
-  unified compaction entry point in its
-  [core exports](https://github.com/stSoftwareAU/NEAT-AI-core/blob/9ef3668def917ffa3266c212d2990f1c77cab27d/neat-core/src/lib.rs).
-  Individual neuron-pruning primitives have a separate cascade/canonicalisation contract; they do
-  not establish the missing migration API or the demo's sampled-constant/report parity.
-- No runtime or dependency change was made during this retry: an unrelated version bump would not
-  supply the required released adapter. The repository's normal dependency sync remains
-  `./bump-deps.sh`, which refreshes `deno.json` and then `deno.lock` with `deno install`, once a
-  compatible migration release exists.
-- Reran the targeted pruning/evaluator suite with stdin from `/dev/null`: **35 passed, 0 failed**.
-  Reran the synthetic-edge pruning tests with stdin from `/dev/null`: **2 passed, 0 failed**. The
-  evolution tests still log a missing `neat_ai_backpropagation` library; these passes establish
-  existing behaviour, not native training or migrated-engine parity. The prior full quality-gate
-  timeout remains the latest complete-suite attempt; the worker reruns the gate after this retry.
+| Source area                                                     | Finding                                                                                                                |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `neuron_pruning/neuron_pruning.ts`                              | `pruneConstantNeurons` was the duplicated structural rewrite. It now delegates to the released Rust-backed adapter.    |
+| `synthetic_synapse/synthetic_synapse_example.ts`                | `pruneCreature` removes recorded synthetic edges below a threshold. This is a strategy, not compaction, so it is kept. |
+| `discovery/discover_missing_neuron.ts`                          | `createCrippledCreature` removes a named neuron to set up the demo. It is not compaction.                              |
+| `crispr_injection/crispr_injection.ts`, `tsp_two_opt/hybrid.ts` | `injectGene` adds a gene and remaps indices. It does not compact.                                                      |
+| `intelligent_design/improve_squash_example.ts`                  | Squash scan and application only, with no structural compaction.                                                       |
+| Factory seed paths (MNIST, stock market, …)                     | These delegate to `Creature.forDataset`, and pruning is owned upstream.                                                |
+| Other examples, shared helpers and scripts                      | No compaction API call and no equivalent local rewrite.                                                                |
 
 ## Test Plan
 
 - Added
-  `neuron_pruning/neuron_pruning_test.ts::pruneConstantNeurons - freezes chained folds,
-  removal reports and held-out scores`:
-  known outputs, two constant neurons (including a chain), 7 → 5 neurons, 11 → 4 synapses, exact
-  original-index reports and held-out score `-0.078125`. A second detection/prune is a no-op; the
-  champion export stays unchanged.
-- Added
-  `neuron_pruning/neuron_pruning_test.ts::pruneConstantNeurons - preserves genuine Creature
-  serialisation without pruning the champion`:
-  validates an exported/imported Creature, checks its known outputs, and checks analytical pruning
-  parity and unchanged exported state.
-- Strengthened
-  `neuron_pruning/neuron_pruning_test.ts::pruneConstantNeurons - returns empty when no
-  constants are supplied`:
-  checks the complete network value. The earlier empty-report and unchanged-neuron-count assertions
-  remain covered; no supported behaviour assertion was removed.
-- These are legacy parity fixtures, expected green against the unchanged implementation, rather than
-  a bug reproduction. No runtime compaction algorithm was changed and no red regression is claimed.
-- Targeted `deno fmt`, `deno lint` and `deno check --frozen` passed.
-- `deno test --frozen --allow-read --allow-write --allow-env --allow-net --allow-ffi
-  neuron_pruning/neuron_pruning_test.ts common/feed_forward_network_test.ts`
-  passed: 35 tests. The existing evaluator tests cover unsupported activation rejection and opt-in
-  TANH remapping. Evolution tests logged `neat_ai_backpropagation library/binary was not found`
-  despite passing.
-- `deno test --frozen --allow-read --allow-write --allow-env --allow-net --allow-ffi
-  synthetic_synapse/synthetic_synapse_example_test.ts --filter pruneCreature`
-  passed: 2 tests, covering synthetic-edge membership/threshold pruning and negative-threshold
-  refusal.
-- `timeout 900 ./quality.sh < /dev/null` timed out with exit `124` during parallel unit tests.
-  Repository formatting, Bash syntax, lint and type checking passed; the native scorer built. The
-  full unit suite produced no final verdict, and the isolated integration suites and example runs
-  were not reached. Watchdog worker imports also logged `runtime dropped the dispatch task`; the dot
-  reporter does not identify which remaining test consumed the timeout. No retry was run.
+  `neuron_pruning/neuron_pruning_test.ts::pruneConstantNeurons - refuses a non-hidden constant and leaves the network unchanged`:
+  - Folding output neuron 5 or input neuron 0 throws `invalid traced hidden neuron: <index>`, and
+    the network value stays unchanged.
+  - Allowed control: on the same network, folding hidden neuron 2 succeeds with targets
+    `[3, 4, 5, 6]`. That leaves 6 neurons and the input biases keep their pre-prune value.
+  - Red before the fix: on the old TS fold the test failed with
+    `AssertionError: Expected function to
+    throw.` The input-bias assertion failed (`0` against
+    `Infinity`) on the intermediate head, before the input-bias restoration.
+- Unchanged existing tests guard parity. They pass on the head:
+  - `pruneConstantNeurons - freezes chained folds, removal reports and held-out scores` checks a
+    chained fold, 7 → 5 neurons, 11 → 4 synapses, exact records and held-out score `-0.078125`.
+  - `pruneConstantNeurons - preserves genuine Creature serialisation without pruning the champion`.
+  - `pruneConstantNeurons - bias-fold preserves forward outputs to floating-point` covers random
+    LOGISTIC/TANH networks.
+  - `pruneConstantNeurons - records bias-fold targets per pruned neuron`.
+  - `pruneConstantNeurons - returns empty when no constants are supplied`.
+  - The `runNeuronPruningDemo` tests.
+- No existing test was edited or removed.
+- `deno test --frozen --allow-read --allow-write --allow-env --allow-net --allow-ffi neuron_pruning/neuron_pruning_test.ts`:
+  26 passed, 0 failed.
+- `timeout 1500 ./quality.sh < /dev/null` exited 1:
+  - Passed: format, bash syntax, lint and type check.
+  - Unit tests: 1483 passed, 0 failed. The MNIST integration and driver suites passed.
+  - Every example run passed, including **Neuron Pruning Demo**.
+  - The only failure was the MNIST example. It could not download `train-labels-idx1-ubyte.gz`
+    (`fetch failed`). Running `curl` against that URL from this container returns
+    `CONNECT tunnel failed, response 403`, which is the sandbox proxy, so the failure has nothing to
+    do with this change.
+  - The `neat_ai_backpropagation library/binary was not found` lines are evolveDir worker logging
+    and do not fail any test.
 
 ## Deno regression avoided
 
-Used the existing Deno fixture, test runner, formatter, linter and type checker.
+Used Deno's own fmt, lint, check and test, and the existing jsr pin. `deno.lock` is unchanged.
 
-## Remaining limitations
+## Not done / not checked
 
-Shared-engine migration, candidate rejection/rollback, native/WASM compaction parity, released-pin
-compatibility and performance remain unverified. Sampled low variance can identify approximately
-constant neurons; the current demo reports scores without a candidate acceptance veto. No benchmark
-or private deployment check was run. The complete quality gate remains unverified after its timeout;
-resume it with `timeout 900 ./quality.sh < /dev/null` once the release gates are satisfied.
+- I did not bump the NEAT-AI pin in this diff. 7.1.50 already has the adapter. The worker's normal
+  `bump-deps.sh` sync picks up 7.1.52, which ships the same adapter file unchanged.
+- No benchmark was run. The neuron-pruning demo has no `*_bench.ts`, and its fold runs once per run
+  on a small analytical network.
+- I did not run the MNIST example end to end, because the dataset host is blocked here.
