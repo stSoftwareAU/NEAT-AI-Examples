@@ -1,72 +1,45 @@
 ## Summary
 
-### Rust traced-constant cutover — 5 December 2026
+PR #903 completed the Examples compaction migration and pinned released NEAT-AI 7.1.53. This
+follow-up keeps its Rust-backed `foldTracedConstantsIndexed` call and fixes the thin transport
+boundary. No TypeScript graph rewrite, fallback or extra compaction rule is introduced.
 
-The staged change replaces `pruneConstantNeurons`'s bias arithmetic and graph deletion with the
-public `foldTracedConstantsIndexed` adapter. TypeScript only packs the analytical network into
-numerical buffers, maps original indices for the SVG report, and publishes the result after the
-entire response is converted. Constants remain caller-selected observations; no new detection,
-cleanup or compaction calls are introduced. The random evolution seed and champion are unchanged.
+Typed arrays silently truncate fractional and overflowing indices, and convert an unknown squash
+code to zero. Consequently malformed caller data could reach Rust as a different valid request. The
+wrapper now rejects lossy unsigned-32-bit indices and unknown analytical squash names before
+packing. Rust continues to own graph validation, bias folding, removal and survivor selection.
 
-The canonical core pass preserves simultaneous traced values, original synapse accumulation order,
-f64 bias arithmetic, sorted original-index reporting and unselected neurons. The safe whole-creature
-pipeline is not a substitute: it detects structural constants itself and performs additional
-rewrites.
+Direct buffer-filling loops and preallocated survivor hydration avoid the overhead of repeated
+`TypedArray.from` callbacks. The input bias sentinel is preserved, and the network is published only
+after the returned survivor view has been converted. Demo selection, scoring, reports and the random
+initial evolution seed are unchanged.
 
-This cutover is **not release-ready** until the public TypeScript adapter is merged and released.
-The additive core mode is now published in core `v0.30.2`. The committed dependency remains 7.1.41;
-no production dependency points to an unmerged revision. Normal `./bump-deps.sh` must install the
-compatible release and refresh the lockfile before this staged source change can merge.
+## Automated evidence
 
-Follow-up verification after core PR #910 merged used its actual published WASM bundle at
-`ca0a73d326567799f5bf024bb17f68c9d7339ce4`, through the candidate TypeScript adapter at `dd781c2`.
-All 18 analytical tests passed with type checking, including all five unchanged frozen pruning
-tests. Seven evolution/rendering tests were filtered from this focused run; this is not a full
-Examples quality result or a published TypeScript dependency. The temporary import map remains
-outside the repository. Full quality and the dependency update still wait for the TypeScript cutover
-release.
+Three new behavioural regressions failed against #903 with `Expected function to throw`: lossy
+constant indices, lossy synapse endpoints and an unknown squash. All three assert an unchanged
+network on refusal. After the transport fix, all nine pruning tests pass against the actual
+published NEAT-AI 7.1.53 package; no temporary import map or locally built WASM is used. The
+standard `bump-deps.sh` workflow then updated the production pin to latest published 7.1.55. Both
+releases contain byte-identical indexed adapters and pin the same core revision `ca0a73d` and
+archive digest. The final full gate uses 7.1.55.
 
-Verification against local WASM64 builds (latest `local-compaction-preflight`, not a release):
+The existing genuine-Creature fixtures still check exact chained folds, reports, analytical outputs
+and unchanged champion exports. No existing expectation was weakened or removed.
 
-- The five frozen `pruneConstantNeurons` tests pass unchanged, including chained observed values,
-  exact reports, held-out scores and the unchanged saved champion.
-- An exact whole-network and report comparison with the legacy implementation passes at 268 neurons
-  / 9,665 edges / 32 removals and 780 neurons / 79,651 edges / 96 removals.
-- Initial short timing runs were sensitive to JIT warm-up and garbage collection. A quiet control
-  exposed 1.55x/1.25x regressions in the original indexed decoder. The adapter now validates a typed
-  view of Rust's survivor triples, and this caller hydrates final edges directly, eliminating one
-  intermediate object per edge. A shorter 15-warm-up/35-pair run had a worse large-case mean despite
-  faster median/p90, including two approximately 150 ms pauses; that result is retained, not hidden.
-- Final verification alternated legacy/indexed order every pair, warmed both for 30 pairs, then
-  measured 100 pairs per size with the large size first. Exact graph/report comparisons still pass.
-  Small-case mean legacy/indexed was 1.072/0.864 ms (median 0.984/0.744 ms); large-case mean was
-  14.615/11.227 ms (median 10.192/9.004 ms; p90 19.473/15.671 ms). This is 1.24x/1.30x faster in the
-  sustained workload. First timed samples after parity were 57.26/19.73 ms for the large case and
-  1.57/0.91 ms for the small case; these are not cold-process latency measurements.
-- Hydration separately exposed a full-JSON duplicate-prepass regression. Core's shared indexed
-  duplicate predicate now avoids JSON when no merge is needed. Separate-process checks with five
-  warm-ups and ten measurements averaged baseline/indexed 89.83/50.19 ms; reversing process order
-  gave 72.49/52.33 ms. These hydration timings exclude JSON parsing and WASM initialisation.
-- Input neurons carry an unused Infinity bias sentinel in the analytical view. Buffer packing sends
-  zero for this unused slot, and decoding preserves the original input metadata. All computational
-  parameters still pass Rust's finite-value checks.
-- The 18 analytical tests pass with type checking; seven evolution/rendering tests are outside this
-  focused run. Formatting and lint pass. Native core tests cover the frozen fixture, explicit f64
-  observations, duplicate nomination handling, indexed packet remapping and atomic refusal of
-  invalid graphs.
-- Full Examples quality and released-artifact verification remain release gates. No original
-  expectation has been changed or skipped in the frozen parity suite.
+A quiet same-process comparison used the legacy implementation from Git history as an independent
+oracle. It checked exact complete network and report equality, then warmed both paths for 30 pairs
+and measured 100 pairs per size, alternating order. The large case ran first.
 
-Local reproduction uses a temporary Deno config combining this repository's imports with the
-prepared NEAT-AI checkout's imports and mapping `@stsoftware/neat-ai` to that checkout's `mod.ts`.
-The checkout must have the locally built WASM64 bundle and matching generated digest expectations;
-the `fold_traced_constants_indexed` export must be present. Run:
+| Network                                  | Legacy mean | Rust adapter mean | Improvement |
+| ---------------------------------------- | ----------: | ----------------: | ----------: |
+| 780 neurons / 79,651 edges / 96 removals |   18.067 ms |         14.106 ms |       1.28× |
+| 268 neurons / 9,665 edges / 32 removals  |    1.305 ms |          1.097 ms |       1.19× |
 
-```sh
-deno test --config /path/to/local-config.json --allow-all \
-  --filter pruneConstantNeurons neuron_pruning/neuron_pruning_test.ts
-```
+The earlier callback-packing run regressed: 17.025/34.638 ms for the large case and 1.376/3.706 ms
+for the small case (legacy/Rust adapter). Those failed measurements and a separately labelled
+contended run remain in the validation logs. These are warmed, host-specific comparisons, not a
+universal latency guarantee. The legacy implementation is not retained in production or test source.
 
-This overlay and the local bundle are diagnostic only and are not committed as dependency pins.
-After the compatible release is available, run `./bump-deps.sh`, verify the released artefacts, then
-run the normal quality workflow and performance comparison before merging this draft.
+Full `./quality.sh` validation is run on the released dependency with the canonical scorer installer
+using merged scorer source. The final result is recorded in the PR once the gate completes.
