@@ -118,14 +118,6 @@ export interface EvolveOptions {
    * Forwarded to NEAT-AI's `mutationRate`.
    */
   mutationRate: number;
-  /**
-   * Per-creature probability of receiving an add-neuron structural
-   * mutation. Kept on the public API for backwards compatibility but is
-   * no longer used directly — NEAT-AI owns mutation policy under
-   * `evolveRL()`. Documented here so historical callers keep
-   * type-checking; the value is ignored.
-   */
-  addNeuronRate?: number;
   /** Hard cap on episode length. Defaults to {@link MAX_STEPS}. */
   maxSteps?: number;
   /**
@@ -198,7 +190,6 @@ export const DEFAULT_EVOLVE_OPTIONS: EvolveOptions = {
   timeoutMinutes: 5,
   mutationStrength: 0.6,
   mutationRate: 0.5,
-  addNeuronRate: 0.03,
 };
 
 /** Adapter configuration consumed by {@link MazeAdapter}. */

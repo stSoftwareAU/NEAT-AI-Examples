@@ -90,6 +90,7 @@ import {
   splitChronologically,
 } from "./data.ts";
 import { renderChartSVG, type SignalGlyph } from "./svg.ts";
+import { finalErrorAndScore } from "../common/evolve_dir_summary.ts";
 
 /** Window of prior returns fed to the network. */
 export const WINDOW_SIZE = 10;
@@ -456,8 +457,7 @@ export async function evolveStockController(options: EvolveOptions): Promise<Evo
   const result = await creature.evolveDir(options.dataDir, neatOptions);
   const wallClockMs = Date.now() - start;
 
-  const finalError = Number.isFinite(result.error) ? result.error : 0;
-  const finalScore = Number.isFinite(result.score) ? result.score : 0;
+  const { finalError, finalScore } = finalErrorAndScore(result, "stock_market");
   const generations = Math.max(1, result.generation ?? 1);
   const solved = finalError <= options.errorThreshold;
 

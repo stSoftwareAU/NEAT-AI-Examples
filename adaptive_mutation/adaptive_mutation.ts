@@ -54,7 +54,11 @@ import {
   setRandomNumberGenerator,
 } from "@stsoftware/neat-ai";
 
-import { type EvolveDirSummary, renderEvolveDirSummarySvg } from "../common/evolve_dir_summary.ts";
+import {
+  type EvolveDirSummary,
+  finalErrorAndScore,
+  renderEvolveDirSummarySvg,
+} from "../common/evolve_dir_summary.ts";
 import { setupWorkingDirs } from "../common/working_dirs.ts";
 import {
   classifierAccuracy,
@@ -428,8 +432,7 @@ export async function runAdaptiveMutationDemo(
     const evolved = await creature.evolveDir(dataDir, neatOptions);
     const wallClockMs = Date.now() - start;
 
-    const finalError = Number.isFinite(evolved.error) ? evolved.error : 0;
-    const finalScore = Number.isFinite(evolved.score) ? evolved.score : 0;
+    const { finalError, finalScore } = finalErrorAndScore(evolved, "adaptive_mutation");
     // `evolveDir` may report at least one generation even when it
     // exits on the first iteration; clamp to ≥ 1 so summary callers
     // observe a sensible count.

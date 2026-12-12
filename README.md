@@ -8,15 +8,16 @@
 [![Licence](https://img.shields.io/badge/licence-Apache%202.0-blue.svg)](LICENSE)
 [![Deno](https://img.shields.io/badge/Deno-2.x-black?logo=deno)](https://deno.land/)
 
-Worked examples for [`NEAT-AI`](https://github.com/stSoftwareAU/NEAT-AI) — short for
-**NeuroEvolution of Augmenting Topologies** (the algorithm popularised by Stanley & Miikkulainen,
-2002, that grows neural-network topology and weights together with an evolutionary search). Each
-example is a small, self-contained program that generates its own synthetic data, so you can run it
-immediately with no external dependencies beyond Deno (and, for Discovery, the NEAT-AI-Discovery
-Rust library).
+Worked examples for [`NEAT-AI`](https://github.com/stSoftwareAU/NEAT-AI), a library that builds
+neural networks by evolution. NEAT stands for **NeuroEvolution of Augmenting Topologies**, the
+algorithm published by Stanley & Miikkulainen in 2002: instead of fixing a network's shape by hand
+and only learning its weights, NEAT breeds a population of networks and lets both the shape and the
+weights evolve. Each example is a small program that makes its own data, so nothing has to be
+downloaded except the libraries themselves (MNIST is the one example that fetches a public dataset).
 
-This page is the **what** and **how** at a glance. Follow the link in each row for the full
-walkthrough — the per-example README explains the workflow, options, and output artefacts.
+**New to all this?** Read [👋 Start here](#-start-here) below, then run
+[👋 Getting Started](getting_started/README.md). The rest of this page is a map of every example,
+with a link to each one's full walkthrough.
 
 > 🌱 **Random noise → competent network.** The control and classification examples here (XOR
 > [exclusive OR], Cart-Pole, Lunar Lander, Mountain Car, Snake, Maze Navigation, MNIST [Modified
@@ -32,6 +33,53 @@ walkthrough — the per-example README explains the workflow, options, and outpu
 > [AGENTS.md](AGENTS.md#-no-warm-starts--evolution-must-start-from-random-noise) for the full
 > policy. Milestone-only telemetry is the canonical surface — see
 > [#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298) for the decision record.
+
+## 👋 Start here
+
+These examples are written for teaching. You do not need to know neural networks beforehand: the
+[Getting Started](getting_started/README.md) page explains the ideas (neurons, synapses, weights,
+error, generations) in a few minutes, using the smallest complete program in this repository.
+
+### What you need
+
+1. **[Deno](https://deno.land/) 2.x**, which runs the TypeScript examples. NEAT-AI itself is
+   downloaded automatically from [JSR](https://jsr.io/@stsoftware/neat-ai) the first time you run an
+   example.
+2. **[Rust](https://rustup.rs/)**, because NEAT-AI's gradient training and its optional speed-ups
+   are written in Rust and are built on your machine.
+3. **The NEAT-AI Rust repositories, cloned next to this one.** The example runners build them for
+   you the first time (this takes a few minutes) and reuse the result afterwards:
+
+```bash
+mkdir neat-ai && cd neat-ai
+git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
+git clone https://github.com/stSoftwareAU/NEAT-AI-Backpropagation   # required: gradient training
+git clone https://github.com/stSoftwareAU/NEAT-AI-scorer            # optional: fast native scoring
+git clone https://github.com/stSoftwareAU/NEAT-AI-Discovery         # optional: Discovery examples
+git clone https://github.com/stSoftwareAU/NEAT-AI-Ockham            # optional: Ockham Pruning example
+cd NEAT-AI-Examples
+./getting_started/run.sh
+```
+
+NEAT-AI-Backpropagation is required because every `evolveDir` run trains some of its networks with
+backpropagation, and NEAT-AI 8 does that only in Rust. If it is missing, the runners stop and say
+how to fix it rather than quietly evolving without training. The other two are optional: without
+NEAT-AI-scorer, NEAT-AI scores networks with its built-in WebAssembly engine; without
+NEAT-AI-Discovery, the Discovery examples cannot run. The Ockham Pruning example needs both
+NEAT-AI-Ockham and NEAT-AI-scorer.
+
+### A suggested order
+
+1. [👋 Getting Started](getting_started/README.md): the five steps every program takes.
+2. [🧠 XOR](xor_classification/README.md): the same problem with data on disk, progress saved
+   between runs, and charts.
+3. [🎢 Cart-Pole](cart_pole/README.md): learning by playing a game instead of from a table of
+   answers.
+4. [📈 Stock Market](stock_market/README.md) and [🔢 MNIST](mnist_classification/README.md): larger
+   problems where evolution and gradient training work together.
+5. Any of the 🛠 technique examples, each of which isolates one tool.
+6. [✂️ Ockham Pruning](ockham_pruning/README.md): a first look at the separate Rust tools that
+   improve a network after evolution.
 
 ## 🧭 Two Training Paradigms — Supervised vs Agent Evolution
 
@@ -105,10 +153,11 @@ broad set of techniques drawn from modern deep learning, Bayesian inference, and
 practice. The list below summarises each capability in one line and points at the demo in this repo
 that exercises it (where one exists).
 
-- 🎓 **Backpropagation** — full mini-batch SGD (stochastic gradient descent) with momentum, L1/L2
-  weight decay, dropout, and K-fold cross-validation, run on the same creature representation that
-  evolution uses. Demonstrated by [🔢 MNIST](mnist_classification/README.md) and
-  [📈 Stock Market](stock_market/README.md).
+- 🎓 **Backpropagation** — gradient training of the evolved weights and biases, run by the Rust
+  trainer in [NEAT-AI-Backpropagation](https://github.com/stSoftwareAU/NEAT-AI-Backpropagation) on
+  the same creature that evolution produces. `evolveDir` trains a share of each generation
+  automatically, so every supervised example uses it. Demonstrated most visibly by
+  [🔢 MNIST](mnist_classification/README.md) and [📈 Stock Market](stock_market/README.md).
 - 🧠 **Memetic evolution** — maintain an archive of the fittest weight vectors and re-seed the
   population from it to shrug off mini-batch noise. Demonstrated by
   [🧠 Memetic Evolution](memetic_evolution/README.md).
@@ -220,6 +269,7 @@ flowchart TB
 
 | Example                                                               | Paradigm      | What it shows                                                                                                                                                                                                                                             | How to run                      |
 | --------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| [👋 Getting Started](getting_started/README.md)                       | 📊 supervised | The smallest complete program: create a random network, evolve it on XOR with `evolveDataSet`, ask it for answers, then save and reload it. Start here.                                                                                                   | `./getting_started/run.sh`      |
 | [🧠 XOR](xor_classification/README.md)                                | 📊 supervised | The "Hello World" of neuroevolution — evolve a tiny network that learns the XOR truth table, plus a milestone-stats chart of best score and topology growth at the milestone generations returned by `evolveDir`.                                         | `./xor_classification/run.sh`   |
 | [🎢 Cart-Pole](cart_pole/README.md)                                   | 🎮 agent      | Evolve a controller that balances an inverted pole on a moving cart, render the run as an SVG strip, and chart the `evolverl_milestone` stats (best score, neuron / synapse counts) at each milestone generation.                                         | `./cart_pole/run.sh`            |
 | [🚀 Lunar Lander](lunar_lander/README.md)                             | 🎮 agent      | Evolve a controller that lands a 2D lunar lander softly on a marked pad with limited fuel, plus a milestone-stats chart of best score and topology growth at the `evolverl_milestone` generations emitted by `evolveRL`.                                  | `./lunar_lander/run.sh`         |
@@ -239,6 +289,7 @@ flowchart TB
 | [🧠 Memetic Evolution](memetic_evolution/README.md)                   | 🛠 technique   | Compare evolutions with and without seeding from an archive of the fittest creatures' weights.                                                                                                                                                            | `./memetic_evolution/run.sh`    |
 | [🧬 Synthetic Synapse](synthetic_synapse/README.md)                   | 🛠 technique   | Densify an evolved sparse creature with zero-weight synthetic synapses, train, then prune the unused edges.                                                                                                                                               | `./synthetic_synapse/run.sh`    |
 | [✂️ Neuron Pruning](neuron_pruning/README.md)                         | 🛠 technique   | Remove neurons whose activations don't vary, folding their bias contribution into downstream neighbours.                                                                                                                                                  | `./neuron_pruning/run.sh`       |
+| [✂️ Ockham Pruning](ockham_pruning/README.md)                         | 🛠 technique   | Evolve a parity network, then hand it to the NEAT-AI-Ockham Rust tool, which removes synapses and neurons only when the score improves.                                                                                                                   | `./ockham_pruning/run.sh`       |
 | [🧬 Adaptive Mutation](adaptive_mutation/README.md)                   | 🛠 technique   | Visualise how the mutation operator distribution shifts from topology to weights as a creature grows.                                                                                                                                                     | `./adaptive_mutation/run.sh`    |
 | [💡 Suggest Improvements](suggest_improvements/README.md)             | 🛠 technique   | Analyse the project and emit categorised improvement suggestions you can file as GitHub issues.                                                                                                                                                           | `./suggest_improvements/run.sh` |
 | [🌱 Evolution Showcase](evolution_showcase/README.md) ⏳ long-running | 📊 supervised | Flagship long-form run: evolve for 10000 generations and chart the milestone stats (best score plus neuron / synapse counts) at each milestone generation returned by `evolveDir`.                                                                        | `./evolution_showcase/run.sh`   |
@@ -520,10 +571,15 @@ flowchart BT
 
 ## 📋 Prerequisites
 
-- [Deno](https://deno.land/) 2.x
-- Discovery example only: the NEAT-AI-Discovery Rust library at
-  `~/.cargo/lib/libneat_ai_discovery.dylib` (or the appropriate extension for your platform). See
-  [discovery/README.md](discovery/README.md#-prerequisites) for build instructions.
+- [Deno](https://deno.land/) 2.x.
+- [Rust](https://rustup.rs/) (stable), to build the native libraries below.
+- [NEAT-AI-Backpropagation](https://github.com/stSoftwareAU/NEAT-AI-Backpropagation) cloned next to
+  this repository. The runners build and install `libneat_ai_backpropagation` into `~/.cargo/lib`
+  the first time; set `NEAT_AI_BACKPROP_LIB_PATH` to use a library you built elsewhere.
+- Optional: [NEAT-AI-scorer](https://github.com/stSoftwareAU/NEAT-AI-scorer) cloned next to this
+  repository for faster scoring.
+- Discovery examples only: [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery)
+  cloned next to this repository. See [discovery/README.md](discovery/README.md#-prerequisites).
 
 ## ✅ Quality Check
 
@@ -744,36 +800,74 @@ unit-tests-vs-benchmarks rules.
 
 ## Related Repositories
 
-The NEAT-AI project is split across seven public repositories. Each focuses on one concern and
-composes with the others as shown below.
+NEAT-AI is a family of repositories. The TypeScript library is what your program imports; the Rust
+repositories do the heavy lifting, either inside NEAT-AI (compiled to WebAssembly or loaded as a
+native library) or as separate command-line tools that improve a network after evolution has
+finished. You only need the ones a given example uses: [👋 Start here](#-start-here) lists which.
 
-| Repository                                                             | Role                                                                                                              |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| [NEAT-AI](https://github.com/stSoftwareAU/NEAT-AI)                     | Primary Deno/TypeScript neural-network engine (evolution, training, WebAssembly (WASM) activation).               |
-| [NEAT-AI-core](https://github.com/stSoftwareAU/NEAT-AI-core)           | Shared native Rust library (`neat-core`) with numerics, topology helpers, and the chunked `.bin` training stream. |
-| [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery) | Rust discovery module invoked by NEAT-AI via Deno FFI to search architectures and hyper-parameters.               |
-| [NEAT-AI-Snapshot](https://github.com/stSoftwareAU/NEAT-AI-Snapshot)   | Creature/genome snapshot format and fixtures produced by NEAT-AI and consumed by downstream tools.                |
-| [NEAT-AI-scorer](https://github.com/stSoftwareAU/NEAT-AI-scorer)       | Production forward-only scoring application built on `neat-core` via a path dependency.                           |
-| [NEAT-AI-Explore](https://github.com/stSoftwareAU/NEAT-AI-Explore)     | Visualiser for creatures that reads NEAT-AI-Snapshot data.                                                        |
-| [NEAT-AI-Examples](https://github.com/stSoftwareAU/NEAT-AI-Examples)   | Worked examples and tutorials that depend on NEAT-AI.                                                             |
+### What your program imports
+
+| Repository                                                           | What it is                                                                                                                 |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| [NEAT-AI](https://github.com/stSoftwareAU/NEAT-AI)                   | The library itself, published on [JSR](https://jsr.io/@stsoftware/neat-ai): creatures, evolution, scoring, saving/loading. |
+| [NEAT-AI-Examples](https://github.com/stSoftwareAU/NEAT-AI-Examples) | This repository: worked examples and tutorials.                                                                            |
+
+### Rust code that NEAT-AI runs for you
+
+| Repository                                                                         | What it is                                                                                                                                         |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [NEAT-AI-core](https://github.com/stSoftwareAU/NEAT-AI-core)                       | Shared Rust code (activation, scoring, topology). It ships inside NEAT-AI as WebAssembly, so you never install it yourself.                        |
+| [NEAT-AI-Backpropagation](https://github.com/stSoftwareAU/NEAT-AI-Backpropagation) | The gradient trainer. NEAT-AI loads it as a native library to fine-tune the weights of evolved networks. **Required** by the `evolveDir` examples. |
+| [NEAT-AI-scorer](https://github.com/stSoftwareAU/NEAT-AI-scorer)                   | `rust_scorer`, a fast native program that scores a whole population. Optional: without it NEAT-AI uses its built-in WebAssembly scorer.            |
+| [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery)             | A native library that studies how each neuron behaves on the training data and suggests structural changes. Used by the Discovery examples.        |
+
+### Tools that improve a finished network
+
+These are separate command-line programs. Each reads a saved creature (the JSON file that
+`exportJSON()` produces) plus its training data, tries a change, and keeps the change only if the
+scorer confirms the network got better or no worse.
+
+| Repository                                                         | What it does                                                                                                                                      |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [NEAT-AI-Ockham](https://github.com/stSoftwareAU/NEAT-AI-Ockham)   | Removes neurons and synapses that are not pulling their weight ("Ockham's razor"). See the [✂️ Ockham Pruning](ockham_pruning/README.md) example. |
+| [NEAT-AI-Lamarck](https://github.com/stSoftwareAU/NEAT-AI-Lamarck) | Studies how a champion behaves on the training data and tries small, informed variants of it.                                                     |
+| [NEAT-AI-Forests](https://github.com/stSoftwareAU/NEAT-AI-Forests) | Looks for the mistakes a champion still makes and grafts tree-shaped `IF` corrections onto it.                                                    |
+| [NEAT-AI-Rebase](https://github.com/stSoftwareAU/NEAT-AI-Rebase)   | Replays improvements found on an older champion onto a newer one.                                                                                 |
+
+### Data and viewing
+
+| Repository                                                           | What it is                                                                  |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [NEAT-AI-Refinery](https://github.com/stSoftwareAU/NEAT-AI-Refinery) | Samples and compresses large training corpora before evolution.             |
+| [NEAT-AI-Snapshot](https://github.com/stSoftwareAU/NEAT-AI-Snapshot) | A known-good example snapshot, served over the web for the viewer to load.  |
+| [NEAT-AI-Explore](https://github.com/stSoftwareAU/NEAT-AI-Explore)   | A browser viewer for a network snapshot: neurons, synapses and activations. |
 
 ### Dependency graph
 
 ```mermaid
 graph TD
-    Core[NEAT-AI-core<br/>Rust shared lib]
-    Main[NEAT-AI<br/>Deno/TypeScript engine]
-    Discovery[NEAT-AI-Discovery<br/>Rust, via Deno FFI]
-    Snapshot[NEAT-AI-Snapshot<br/>creature data]
-    Scorer[NEAT-AI-scorer<br/>Rust scorer app]
-    Explore[NEAT-AI-Explore<br/>visualiser]
     Examples[NEAT-AI-Examples<br/>tutorials]
+    Main[NEAT-AI<br/>TypeScript library on JSR]
+    Core[NEAT-AI-core<br/>Rust, shipped as WASM]
+    Backprop[NEAT-AI-Backpropagation<br/>Rust trainer, via FFI]
+    Scorer[NEAT-AI-scorer<br/>rust_scorer program]
+    Discovery[NEAT-AI-Discovery<br/>Rust, via FFI]
+    Tools[Ockham · Lamarck · Forests · Rebase<br/>post-evolution tools]
+    Refinery[NEAT-AI-Refinery<br/>corpus tool]
+    Explore[NEAT-AI-Explore<br/>viewer]
+    Snapshot[NEAT-AI-Snapshot<br/>example snapshot]
 
-    Main -->|Deno FFI| Discovery
-    Main -->|produces| Snapshot
-    Scorer -->|path dependency| Core
+    Examples -->|imports| Main
+    Main -->|bundles| Core
+    Main -->|loads| Backprop
+    Main -->|runs| Scorer
+    Main -->|loads| Discovery
+    Backprop --> Core
+    Scorer --> Core
+    Tools -->|verify with| Scorer
+    Tools -->|read creatures saved by| Main
+    Refinery -->|prepares data for| Main
     Explore -->|reads| Snapshot
-    Examples -->|depends on| Main
 ```
 
 ### Cross-repository documentation audit

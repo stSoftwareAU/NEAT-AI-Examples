@@ -11,10 +11,22 @@ full rationale is one click away.
 
 ### Added
 
+- `getting_started/` — a beginner's first program (XOR with `evolveDataSet`, ask, save and reload)
+  with a step-by-step README, and a "Start here" section plus a NEAT-AI family map in the main
+  README (#906).
+- `ockham_pruning/` — evolve a parity network, then trim it with the NEAT-AI-Ockham Rust tool and
+  compare before and after (#906).
+- `common/ensure_neat_ai_backpropagation.sh` — every runner now finds or builds NEAT-AI's Rust
+  training library and stops with instructions when it is missing, because NEAT-AI 8 trains only in
+  Rust (#906).
 - `CHANGELOG.md` — a single chronological record of notable changes, replacing archaeology across
   issue threads and `AGENTS.md` exception notes (#721).
 
 ### Changed
+
+- NEAT-AI 8.0.1 → 8.0.4. The native-scorer helper now fails loudly when a NEAT-AI-scorer clone does
+  not build, results with a non-finite error or score throw instead of showing `0`, and the XOR
+  README no longer promises exactly repeatable runs (#906).
 
 - `tsp_two_opt` (both the single-instance path and the `pcb442` hybrid chunks) now drives
   `Creature.evolveRL()` through a `TwoOptAdapter` `EpisodeAdapter` subclass instead of NEAT-AI's
@@ -44,6 +56,11 @@ full rationale is one click away.
   mutation operators — see [`docs/factory_adoption.md`](docs/factory_adoption.md) (#517).
 - `@stsoftware/neat-ai` pinned to `6.0.3`, picking up the upstream `FineTunePopulation` fix that
   rejected a legitimate score of exactly `0` and broke `./adaptive_mutation/run.sh` (#702).
+
+### Removed
+
+- The `CATEGORICAL_ERROR` scorer probe call, the `MNIST_REQUIRE_NATIVE_SCORER` switch, and the
+  options NEAT-AI no longer reads: `addNeuronRate` and the evolve-level `trialSeed` (#906).
 
 ### Security
 

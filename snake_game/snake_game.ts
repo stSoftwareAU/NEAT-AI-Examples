@@ -185,14 +185,6 @@ export interface EvolveOptions {
   /** Probability that any given gene is perturbed each generation. */
   mutationRate: number;
   /**
-   * Per-creature probability of receiving an add-neuron structural
-   * mutation. Kept on the public API for backwards compatibility but
-   * is no longer used directly — NEAT-AI owns mutation policy under
-   * `evolveRL()`. Documented here so historical callers keep
-   * type-checking; the value is ignored.
-   */
-  addNeuronRate?: number;
-  /**
    * Number of independent episode trials each candidate is scored on
    * (mean across trials). Defaults to {@link DEFAULT_EVAL_SEEDS}'s
    * length. Maps to `EvolveRLOptions.episodesPerCreature`.
@@ -278,9 +270,6 @@ export const DEFAULT_EVOLVE_OPTIONS: EvolveOptions = {
   timeoutMinutes: 5,
   mutationStrength: 0.6,
   mutationRate: 0.5,
-  // Retained for backwards compatibility — NEAT-AI owns structural
-  // mutation under evolveRL().
-  addNeuronRate: 0.03,
   trials: 10,
 };
 

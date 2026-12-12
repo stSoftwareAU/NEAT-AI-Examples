@@ -49,6 +49,7 @@ import {
   writeStockTrainingDataset,
 } from "./stock_market.ts";
 import type { DataSplit, Sample } from "./data.ts";
+import { finalErrorAndScore } from "../common/evolve_dir_summary.ts";
 
 /** Slug used by the canonical promote-dir layout. */
 export const EXAMPLE_SLUG = "stock_market";
@@ -348,14 +349,18 @@ export async function runExplorationCampaign(
     const valScore = scoreOnSplit(cursor, options.split.validation);
     const testScore = scoreOnSplit(cursor, options.split.test);
 
+    const { finalError: trainError, finalScore } = finalErrorAndScore(
+      evolved,
+      `stock_market phase ${phase.name}`,
+    );
     const record: PhaseRecord = {
       name: phase.name,
       trainingSampleRate: phase.trainingSampleRate,
       costOfGrowth: phase.costOfGrowth,
       generations: Math.max(1, evolved.generation ?? 1),
       wallClockMs,
-      trainError: Number.isFinite(evolved.error) ? evolved.error : 0,
-      finalScore: Number.isFinite(evolved.score) ? evolved.score : 0,
+      trainError,
+      finalScore,
       finalNeurons: cursor.neurons.length,
       finalSynapses: cursor.synapses.length,
       trainAccuracy: trainScore.accuracy,

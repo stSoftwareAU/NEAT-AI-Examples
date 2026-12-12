@@ -233,7 +233,6 @@ Deno.test({
       mutationStrength: 0.01,
       mutationRate: 0.01,
       trials: 2,
-      trialSeed: 1,
       initialPerturbation: 0.2,
     });
     assertGreaterOrEqual(

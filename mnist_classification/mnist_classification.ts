@@ -65,6 +65,7 @@ import { renderMultiRunErrorChartSVG } from "../common/multi_run_error_chart.ts"
 import { renderMultiRunComplexityChartSVG } from "../common/multi_run_complexity_chart.ts";
 import { renderMultiRunTimelineChartSVG } from "../common/multi_run_timeline_chart.ts";
 import { setupWorkingDirs } from "../common/working_dirs.ts";
+import { finalErrorAndScore } from "../common/evolve_dir_summary.ts";
 import {
   buildDigitSamples,
   CLASS_COUNT,
@@ -824,8 +825,10 @@ export async function evolveMnistClassifier(
     const result = await creature.evolveDir(options.dataDir, neatOptions);
     const wallClockMs = Date.now() - start;
 
-    const bestError = Number.isFinite(result.error) ? result.error : 0;
-    const bestScore = Number.isFinite(result.score) ? result.score : 0;
+    const { finalError: bestError, finalScore: bestScore } = finalErrorAndScore(
+      result,
+      "mnist_classification",
+    );
     const generations = Math.max(1, result.generation ?? 1);
 
     return {

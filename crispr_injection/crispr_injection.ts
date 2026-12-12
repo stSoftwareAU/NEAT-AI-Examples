@@ -36,7 +36,7 @@ import {
   safeWriteJson,
 } from "@stsoftware/neat-ai";
 
-import { type EvolveDirSummary } from "../common/evolve_dir_summary.ts";
+import { type EvolveDirSummary, finalErrorAndScore } from "../common/evolve_dir_summary.ts";
 import { generateSyntheticData, type SyntheticConfig } from "../common/synthetic_data.ts";
 import { setupWorkingDirs } from "../common/working_dirs.ts";
 import { createDeterministicRandom } from "../common/deterministic_random.ts";
@@ -575,6 +575,12 @@ async function runEvolveDirPhase(
     costOfGrowth: 0,
     mutationRate: 0.6,
     mutationAmount: 3,
+    // NEAT-AI 8.0.x's fitness-biased squash draw (ModSquash
+    // `uniqueSquashCandidates`) lists the retired HYPOT / HYPOTv2 / SOFTMAX
+    // activations, and the Rust scorer rejects them with "Unknown squash
+    // function: HYPOT". The uniform draw never picks them, so turn the biased
+    // draw off until NEAT-AI limits its candidates to the selectable pool.
+    squashEffectiveness: { enabled: false },
     verbose: false,
     log: 0,
     threads: 1,
@@ -583,8 +589,7 @@ async function runEvolveDirPhase(
   const result = await seed.evolveDir(dataDir, neatOptions);
   const wallClockMs = Date.now() - start;
 
-  const finalError = Number.isFinite(result.error) ? result.error : 0;
-  const finalScore = Number.isFinite(result.score) ? result.score : 0;
+  const { finalError, finalScore } = finalErrorAndScore(result, "crispr_injection");
   const generations = Math.max(1, result.generation ?? 1);
   const solved = finalError <= config.targetError;
 

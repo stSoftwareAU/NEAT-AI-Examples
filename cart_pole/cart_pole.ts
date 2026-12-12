@@ -141,14 +141,6 @@ export interface EvolveOptions {
    */
   mutationRate: number;
   /**
-   * Per-creature probability of receiving an add-neuron structural
-   * mutation. Kept on the public API for backwards compatibility but is
-   * no longer used directly — NEAT-AI owns mutation policy under
-   * `evolveRL()`. Documented here so historical callers keep
-   * type-checking; the value is ignored.
-   */
-  addNeuronRate?: number;
-  /**
    * Number of independent perturbed-start trials each candidate is
    * scored on (mean across trials). Defaults to `1`. Maps to
    * `EvolveRLOptions.episodesPerCreature`.
@@ -159,13 +151,6 @@ export interface EvolveOptions {
    * component of the initial state. Defaults to `0`.
    */
   initialPerturbation?: number;
-  /**
-   * Seed for sampling the per-evaluation initial-state perturbations.
-   * No longer applied directly — NEAT-AI rotates a per-generation seed
-   * set derived from `EvolveRLOptions.seed`. Retained on the public API
-   * for backwards compatibility.
-   */
-  trialSeed?: number;
   /**
    * Magnitude of the in-episode wobble disturbance force (newtons)
    * applied to the cart in addition to the controller's action force.
@@ -261,14 +246,10 @@ export const DEFAULT_EVOLVE_OPTIONS: EvolveOptions = {
   timeoutMinutes: 5,
   mutationStrength: 0.6,
   mutationRate: 0.5,
-  // Retained for backwards compatibility — NEAT-AI owns structural
-  // mutation under evolveRL().
-  addNeuronRate: 0.03,
   // Score every candidate against ten perturbed starts so the search
   // cannot win by getting lucky on a single symmetric launch.
   trials: 10,
   initialPerturbation: 0.1,
-  trialSeed: 24680,
   // Wobble keeps cart-pole genuinely non-trivial so evolution from
   // uniform-random noise is visible.
   disturbanceMagnitude: 18,

@@ -3,8 +3,8 @@
  *
  * Self-contained data + scoring primitives for a concrete binary
  * classification problem the adaptive-mutation demo solves from scratch.
- * Wiring these into the evolution loop is deferred to the follow-up
- * sub-issue — this module is currently unused by `adaptive_mutation.ts`.
+ * Used by `adaptive_mutation.ts` and by the Ockham Pruning example
+ * (`ockham_pruning/ockham_pruning.ts`).
  *
  * ## Task chosen — 4-bit even parity
  *

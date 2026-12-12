@@ -143,13 +143,15 @@ echo "----------------------------------------"
 echo "Running: Unit Tests"
 echo "----------------------------------------"
 
+# shellcheck source=common/ensure_neat_ai_backpropagation.sh
+source "${SCRIPT_DIR}/common/ensure_neat_ai_backpropagation.sh"
+ensure_neat_ai_backpropagation
 # shellcheck source=common/ensure_neat_ai_native_scorer.sh
 source "${SCRIPT_DIR}/common/ensure_neat_ai_native_scorer.sh"
 ensure_neat_ai_native_scorer
-ensure_rust_scorer_supports_cost CATEGORICAL_ERROR || true
 rust_scorer_allow_run_args
-# Preserve fallback state — do NOT default to "true" here; the probe above may
-# have unset the variable intentionally when CATEGORICAL_ERROR is unsupported.
+# Do NOT default to "true" here: with no NEAT-AI-scorer clone the helper
+# unsets the variable so NEAT-AI uses its built-in WebAssembly scorer.
 export NEAT_AI_RUST_SCORER_ENABLED="${NEAT_AI_RUST_SCORER_ENABLED:-false}"
 export NEAT_AI_RUST_SCORER_BINARY_PATH="${NEAT_AI_RUST_SCORER_BINARY_PATH:-}"
 
@@ -287,6 +289,12 @@ exec "${DENO_BIN}" "\$@"
 EOF
 chmod +x "${DENO_WRAPPER_DIR}/deno"
 export PATH="${DENO_WRAPPER_DIR}:${PATH}"
+
+# Run the Getting Started example (the beginner's first program)
+run_example "Getting Started Example" "./getting_started/run.sh"
+
+# Run the Ockham Pruning example (NEAT-AI-Ockham trims an evolved champion)
+run_example "Ockham Pruning Example" "./ockham_pruning/run.sh"
 
 # Run the Intelligent Design example
 run_example "Intelligent Design Example" "./intelligent_design/run.sh"

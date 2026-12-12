@@ -47,6 +47,27 @@ export interface EvolveDirSummary {
   timeoutMinutes?: number;
 }
 
+/**
+ * Read the final error and score from an `evolveDir` / `evolveDataSet` result,
+ * failing loudly when either is not a finite number.
+ *
+ * A non-finite error means the run did not produce a usable champion (for
+ * example, nothing was scored). Reporting it as `0` would claim a perfect
+ * network, so this throws instead and names the example that hit it.
+ */
+export function finalErrorAndScore(
+  result: { error: number; score: number },
+  label: string,
+): { finalError: number; finalScore: number } {
+  if (!Number.isFinite(result.error) || !Number.isFinite(result.score)) {
+    throw new Error(
+      `${label}: evolution returned a non-finite result ` +
+        `(error=${result.error}, score=${result.score}); no usable champion was produced`,
+    );
+  }
+  return { finalError: result.error, finalScore: result.score };
+}
+
 /** Options controlling {@link renderEvolveDirSummarySvg}. */
 export interface RenderEvolveDirSummaryOptions {
   /** Total SVG width in user units. Default 720. */

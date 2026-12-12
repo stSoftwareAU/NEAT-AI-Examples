@@ -50,6 +50,7 @@ import {
 import { renderMultiRunErrorChartSVG } from "../common/multi_run_error_chart.ts";
 import { renderMultiRunComplexityChartSVG } from "../common/multi_run_complexity_chart.ts";
 import { renderDecisionBoundarySVG } from "./svg.ts";
+import { finalErrorAndScore } from "../common/evolve_dir_summary.ts";
 
 /** Number of input features. */
 export const INPUT_COUNT = 2;
@@ -411,8 +412,7 @@ export async function evolveXorController(
     const result = await creature.evolveDir(dataDir, neatOptions);
     const wallClockMs = Date.now() - start;
 
-    const finalError = Number.isFinite(result.error) ? result.error : 0;
-    const finalScore = Number.isFinite(result.score) ? result.score : 0;
+    const { finalError, finalScore } = finalErrorAndScore(result, "xor_classification");
     const generations = Math.max(1, result.generation ?? 1);
     const solved = finalError <= options.errorThreshold &&
       correctCount(creature) === 4;
