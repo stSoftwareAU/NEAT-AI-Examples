@@ -70,7 +70,11 @@ import {
   generateNetworkDataset as generateDataset,
   writeBinaryDataset as writeTrainingBin,
 } from "../common/synthetic_data.ts";
-import { type EvolveDirSummary, renderEvolveDirSummarySvg } from "../common/evolve_dir_summary.ts";
+import {
+  type EvolveDirSummary,
+  finalErrorAndScore,
+  renderEvolveDirSummarySvg,
+} from "../common/evolve_dir_summary.ts";
 import { renderNeuronPruningSVG } from "./svg.ts";
 
 /** Working-directory root for artefacts produced by this demo. */
@@ -664,8 +668,7 @@ export async function runNeuronPruningDemo(
     };
     const evolveResult = await seed.evolveDir(dataDir, neatOptions);
     const evolveWallClockMs = Date.now() - evolveStart;
-    const finalError = Number.isFinite(evolveResult.error) ? evolveResult.error : 0;
-    const finalScore = Number.isFinite(evolveResult.score) ? evolveResult.score : 0;
+    const { finalError, finalScore } = finalErrorAndScore(evolveResult, "neuron_pruning");
     const generations = Math.max(1, evolveResult.generation ?? 1);
 
     // ---- Stage 2: convert evolved champion to internal Network ---------

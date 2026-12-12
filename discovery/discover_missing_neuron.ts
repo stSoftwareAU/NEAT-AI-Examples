@@ -43,7 +43,11 @@ import {
   safeWriteJson,
 } from "@stsoftware/neat-ai";
 
-import { type EvolveDirSummary, renderEvolveDirSummarySvg } from "../common/evolve_dir_summary.ts";
+import {
+  type EvolveDirSummary,
+  finalErrorAndScore,
+  renderEvolveDirSummarySvg,
+} from "../common/evolve_dir_summary.ts";
 import { generateSyntheticData, type SyntheticConfig } from "../common/synthetic_data.ts";
 import { setupWorkingDirs } from "../common/working_dirs.ts";
 import { asCreatureExport, type LegacyCreatureJSON } from "../common/legacy_types.ts";
@@ -271,8 +275,7 @@ export async function runMinimalSeedEvolution(
   const result = await seed.evolveDir(dataDir, neatOptions);
   const wallClockMs = Date.now() - start;
 
-  const finalError = Number.isFinite(result.error) ? result.error : 0;
-  const finalScore = Number.isFinite(result.score) ? result.score : 0;
+  const { finalError, finalScore } = finalErrorAndScore(result, "discovery");
   const generations = Math.max(1, result.generation ?? 1);
 
   return {

@@ -9,7 +9,11 @@
 
 import { assert, assertEquals, assertStringIncludes, assertThrows } from "@std/assert";
 
-import { type EvolveDirSummary, renderEvolveDirSummarySvg } from "./evolve_dir_summary.ts";
+import {
+  type EvolveDirSummary,
+  finalErrorAndScore,
+  renderEvolveDirSummarySvg,
+} from "./evolve_dir_summary.ts";
 
 /** A canonical, well-formed summary used as the happy-path baseline. */
 function makeSummary(overrides: Partial<EvolveDirSummary> = {}): EvolveDirSummary {
@@ -237,4 +241,24 @@ Deno.test("renderEvolveDirSummarySvg: option overrides for width/height/title fl
   assertStringIncludes(svg, 'width="600"');
   assertStringIncludes(svg, 'height="320"');
   assertStringIncludes(svg, "Custom Title");
+});
+
+Deno.test("finalErrorAndScore passes a finite result through unchanged", () => {
+  assertEquals(finalErrorAndScore({ error: 0.125, score: -0.5 }, "demo"), {
+    finalError: 0.125,
+    finalScore: -0.5,
+  });
+});
+
+Deno.test("finalErrorAndScore refuses to report a non-finite run as a perfect one", () => {
+  for (
+    const result of [
+      { error: Number.NaN, score: 0.9 },
+      { error: 0.1, score: Number.NEGATIVE_INFINITY },
+    ]
+  ) {
+    const err = assertThrows(() => finalErrorAndScore(result, "demo"), Error);
+    assertStringIncludes(err.message, "demo");
+    assertStringIncludes(err.message, "non-finite");
+  }
 });

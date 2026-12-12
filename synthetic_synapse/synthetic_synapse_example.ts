@@ -55,7 +55,11 @@ import {
   generateNetworkDataset as generateDataset,
   writeBinaryDataset as writeTrainingBin,
 } from "../common/synthetic_data.ts";
-import { type EvolveDirSummary, renderEvolveDirSummarySvg } from "../common/evolve_dir_summary.ts";
+import {
+  type EvolveDirSummary,
+  finalErrorAndScore,
+  renderEvolveDirSummarySvg,
+} from "../common/evolve_dir_summary.ts";
 import { renderSyntheticSynapseSVG } from "./svg.ts";
 
 /** Working-directory root for artefacts produced by this demo. */
@@ -421,8 +425,7 @@ async function runEvolveDirPhase(opts: {
   const result = await creature.evolveDir(dataDir, neatOptions);
   const wallClockMs = Date.now() - start;
 
-  const finalError = Number.isFinite(result.error) ? result.error : 0;
-  const finalScore = Number.isFinite(result.score) ? result.score : 0;
+  const { finalError, finalScore } = finalErrorAndScore(result, "synthetic_synapse");
   const generations = Math.max(1, result.generation ?? 1);
 
   return {

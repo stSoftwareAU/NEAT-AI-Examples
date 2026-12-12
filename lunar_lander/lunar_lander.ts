@@ -265,13 +265,6 @@ export interface EvolveOptions {
   /** Probability that any given gene is perturbed each generation. */
   mutationRate: number;
   /**
-   * Per-creature probability of receiving an add-neuron structural
-   * mutation. Kept on the public API for backwards compatibility but is
-   * no longer used directly — NEAT-AI owns mutation policy under
-   * `evolveRL()`. The value is silently ignored.
-   */
-  addNeuronRate?: number;
-  /**
    * Number of independent perturbed-start trials each candidate is
    * scored on (mean across trials). Defaults to `1`. Maps to
    * `EvolveRLOptions.episodesPerCreature` — the upstream replacement
@@ -285,10 +278,10 @@ export interface EvolveOptions {
    */
   initialPerturbation?: number;
   /**
-   * Seed for sampling per-evaluation initial-state perturbations. No
-   * longer applied directly — NEAT-AI rotates a per-generation seed
-   * set derived from `EvolveRLOptions.seed`. Retained on the public API
-   * for backwards compatibility.
+   * Seed for the perturbed starts used when the champion is replayed after
+   * evolution (the landed rate and outcome in the summary). During
+   * evolution NEAT-AI derives its own per-generation starts from
+   * `EvolveRLOptions.seed`.
    */
   trialSeed?: number;
   /**
@@ -398,7 +391,6 @@ export const DEFAULT_EVOLVE_OPTIONS: EvolveOptions = {
   timeoutMinutes: 2,
   mutationStrength: 0.7,
   mutationRate: 0.5,
-  addNeuronRate: 0.05,
   // Score every candidate against ten different perturbed starts (the
   // same ten for every member, every generation) so the search cannot
   // win by getting lucky on a single canonical launch.

@@ -185,7 +185,6 @@ Deno.test({
       iterations: cap,
       mutationStrength: 0.01,
       mutationRate: 0.01,
-      addNeuronRate: 0,
     });
     assertGreaterOrEqual(
       cap,

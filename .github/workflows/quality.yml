@@ -159,7 +159,7 @@ jobs:
       # private submodule from it, and the job runs the PR's own test suite with
       # --allow-run=...,git, so leaving the token in NEAT-AI-scorer/.git/config
       # would only widen the blast radius (Issue #818).
-      - name: Check out NEAT-AI-scorer for MNIST CATEGORICAL_ERROR tests
+      - name: Check out NEAT-AI-scorer for the native-scorer tests
         if: ${{ needs.changes.outputs.code_changed != 'false' }}
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -253,12 +253,6 @@ jobs:
           NEAT_AI_RUST_SCORER_BATCH: ${{ needs.changes.outputs.code_changed != 'false' && 'true' || 'false' }}
         run: |
           set -euo pipefail
-          # Probe the built rust_scorer for CATEGORICAL_ERROR support (#502).
-          # If unsupported, the helper unsets NEAT_AI_RUST_SCORER_BINARY_PATH and
-          # NEAT_AI_RUST_SCORER_ENABLED so the MNIST evolve tests fall back to JS.
-          # shellcheck source=common/ensure_neat_ai_native_scorer.sh
-          source "common/ensure_neat_ai_native_scorer.sh"
-          ensure_rust_scorer_supports_cost CATEGORICAL_ERROR || true
           DENO_TEST_ALLOW_RUN="df,bash,git,deno"
           if [[ -n "${NEAT_AI_RUST_SCORER_BINARY_PATH:-}" ]]; then
             DENO_TEST_ALLOW_RUN="${DENO_TEST_ALLOW_RUN},${NEAT_AI_RUST_SCORER_BINARY_PATH}"
@@ -282,7 +276,7 @@ jobs:
           # repeated here or deno test walks into them and --frozen fails.
           # deno_config_exclude_test.ts enforces that this list stays in sync.
           deno test --parallel "${DENO_TEST_FLAGS[@]}" \
-            --ignore=mnist_classification/evolve_integration_test.ts,mnist_classification/exploration_campaign_driver_test.ts,NEAT-AI-scorer,NEAT-AI-core,.coverage
+            --ignore=mnist_classification/evolve_integration_test.ts,mnist_classification/exploration_campaign_driver_test.ts,NEAT-AI-scorer,NEAT-AI-core,NEAT-AI-Backpropagation,.coverage
           EVOLVE_INTEGRATION_FILTERS=(
             "evolveResultToMultiRunSample carries"
             "evolveMnistClassifier returns finite"
@@ -391,6 +385,28 @@ jobs:
         uses: ./.github/actions/setup-deno-env
         with:
           install-deps: "true"
+
+      # NEAT-AI 8 trains weights only in Rust, through libneat_ai_backpropagation.
+      # Every example runner checks for it and stops with instructions when it
+      # is missing (common/ensure_neat_ai_backpropagation.sh), so build it here.
+      # The runner finds this in-workspace clone and runs its scripts/runlib.sh,
+      # which installs the library into ~/.cargo/lib.
+      #
+      # persist-credentials: false — cargo only reads the checked-out sources and
+      # nothing pushes to NEAT-AI-Backpropagation, so a token left in its
+      # .git/config would only widen the blast radius (Issue #815).
+      - name: Check out NEAT-AI-Backpropagation (Rust training library)
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: stSoftwareAU/NEAT-AI-Backpropagation
+          ref: Develop
+          path: NEAT-AI-Backpropagation
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        with:
+          toolchain: stable
 
       - name: Run Intelligent Design example
         run: ./intelligent_design/run.sh

@@ -236,9 +236,7 @@ Deno.test({
       iterations: 1,
       mutationStrength: 0.01,
       mutationRate: 0.01,
-      addNeuronRate: 0,
       trials: 2,
-      trialSeed: 1,
       initialPerturbation: 0.05,
     });
     assertGreaterOrEqual(
