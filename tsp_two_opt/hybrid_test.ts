@@ -371,7 +371,7 @@ Deno.test(
 
     // The chunk-2 seed export must contain the gene's neurons (proving
     // the `injectGene` primitive ran and the spliced creature was
-    // handed to evolveEnv as the next seed).
+    // handed to evolveRL as the next seed).
     const chunk2Seed = seedsSeen[1];
     assert(chunk2Seed !== undefined);
     const reseeded = Creature.fromJSON(chunk2Seed);
@@ -425,7 +425,7 @@ Deno.test(
 /* ------------------------------------------------------------------ */
 
 Deno.test(
-  "MH temperature defaults to zero in the evolveEnv adapter so burma14 / ulysses22 keep strict acceptance",
+  "MH temperature defaults to zero in the evolveRL adapter so burma14 / ulysses22 keep strict acceptance",
   () => {
     // The default RunEpisodeOptions used by the non-pcb442 path leaves
     // acceptanceMode undefined → strict; temperature undefined → 0.

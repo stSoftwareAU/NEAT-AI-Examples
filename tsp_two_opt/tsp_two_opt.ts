@@ -15,12 +15,13 @@
  * nearest-neighbour starting tour is the exempt "warm" piece (cf.
  * `crispr_injection`'s gene exemption in `AGENTS.md`).
  *
- * Evolution loop runs through `Creature.evolveEnv()` with a tiny
- * {@link LegacyEpisodeAdapter}: `reset` returns the seed tour state,
- * `observe` projects edge statistics via {@link encodeObservation},
- * `decode` picks a 2-opt swap via {@link decodeProposal}, and `step`
- * applies the swap and emits a per-step delta reward so the cumulative
- * episode reward is exactly the improvement-over-NN ratio in `[0, 1]`.
+ * Evolution loop runs through `Creature.evolveRL()` with a small
+ * {@link TwoOptAdapter}: `reset` returns the seed tour state and its
+ * observation (edge statistics via {@link encodeObservation}),
+ * `decodeAction` picks a 2-opt swap via {@link decodeProposal}, and
+ * `step` applies the swap. The terminal reward is shaped so the episode
+ * error is `1 - improvementRatio`, where the ratio is the
+ * improvement-over-NN in `[0, 1]`.
  *
  * Australian English throughout.
  */
@@ -31,18 +32,19 @@ import { join } from "@std/path";
 import {
   Creature,
   type CreatureExport,
-  type LegacyEpisodeAdapter,
+  EpisodeAdapter,
   safeWriteJson,
+  type StepResult,
 } from "@stsoftware/neat-ai";
 
 import {
   loadInstance,
   nearestNeighbourTour,
   tourLength,
-  type TspCity,
   type TspInstance,
   type TspInstanceName,
 } from "../common/tsp_instances.ts";
+import { createDeterministicRandom } from "../common/deterministic_random.ts";
 import { setupWorkingDirs } from "../common/working_dirs.ts";
 import {
   appendMultiRunRun,
@@ -57,6 +59,7 @@ import {
   INPUT_COUNT,
   longestEdgeIndices,
   OUTPUT_COUNT,
+  type TwoOptProposal,
 } from "./agent.ts";
 import {
   applyTwoOptSwap,
@@ -114,9 +117,9 @@ export interface EvolveOptions {
 /** Result of the evolutionary search. */
 export interface EvolveResult {
   champion: Creature;
-  /** Library-reported error from `evolveEnv`. */
+  /** Library-reported error from `evolveRL`. */
   error: number;
-  /** Library-reported score from `evolveEnv`. */
+  /** Library-reported score from `evolveRL`. */
   score: number;
   /** Number of generations actually run. */
   generations: number;
@@ -165,147 +168,166 @@ export function buildSeedCreature(seedCreatureExport?: CreatureExport): Creature
   });
 }
 
-/** State threaded through each `evolveEnv` episode. */
-interface TwoOptEpisodeState {
-  cities: ReadonlyArray<TspCity>;
-  tour: number[];
-  seedLength: number;
-  optimum: number;
-  proposalsLeft: number;
-  proposalBudget: number;
-  cumulativeReward: number;
+/** State threaded through each {@link TwoOptAdapter} episode. */
+export interface TwoOptEpisodeState {
+  /** Tour under improvement (a fresh copy is made whenever a swap lands). */
+  readonly tour: ReadonlyArray<number>;
+  /** Current tour length, tracked incrementally from the seed length. */
+  readonly length: number;
+  /** Proposals still to be issued in this episode. */
+  readonly proposalsLeft: number;
+}
+
+/** Acceptance-rule configuration for {@link TwoOptAdapter}. */
+export interface TwoOptAdapterOptions {
+  /** 2-opt acceptance rule. Default `"strict"`. */
+  mode?: TwoOptAcceptanceMode;
+  /**
+   * Dimensionless MH temperature (only used when `mode === "mh"`).
+   * Default `0`. MH accept tests draw from a PRNG seeded by the `rngSeed`
+   * that `evolveRL()` hands to {@link TwoOptAdapter.reset}, so rollouts
+   * are reproducible.
+   */
+  temperature?: number;
 }
 
 /**
- * Build a {@link LegacyEpisodeAdapter} that runs one 2-opt improvement
- * episode against the supplied instance. The cumulative reward across
- * the episode is the improvement-over-NN ratio (in `[0, 1]`), so
- * `defaultRewardToError` makes the error `0` when the controller
- * matches the optimum exactly and `1` when it makes no progress.
+ * Episode adapter for `Creature.evolveRL()` that runs one 2-opt
+ * improvement episode against the supplied instance: `reset` returns the
+ * nearest-neighbour seed tour, `decodeAction` picks a 2-opt swap from the
+ * current tour's longest edges via {@link decodeProposal}, and `step`
+ * applies it under the configured acceptance rule.
+ *
+ * Reward shaping maps straight onto NEAT-AI's `defaultRewardToError`
+ * (`error = max(0, -reward)`): every step rewards `0` except the last,
+ * which rewards `clamp(improvementRatio, 0, 1) - 1`. The episode error is
+ * therefore `1 - improvementRatio`: `1` when the controller makes no
+ * progress, falling as it shortens the nearest-neighbour seed tour.
  */
-export function buildEpisodicAdapter(
-  instance: TspInstance,
-  proposalBudget: number,
-  acceptanceOptions: {
-    mode?: TwoOptAcceptanceMode;
-    temperature?: number;
-    random?: () => number;
-  } = {},
-): LegacyEpisodeAdapter<TwoOptEpisodeState, Float32Array> {
-  const seedTour = nearestNeighbourTour(instance.cities, 0);
-  const seedLength = tourLength(instance.cities, seedTour);
-  const denom = Math.max(1e-9, seedLength);
-  const acceptanceMode: TwoOptAcceptanceMode = acceptanceOptions.mode ?? "strict";
-  const temperature = acceptanceOptions.temperature ?? 0;
-  const random = acceptanceOptions.random ?? Math.random;
-  // Pre-scale the MH denominator so the dimensionless `temperature`
-  // value behaves consistently across burma14 / ulysses22 / pcb442.
-  const mhScale = temperature > 0 ? temperature * Math.max(1e-9, seedLength) : 0;
+export class TwoOptAdapter extends EpisodeAdapter<TwoOptEpisodeState, TwoOptProposal> {
+  /** Instance under improvement. */
+  readonly instance: TspInstance;
+  /** Number of 2-opt proposals per episode. */
+  readonly proposalBudget: number;
+  /** Acceptance rule applied to each proposal. */
+  readonly acceptanceMode: TwoOptAcceptanceMode;
 
-  // Cumulative episode reward equals the fractional improvement over
-  // the nearest-neighbour seed in Euclidean space — see
-  // environment.ts. Per-step reward is `-delta / seedLength` so the
-  // running total stays bounded in `[0, 1]`.
-  return {
-    inputCount: INPUT_COUNT,
-    outputCount: OUTPUT_COUNT,
-    maxSteps: proposalBudget,
+  private readonly seedTour: ReadonlyArray<number>;
+  private readonly seedLength: number;
+  /** MH denominator, pre-scaled so `temperature` is instance-independent. */
+  private readonly mhScale: number;
+  /** Per-episode MH RNG, reseeded by {@link reset}. */
+  private random: () => number = Math.random;
 
-    reset(_seed?: number): TwoOptEpisodeState {
-      return {
-        cities: instance.cities,
-        tour: seedTour.slice(),
-        seedLength,
-        optimum: instance.optimum,
-        proposalsLeft: proposalBudget,
-        proposalBudget,
-        cumulativeReward: 0,
-      };
-    },
+  constructor(
+    instance: TspInstance,
+    proposalBudget: number,
+    options: TwoOptAdapterOptions = {},
+  ) {
+    super();
+    this.instance = instance;
+    this.proposalBudget = proposalBudget;
+    this.acceptanceMode = options.mode ?? "strict";
+    this.seedTour = nearestNeighbourTour(instance.cities, 0);
+    this.seedLength = tourLength(instance.cities, this.seedTour);
+    const temperature = options.temperature ?? 0;
+    this.mhScale = temperature > 0 ? temperature * Math.max(1e-9, this.seedLength) : 0;
+  }
 
-    observe(state: TwoOptEpisodeState): Float32Array {
-      return encodeObservation(
-        state.cities,
-        state.tour,
-        state.proposalsLeft,
-        state.proposalBudget,
-      );
-    },
+  override get observationLength(): number {
+    return INPUT_COUNT;
+  }
 
-    decode(output: Float32Array): Float32Array {
-      // The decode contract does not have access to the current tour, so
-      // we cannot pick the "current longest" here; `step` re-derives it
-      // and applies the proposal. Returning the raw output keeps the
-      // action shape narrow.
-      return output;
-    },
+  override maxSteps(): number {
+    return this.proposalBudget;
+  }
 
-    step(
-      state: TwoOptEpisodeState,
-      action: Float32Array,
-    ): { state: TwoOptEpisodeState; reward: number; done: boolean } {
-      const lengths = edgeLengths(state.cities, state.tour);
-      const sortedLongest = longestEdgeIndices(lengths);
-      const proposal = decodeProposal(action, sortedLongest);
-      let reward = 0;
-      if (!proposal.noop) {
-        const delta = twoOptDelta(state.cities, state.tour, proposal.i, proposal.j);
-        if (shouldAcceptSwap(delta, acceptanceMode, mhScale, random)) {
-          applyTwoOptSwap(state.tour, proposal.i, proposal.j);
-          // Reward stays the negated delta divided by the seed length so
-          // accepted MH swaps that *worsen* the tour produce a negative
-          // step reward — the cumulative episode reward is still the
-          // fractional improvement over the nearest-neighbour seed and
-          // can fall below zero if MH accepts more harm than good.
-          reward = -delta / denom;
-        }
+  override reset(
+    rngSeed: number,
+  ): { observation: Float32Array; state: TwoOptEpisodeState } {
+    this.random = createDeterministicRandom(rngSeed >>> 0);
+    const state: TwoOptEpisodeState = {
+      tour: this.seedTour.slice(),
+      length: this.seedLength,
+      proposalsLeft: this.proposalBudget,
+    };
+    return { observation: this.observe(state), state };
+  }
+
+  override decodeAction(
+    creatureOutput: Float32Array,
+    state: TwoOptEpisodeState,
+  ): TwoOptProposal {
+    const lengths = edgeLengths(this.instance.cities, state.tour);
+    return decodeProposal(creatureOutput, longestEdgeIndices(lengths));
+  }
+
+  override step(
+    state: TwoOptEpisodeState,
+    action: TwoOptProposal,
+  ): StepResult<Float32Array> & { state: TwoOptEpisodeState } {
+    let tour = state.tour;
+    let length = state.length;
+    if (!action.noop) {
+      const delta = twoOptDelta(this.instance.cities, tour, action.i, action.j);
+      if (shouldAcceptSwap(delta, this.acceptanceMode, this.mhScale, this.random)) {
+        tour = applyTwoOptSwap(tour.slice(), action.i, action.j);
+        length += delta;
       }
-      const nextProposalsLeft = state.proposalsLeft - 1;
-      const done = nextProposalsLeft <= 0;
-      const nextState: TwoOptEpisodeState = {
-        ...state,
-        tour: state.tour,
-        proposalsLeft: nextProposalsLeft,
-        cumulativeReward: state.cumulativeReward + reward,
-      };
-      return { state: nextState, reward, done };
-    },
-  };
+    }
+    const proposalsLeft = state.proposalsLeft - 1;
+    const terminated = proposalsLeft <= 0;
+    const next: TwoOptEpisodeState = { tour, length, proposalsLeft };
+    // MH may accept more harm than good, so the ratio can dip below zero;
+    // clamp it so the episode error stays in `[0, 1]`.
+    const ratio = (this.seedLength - length) / Math.max(1e-9, this.seedLength);
+    const reward = terminated ? Math.max(0, Math.min(1, ratio)) - 1 : 0;
+    return {
+      state: next,
+      observation: this.observe(next),
+      reward,
+      terminated,
+      truncated: false,
+    };
+  }
+
+  private observe(state: TwoOptEpisodeState): Float32Array {
+    return encodeObservation(
+      this.instance.cities,
+      state.tour,
+      state.proposalsLeft,
+      this.proposalBudget,
+    );
+  }
 }
 
 /**
- * Run `Creature.evolveEnv()` against a fresh adapter. The fitness signal
- * is the per-episode improvement-over-NN ratio (mapped to error via
- * `defaultRewardToError`, i.e. `error = max(0, -reward)`; since reward
- * is non-negative, error is `0` once the optimum is reached).
+ * Run `Creature.evolveRL()` against a fresh {@link TwoOptAdapter}. The
+ * episode error is `1 - improvementRatio` (see the adapter's reward
+ * shaping), so `targetError` is the fraction of the seed tour length the
+ * champion has yet to remove.
  */
 export async function evolveTwoOptController(
   options: EvolveOptions,
 ): Promise<EvolveResult> {
   const seedCreature = buildSeedCreature(options.seedCreatureExport);
-  const adapter = buildEpisodicAdapter(options.instance, options.proposalBudget, {
+  const adapter = new TwoOptAdapter(options.instance, options.proposalBudget, {
     mode: options.acceptanceMode,
     temperature: options.temperature,
   });
 
   const loopStart = Date.now();
-  // evolveEnv mixes NeatOptions and EpisodicOptions; both are forwarded
-  // to the runner. We use the default rewardToError (`max(0, -reward)`).
-  const result = await seedCreature.evolveEnv(adapter, {
+  const result = await seedCreature.evolveRL(adapter, {
     populationSize: options.populationSize,
     iterations: options.iterations,
     timeoutMinutes: options.timeoutMinutes,
     targetError: Math.max(0, options.targetError),
     seed: options.seed >>> 0,
-    // Single-trial scoring — the environment is fully deterministic.
-    trialsPerScore: 1,
-    // The cumulative episode reward sits in `[0, 1]` (improvement-over-NN
-    // ratio). Map to a non-negative error of `1 - reward` so a perfect
-    // run yields error = 0 and a no-progress run yields error = 1.
-    rewardToError: (cumulative: number) => {
-      const clamped = Math.max(0, Math.min(1, cumulative));
-      return 1 - clamped;
-    },
+    // One episode per creature — the strict environment is fully
+    // deterministic, and MH episodes are seeded per generation.
+    episodesPerCreature: 1,
+    // Deterministic inline rollouts, matching the other evolveRL examples.
+    threads: 1,
   });
 
   const wallclockMs = Date.now() - loopStart;
@@ -448,7 +470,7 @@ if (import.meta.main) {
       `optimum ${instance.optimum})`,
   );
   console.log(
-    `🧬 Evolving controller via Creature.evolveEnv() — ` +
+    `🧬 Evolving controller via Creature.evolveRL() — ` +
       `targetError=${targetError.toFixed(3)}, timeoutMinutes=${timeoutMinutes}` +
       (quick ? ", iterations=2 (quick mode)" : ""),
   );
@@ -463,10 +485,10 @@ if (import.meta.main) {
   };
 
   // On pcb442 the runner dispatches to the hybrid orchestrator
-  // (issue #482) — chained evolveEnv chunks with memetic re-seed,
+  // (issue #482) — chained evolveRL chunks with memetic re-seed,
   // stall-triggered CRISPR splicing, and MH acceptance on chunks 2+.
-  // burma14 / ulysses22 still take the original single-evolveEnv path
-  // so their CLI output is byte-identical to the pre-hybrid runner.
+  // burma14 / ulysses22 still take the single-evolveRL path with
+  // strict acceptance; the hybrid orchestrator does not touch them.
   let result: EvolveResult;
   if (instanceName === "pcb442") {
     const hybrid = await runHybridEvolution({
@@ -524,9 +546,9 @@ if (import.meta.main) {
 
   await appendMultiRunRun(EXAMPLE_SLUG, {
     creatureExport: championExport,
-    // evolveEnv does not emit milestone payloads; we record nothing
-    // here, but the champion is still persisted so subsequent runs
-    // resume from this state.
+    // This example does not request evolveRL milestone statistics; we
+    // record nothing here, but the champion is still persisted so
+    // subsequent runs resume from this state.
     newSamples: [],
     runIndex: persisted.nextRunIndex,
     baseCumulativeGen: persisted.lastCumulativeGen,

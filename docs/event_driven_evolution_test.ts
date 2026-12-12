@@ -23,6 +23,13 @@ const RL_EXAMPLES = [
   { name: "lunar_lander", issue: 292 },
 ] as const;
 
+/** Every example the paradigm table must list as calling `evolveRL()`. */
+const EVOLVE_RL_EXAMPLES = [
+  ...RL_EXAMPLES.map(({ name }) => name),
+  "tsp_constructive",
+  "tsp_two_opt",
+];
+
 function readDoc(): string {
   return Deno.readTextFileSync(DOC_PATH);
 }
@@ -56,32 +63,20 @@ Deno.test("event-driven doc names the API the dependency actually exposes", () =
     typeof proto.evolveRL === "function",
     "Expected Creature.prototype.evolveRL to be a function",
   );
-  assert(
-    typeof proto.evolveEnv === "function",
-    "Expected Creature.prototype.evolveEnv to be a function",
-  );
 
   const text = readDoc();
   assert(text.includes("evolveRL"), `Expected ${DOC_PATH} to name evolveRL()`);
-  assert(
-    text.includes("evolveEnv"),
-    `Expected ${DOC_PATH} to state how evolveEnv() relates to evolveRL()`,
-  );
 });
 
 Deno.test("paradigm table names evolveRL() for every reinforcement example", () => {
   const text = readDoc();
-  for (const { name } of RL_EXAMPLES) {
+  for (const name of EVOLVE_RL_EXAMPLES) {
     const rows = paradigmRowsFor(text, name);
     assert(rows.length > 0, `Expected a paradigm-table row for ${name}`);
     for (const row of rows) {
       assert(
         row.includes("evolveRL"),
         `Expected the ${name} row to name evolveRL() as its API, got: ${row}`,
-      );
-      assert(
-        !row.includes("evolveEnv"),
-        `Expected the ${name} row not to name evolveEnv() — the example calls evolveRL()`,
       );
     }
   }

@@ -70,9 +70,9 @@ Any of the following disqualifies the first generation as "random noise":
 Gen 1 is little better than noise; the example evolves to a competent solution from there. The
 captured milestones (typically generations 1, 10, 100, 1000, and 10000) are the demo — they show the
 network growing structure and finding weights as evolution progresses. Milestones — surfaced via the
-return value of `evolveDir` and the `evolverl_milestone` events emitted by `evolveRL` / `evolveEnv`
-— are the supported telemetry surface; see
-[#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298) for the decision record.
+return value of `evolveDir` and the `evolverl_milestone` events emitted by `evolveRL` — are the
+supported telemetry surface; see [#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298)
+for the decision record.
 
 ### In-scope examples (must start from random noise)
 
@@ -257,7 +257,7 @@ reinventing equivalent logic in a new example.
 | `common/large_creature.ts`             | Deterministic large creatures (~10k synapses) for size demos.                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `common/episode_runner.ts`             | Shared per-episode rollout loop for agent examples.                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `common/outcome_bar_chart.ts`          | Per-scenario outcome bar chart (count panel + cell strip).                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `common/milestone_chart.ts`            | Dual-axis SVG renderer for milestone statistics from `evolveDir` and `evolveRL` / `evolveEnv` (from [#287](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/287)).                                                                                                                                                                                                                                                                                                                    |
+| `common/milestone_chart.ts`            | Dual-axis SVG renderer for milestone statistics from `evolveDir` and `evolveRL` (from [#287](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/287)).                                                                                                                                                                                                                                                                                                                                  |
 | `common/multi_run_state.ts`            | Multi-run persistence helper: load/save champion + merged milestones across runs, plus a `--fresh` / `--timeout` / `--target-error` CLI flag parser (from [#318](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/318)). Snaps sub-`1e-6` "regressions" in recorded `error` between successive milestones to the prior value so float-jitter on a resumed champion does not produce spurious monitoring alerts ([#447](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/447)). |
 | `common/multi_run_error_chart.ts`      | Multi-run error-curve SVG renderer plotting error vs cumulative generation with faint run-boundary markers (from [#319](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/319)).                                                                                                                                                                                                                                                                                                       |
 | `common/multi_run_complexity_chart.ts` | Multi-run complexity-curve SVG renderer plotting neuron + synapse counts vs cumulative generation with faint run-boundary markers (from [#320](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/320)).                                                                                                                                                                                                                                                                                |
@@ -325,8 +325,8 @@ supply URLs from a trusted source (hard-coded constants or a digest-pinned manif
 ### Milestone telemetry helpers
 
 NEAT-AI does not expose telemetry on every generation — examples chart only the milestone statistics
-returned by `evolveDir` or emitted by `evolveRL` / `evolveEnv`. Reach for these helpers when an
-example needs to report or visualise progress:
+returned by `evolveDir` or emitted by `evolveRL`. Reach for these helpers when an example needs to
+report or visualise progress:
 
 - [`common/evolve_dir_summary.ts`](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/284) —
   summarise the milestone stats returned by `evolveDir` (final score, milestone generations,

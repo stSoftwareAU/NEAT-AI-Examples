@@ -22,6 +22,8 @@ is the difference between calling `evolveDir()` and calling `evolveRL()`.
 | [`snake_game`](../snake_game/README.md)                     | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
 | [`maze_navigation`](../maze_navigation/README.md)           | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
 | [`lunar_lander`](../lunar_lander/README.md)                 | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
+| [`tsp_constructive`](../tsp_constructive/README.md)         | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
+| [`tsp_two_opt`](../tsp_two_opt/README.md)                   | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
 
 ```mermaid
 flowchart LR
@@ -83,12 +85,15 @@ shape, termination guards, exception contracts, and worked examples — lives up
 [`stSoftwareAU/NEAT-AI`'s `docs/event-driven-evolution.md`](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/docs/event-driven-evolution.md).
 Read that doc when you are writing a new event-driven example against the first-class API.
 
-**`evolveRL()` vs `evolveEnv()`.** Upstream `Creature` exposes both. `evolveRL()` takes the
-class-shaped `EpisodeAdapter` contract and is what every event-driven example in this repository
-calls; `evolveEnv()` is the earlier sibling taking the object-shaped `LegacyEpisodeAdapter`. Both
-drive the same `Neat` outer loop with an episodic scorer, so the stop conditions and lifecycle
-events match `evolveDir()`. Reach for `evolveRL()`; see the upstream doc for the adapter shapes and
-the differences in detail.
+**One adapter contract.** `evolveRL()` takes a class-shaped `EpisodeAdapter` subclass —
+`reset(rngSeed)`, `step(state, action)`, `observationLength` and `decodeAction(output, state)`, with
+optional `maxSteps()` / `wallClockMs()` caps — and drives the same `Neat` outer loop as
+`evolveDir()` with an episodic scorer, so the stop conditions and lifecycle events match. Each
+creature's fitness is its mean episode return over `episodesPerCreature` rollouts against a seed set
+that rotates per generation, and the return maps onto NEAT-AI's non-negative error as
+`error = max(0, -reward)`: shape rewards so a perfect episode returns `0` and `targetError` reads
+naturally (`cart_pole` and `tsp_two_opt` both normalise the error into `[0, 1]`). It is the one
+event-driven API, and every event-driven example in this repository calls it.
 
 **Telemetry is milestone-only.** With `statistics: true`, `evolveRL()` emits an `evolverl_milestone`
 event at each milestone generation (1, 2, 5, 10, 20, 50, 100, … then powers of ten) carrying the

@@ -63,7 +63,7 @@ export interface HybridOptions {
   instance: TspInstance;
   /** Total wall-clock budget in minutes, split evenly across chunks. */
   totalTimeMinutes: number;
-  /** Number of evolveEnv chunks to run. Minimum 2 (memetic needs >=2). */
+  /** Number of evolveRL chunks to run. Minimum 2 (memetic needs >=2). */
   chunks?: number;
   /** Population size per chunk. */
   populationSize?: number;
@@ -261,7 +261,7 @@ export function isChunkStalled(
 }
 
 /**
- * Run the hybrid orchestrator end-to-end. Chains `chunks` evolveEnv
+ * Run the hybrid orchestrator end-to-end. Chains `chunks` evolveRL
  * calls; between chunks the next seed is the previous chunk's champion
  * (memetic), optionally spliced with the CRISPR edit gene when the
  * chunk stalled. Chunks 2+ run with MH acceptance.
@@ -278,12 +278,12 @@ export async function runHybridEvolution(
   const evolver = options.evolver ?? evolveTwoOptController;
   const replay = options.replay ?? measureChampionImprovement;
 
-  // NEAT-AI's `evolveEnv` requires an **integer** `timeoutMinutes` —
+  // NEAT-AI's `evolveRL` requires an **integer** `timeoutMinutes` —
   // fractional values throw `ConfigurationError: Timeout Minutes must
   // be an integer`. The 60s smoke run (`--time-seconds=60`) gives the
   // hybrid orchestrator 0.5 min per chunk on a 2-chunk split, which is
   // not representable. We therefore floor the actual per-chunk budget
-  // we ask of `evolveEnv` to `max(1, ceil(perChunkMinutes))` and rely
+  // we ask of `evolveRL` to `max(1, ceil(perChunkMinutes))` and rely
   // on the iteration cap (or NEAT's own per-generation work) to keep
   // the run inside the user's wall-clock expectation. The original
   // request is preserved on the result so the caller can report it.

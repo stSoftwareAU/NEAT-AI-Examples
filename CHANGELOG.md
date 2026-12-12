@@ -16,6 +16,13 @@ full rationale is one click away.
 
 ### Changed
 
+- `tsp_two_opt` (both the single-instance path and the `pcb442` hybrid chunks) now drives
+  `Creature.evolveRL()` through a `TwoOptAdapter` `EpisodeAdapter` subclass instead of NEAT-AI's
+  legacy object-shaped episode API, which is being removed upstream. The episode error is still
+  `1 - improvementRatio`, and Metropolis-Hastings episodes now draw from a PRNG seeded per episode,
+  so rollouts reproduce. Every event-driven example now calls `evolveRL()`, and the docs no longer
+  describe the legacy API (#905).
+
 - Native scorer setup uses the canonical installer and an installed executable, allowing owned Cargo
   intermediates to be reclaimed while examples keep scoring
   [NEAT-AI (#4212)](https://github.com/stSoftwareAU/NEAT-AI/issues/4212).
