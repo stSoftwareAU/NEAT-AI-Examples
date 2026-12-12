@@ -13,7 +13,7 @@ program is missing, instead of carrying on with less.
 
 ## What changed
 
-**Added**
+### Added
 
 - `getting_started/`: the smallest complete program. Create a random network, evolve it on XOR with
   `evolveDataSet`, ask it for answers, save and reload it. The README explains each step and the
@@ -26,7 +26,7 @@ program is missing, instead of carrying on with less.
 - Main README: a **Start here** section (what to install, which clones are required and which are
   optional, a suggested order), and a map of the whole NEAT-AI family with a dependency diagram.
 
-**Changed**
+### Changed
 
 - NEAT-AI 8.0.1 → 8.0.4.
 - `ensure_neat_ai_native_scorer.sh`: a missing NEAT-AI-scorer clone still means the built-in
@@ -37,7 +37,7 @@ program is missing, instead of carrying on with less.
 - `xor_classification/README.md` no longer promises that two runs with the same seed give the same
   champion (see below).
 
-**Removed**
+### Removed
 
 - The `ensure_rust_scorer_supports_cost CATEGORICAL_ERROR || true` call and the
   `MNIST_REQUIRE_NATIVE_SCORER` switch.

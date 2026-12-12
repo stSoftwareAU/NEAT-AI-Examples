@@ -805,14 +805,14 @@ repositories do the heavy lifting, either inside NEAT-AI (compiled to WebAssembl
 native library) or as separate command-line tools that improve a network after evolution has
 finished. You only need the ones a given example uses: [👋 Start here](#-start-here) lists which.
 
-**What your program imports**
+### What your program imports
 
 | Repository                                                           | What it is                                                                                                                 |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | [NEAT-AI](https://github.com/stSoftwareAU/NEAT-AI)                   | The library itself, published on [JSR](https://jsr.io/@stsoftware/neat-ai): creatures, evolution, scoring, saving/loading. |
 | [NEAT-AI-Examples](https://github.com/stSoftwareAU/NEAT-AI-Examples) | This repository: worked examples and tutorials.                                                                            |
 
-**Rust code that NEAT-AI runs for you**
+### Rust code that NEAT-AI runs for you
 
 | Repository                                                                         | What it is                                                                                                                                         |
 | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -821,7 +821,7 @@ finished. You only need the ones a given example uses: [👋 Start here](#-start
 | [NEAT-AI-scorer](https://github.com/stSoftwareAU/NEAT-AI-scorer)                   | `rust_scorer`, a fast native program that scores a whole population. Optional: without it NEAT-AI uses its built-in WebAssembly scorer.            |
 | [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery)             | A native library that studies how each neuron behaves on the training data and suggests structural changes. Used by the Discovery examples.        |
 
-**Tools that improve a finished network**
+### Tools that improve a finished network
 
 These are separate command-line programs. Each reads a saved creature (the JSON file that
 `exportJSON()` produces) plus its training data, tries a change, and keeps the change only if the
@@ -834,7 +834,7 @@ scorer confirms the network got better or no worse.
 | [NEAT-AI-Forests](https://github.com/stSoftwareAU/NEAT-AI-Forests) | Looks for the mistakes a champion still makes and grafts tree-shaped `IF` corrections onto it.                                                    |
 | [NEAT-AI-Rebase](https://github.com/stSoftwareAU/NEAT-AI-Rebase)   | Replays improvements found on an older champion onto a newer one.                                                                                 |
 
-**Data and viewing**
+### Data and viewing
 
 | Repository                                                           | What it is                                                                  |
 | -------------------------------------------------------------------- | --------------------------------------------------------------------------- |
