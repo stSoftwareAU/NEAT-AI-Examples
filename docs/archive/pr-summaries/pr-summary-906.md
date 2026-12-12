@@ -59,6 +59,19 @@ on the champion that run evolved from random noise.
 - `adaptive_mutation` failed once out of three runs: NEAT-AI's squash tracker can pick the retired
   `HYPOT` squash (`uniqueSquashCandidates` in `src/mutate/ModSquash.ts` uses `Activations.list()`,
   which includes retired squashes), and `rust_scorer` refuses it.
+- CI repair (`Unit tests + coverage`):
+  - `crispr_injection` now sets `squashEffectiveness: { enabled: false }` so the biased squash draw
+    cannot pick the retired `HYPOT` squash that `rust_scorer` rejects
+    (`ScorerStrictError: Unknown
+    squash function: HYPOT`). This PR is what switches the Rust
+    scorer on in the unit tests (the old `CATEGORICAL_ERROR` probe that turned it off is removed),
+    which exposed the NEAT-AI defect. The fix for the cause is on NEAT-AI branch
+    `fix-biased-squash-retired`; drop the workaround once it is released and adopted. The failure is
+    seed-dependent, so no deterministic test of the example covers it; the upstream branch carries
+    one.
+  - `maze_navigation_test.ts` "champion reaches the goal under the default seed" runs with
+    `timeoutMinutes: 20`. The same seed took 33 s to 136 s locally, and on the CI runner the default
+    5-minute backstop expired at score -0.147 after 1237 generations. The assertions are unchanged.
 
 ## Not verified
 

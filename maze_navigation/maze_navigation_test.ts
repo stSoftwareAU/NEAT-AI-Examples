@@ -204,7 +204,15 @@ Deno.test({
   sanitizeOps: false,
   sanitizeResources: false,
   fn: async () => {
-    const result = await evolveMazeController(DEFAULT_EVOLVE_OPTIONS);
+    // The seed does not make the run repeatable: the same seed took between
+    // 33 s and 136 s locally, and under `deno test --parallel` on a CI runner
+    // the default 5-minute backstop expired at -0.147 after 1237 generations.
+    // A generous wall-clock cap keeps the assertion about the champion, not
+    // about the runner's speed; the run still stops as soon as it solves.
+    const result = await evolveMazeController({
+      ...DEFAULT_EVOLVE_OPTIONS,
+      timeoutMinutes: 20,
+    });
     assertEquals(
       result.solved,
       true,
