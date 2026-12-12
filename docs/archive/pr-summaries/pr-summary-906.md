@@ -73,6 +73,33 @@ on the champion that run evolved from random noise.
     `timeoutMinutes: 20`. The same seed took 33 s to 136 s locally, and on the CI runner the default
     5-minute backstop expired at score -0.147 after 1237 generations. The assertions are unchanged.
 
+## Test changes
+
+`common/ensure_neat_ai_native_scorer_test.ts` changes expected values on purpose. The repository
+owner's instruction for this work was to remove deprecated fallbacks and make failures loud. No
+GitHub issue records that instruction, so none is linked; the instruction itself is the requirement.
+Fixtures also move from `CATEGORICAL_ERROR` (removed upstream) to `CROSS_ENTROPY`, which the MNIST
+example already uses on the base.
+
+- Base behaviour now obsolete: a scorer that does not advertise the cost, a `--help` that fails, and
+  a failed scorer install each let the run continue (exit 0, a warning, native scorer switched off).
+  `NEAT_AI_REQUIRE_NATIVE_SCORER=1` was the only way to make the missing-cost case fail.
+- Remaining behaviour: the same three situations stop the run with a non-zero exit and a message
+  that names the cause, whether or not any switch is set, so the opt-in test is removed. A failed
+  install still clears any stale `NEAT_AI_RUST_SCORER_*` configuration. A missing NEAT-AI-scorer
+  clone is not an error: the built-in WebAssembly scorer is used.
+- Covering tests, all in `common/ensure_neat_ai_native_scorer_test.ts`:
+  - `ensure_rust_scorer_supports_cost — fails loudly when the cost is missing`
+  - `ensure_rust_scorer_supports_cost — fails loudly when --help fails`
+  - `ensure_rust_scorer_supports_cost — does not match cost as a substring of unrelated tokens`
+  - `native scorer failed install stops the run and clears stale configuration`
+  - `native scorer without a NEAT-AI-scorer clone uses the built-in scorer`
+
+The runner-preamble wiring of `NEAT_AI_BACKPROP_LIB_PATH` is covered by running the preamble and a
+Deno child in `common/ensure_neat_ai_backpropagation_test.ts`: "an example started through the
+runner preamble can read the training library path" and "the runner preamble stops before the
+example when the training library is missing".
+
 ## Not verified
 
 - The new Backpropagation build step in the CI Examples job (runs for the first time on this PR).
