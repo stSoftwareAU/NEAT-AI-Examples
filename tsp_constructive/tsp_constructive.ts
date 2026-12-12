@@ -367,8 +367,8 @@ export function milestoneToMultiRunSample(m: EvolveRLMilestone): NewMultiRunSamp
  * Drive NEAT-AI's first-class reinforcement-learning evolution loop
  * against a {@link TspConstructiveAdapter}. Mutation, crossover,
  * elitism, plateau detection, and stop-condition handling are owned by
- * `Creature.evolveRL()` (the runtime that backs the conceptual
- * `Creature.evolveEnv()` event-driven API described in `AGENTS.md`).
+ * `Creature.evolveRL()`, NEAT-AI's event-driven evolution API (see
+ * `docs/event-driven-evolution.md`).
  */
 export async function evolveTspController(
   options: EvolveOptions = DEFAULT_EVOLVE_OPTIONS,
@@ -597,7 +597,7 @@ if (import.meta.main) {
     `📦 Instance: ${instanceName} — ${instance.cities.length} cities, ` +
       `optimum=${instance.optimum}`,
   );
-  console.log("🧬 Evolving controller via Creature.evolveRL() (the runtime behind evolveEnv())...");
+  console.log("🧬 Evolving controller via Creature.evolveRL()...");
   console.log(
     `   Stop conditions: targetError=${targetError} ` +
       `(score ≥ ${(1 - targetError).toFixed(3)}), ` +

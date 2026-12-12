@@ -137,10 +137,10 @@ The evolutionary loop uses NEAT-AI's two standard stop conditions, configured vi
 Per issue [#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298) NEAT-AI surfaces only
 milestone-cadence telemetry (`evolverl_milestone` events at generations
 `1, 2, 5, 10, 20, 50, 100, 200, 500, 1000`, then powers of ten). The runner collects the milestone
-array returned by `Creature.evolveRL()` (the runtime that powers the event-driven `evolveEnv()` API
-documented in [`docs/event-driven-evolution.md`](../docs/event-driven-evolution.md)) and renders it
-with [`common/milestone_chart.ts`](../common/milestone_chart.ts). The chart's `bestScore` curve
-climbs toward the published-optimum reference line as evolution progresses.
+array returned by `Creature.evolveRL()` (the event-driven evolution API documented in
+[`docs/event-driven-evolution.md`](../docs/event-driven-evolution.md)) and renders it with
+[`common/milestone_chart.ts`](../common/milestone_chart.ts). The chart's `bestScore` curve climbs
+toward the published-optimum reference line as evolution progresses.
 
 ```mermaid
 sequenceDiagram
@@ -194,7 +194,7 @@ A few things that are not obvious from the code alone:
 - **[Evolutionary Topology Search](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#what-weve-implemented)**
   — structural mutation co-evolved with weights against the per-tour fitness signal.
 - **Event-driven evolution (`Creature.evolveRL`)** — episode rollouts driven by a class-shaped
-  `EpisodeAdapter`; the runtime behind the conceptual `Creature.evolveEnv()` API documented in
+  `EpisodeAdapter`, as documented in
   [`docs/event-driven-evolution.md`](../docs/event-driven-evolution.md).
 - **Milestone statistics** — milestone-only telemetry surfaced via `EvolveRLOptions.statistics`,
   rendered by [`common/milestone_chart.ts`](../common/milestone_chart.ts).

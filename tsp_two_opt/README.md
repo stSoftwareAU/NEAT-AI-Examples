@@ -33,6 +33,18 @@ argmax over the second K picks edge `b`. The chosen pair selects two positions i
 and proposes the 2-opt swap that reverses the sub-tour between them. The environment accepts the
 swap iff it strictly improves the total tour length.
 
+## Evolution loop
+
+Evolution runs through `Creature.evolveRL()` with a `TwoOptAdapter` (an `EpisodeAdapter` subclass in
+`tsp_two_opt.ts`): `reset` returns the nearest-neighbour seed tour, `decodeAction` turns the
+network's output into a 2-opt proposal against the current tour, and `step` applies it under the
+episode's acceptance rule. Every step rewards `0` except the last, which rewards
+`improvementRatio - 1`, so NEAT-AI's default reward-to-error mapping (`error = max(0, -reward)`)
+gives an episode error of `1 - improvementRatio` and `targetError` reads as the fraction of the seed
+tour length still to remove. Each creature plays one episode per generation (the strict environment
+is deterministic), and Metropolis-Hastings episodes draw their accept tests from a PRNG seeded by
+the episode seed `evolveRL()` supplies, so every rollout is reproducible.
+
 ## Diagram
 
 ```mermaid
@@ -56,8 +68,8 @@ flowchart LR
 
 | Name        | Cities | Published optimum | Path through the runner                     |
 | ----------- | -----: | ----------------: | ------------------------------------------- |
-| `burma14`   |     14 |             3,323 | original single-`evolveEnv` path (default)  |
-| `ulysses22` |     22 |             7,013 | original single-`evolveEnv` path            |
+| `burma14`   |     14 |             3,323 | single-`evolveRL` path (default)            |
+| `ulysses22` |     22 |             7,013 | single-`evolveRL` path                      |
 | `pcb442`    |    442 |            50,778 | hybrid orchestrator (memetic + CRISPR + MH) |
 
 ## Run instructions
@@ -119,13 +131,13 @@ three NEAT-AI hybrid techniques on top of the learned 2-opt local search:
 
 ```mermaid
 flowchart LR
-    SEED["🎲 Random NEAT seed"] --> CHUNK1["🧪 evolveEnv chunk #1<br/>strict acceptance"]
+    SEED["🎲 Random NEAT seed"] --> CHUNK1["🧪 evolveRL chunk #1<br/>strict acceptance"]
     CHUNK1 --> CHECK{"📈 improvement<br/>over prior chunk?"}
     CHECK -- "yes" --> ARCHIVE["📦 Append to fittest archive"]
     CHECK -- "no (stalled)" --> CRISPR["🧬 CRISPR splice<br/>edit gene"]
     CRISPR --> ARCHIVE
     ARCHIVE --> RESEED["🧠 Memetic re-seed<br/>from archive"]
-    RESEED --> CHUNK2["🧪 evolveEnv chunk #2<br/>MH acceptance"]
+    RESEED --> CHUNK2["🧪 evolveRL chunk #2<br/>MH acceptance"]
     CHUNK2 --> RESULT["🏁 Champion"]
 ```
 
@@ -135,8 +147,8 @@ flowchart LR
 | 🧬 CRISPR splice   | When a chunk fails to improve over its predecessor (or always on the smoke run, via `forceCrispr`), the champion is spliced with a hand-crafted edit gene before the next chunk. The splicer reuses `injectGene` from `crispr_injection/` — the hand-crafted gene is the demo's exempt warm piece. |
 | 🌡️ MH acceptance   | Chunks after the first run with the Metropolis-Hastings accept rule (`exp(-delta / (T · seedLength))`) so the search can climb out of local optima. At `T → 0` the rule degenerates to strict-improvement.                                                                                         |
 
-`burma14` and `ulysses22` still take the original single-`evolveEnv` path with strict-improvement
-acceptance — their CLI output is byte-identical to the pre-hybrid runner.
+`burma14` and `ulysses22` still take the single-`evolveRL` path with strict-improvement acceptance —
+the hybrid orchestrator does not touch them.
 
 The orchestrator emits one of these markers per technique to `stdout` so the harness can grep for
 each on a smoke run:

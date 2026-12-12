@@ -24,10 +24,10 @@ const seed = Creature.forDataset(records, { cost: "BINARY_CROSS_ENTROPY" });
 const seed = Creature.forProblem({ inputs, outputs, cost: "MSE" });
 ```
 
-The factory **only seeds the initial creature** — evolution (`evolveDir`, `evolveRL`, `evolveEnv`)
-is unchanged. The factory chooses topology, output activation, and weight-init scaling from
-problem-intrinsic facts (observation count, output count, cost, and — for `forDataset` — a scan of
-the first training records). It never copies architecture from a dataset-specific benchmark.
+The factory **only seeds the initial creature** — evolution (`evolveDir`, `evolveRL`) is unchanged.
+The factory chooses topology, output activation, and weight-init scaling from problem-intrinsic
+facts (observation count, output count, cost, and — for `forDataset` — a scan of the first training
+records). It never copies architecture from a dataset-specific benchmark.
 
 ## ⚠️ Interaction with the no-warm-start policy
 
@@ -63,9 +63,9 @@ full data-scanning factory.
 
 ### Group B — RL / control (Tier-0 `forProblem` only, no data scan)
 
-These examples drive `Creature.evolveRL()` or `Creature.evolveEnv()` with an environment, not a
-labelled dataset. The data-scan path does not apply; only the Tier-0 factory (`Creature.forProblem`)
-— which still couples output activation to the cost and applies fan-in weight init — is available.
+These examples drive `Creature.evolveRL()` with an environment, not a labelled dataset. The
+data-scan path does not apply; only the Tier-0 factory (`Creature.forProblem`) — which still couples
+output activation to the cost and applies fan-in weight init — is available.
 
 | Example            | Seed today                                                                                                     | Decision                                                                                                                                                                                                                                                               |
 | ------------------ | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

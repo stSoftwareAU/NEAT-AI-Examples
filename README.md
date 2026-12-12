@@ -22,13 +22,13 @@ walkthrough — the per-example README explains the workflow, options, and outpu
 > [exclusive OR], Cart-Pole, Lunar Lander, Mountain Car, Snake, Maze Navigation, MNIST [Modified
 > National Institute of Standards and Technology handwritten-digit dataset], Stock Market) all start
 > evolution from uniform-random noise. Generation 1 is barely better than chance; the **milestone
-> stats** returned by `evolveDir` — and the `evolverl_milestone` events emitted by `evolveRL` /
-> `evolveEnv` — capture the running champion at milestone generations (typically 1, 10, 100, 1000,
-> 10000) along with the final score so you can watch the network climb from there to a working
-> solution. That arc — noise → competent — _is_ the demo. A handful of examples (CRISPR Injection,
-> Neuron Pruning, Discovery, Intelligent Design, Crossover, Memetic Evolution, MCMC Acceptance,
-> Synthetic Synapse, Adaptive Mutation, and the long-form Evolution Showcase) are exempt because
-> hand-crafted or pre-existing state is the point of the demo. See
+> stats** returned by `evolveDir` — and the `evolverl_milestone` events emitted by `evolveRL` —
+> capture the running champion at milestone generations (typically 1, 10, 100, 1000, 10000) along
+> with the final score so you can watch the network climb from there to a working solution. That arc
+> — noise → competent — _is_ the demo. A handful of examples (CRISPR Injection, Neuron Pruning,
+> Discovery, Intelligent Design, Crossover, Memetic Evolution, MCMC Acceptance, Synthetic Synapse,
+> Adaptive Mutation, and the long-form Evolution Showcase) are exempt because hand-crafted or
+> pre-existing state is the point of the demo. See
 > [AGENTS.md](AGENTS.md#-no-warm-starts--evolution-must-start-from-random-noise) for the full
 > policy. Milestone-only telemetry is the canonical surface — see
 > [#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298) for the decision record.
@@ -94,7 +94,7 @@ operator or algorithm rather than a complete training paradigm.
 
 > 📖 **Deeper read.** [`docs/event-driven-evolution.md`](docs/event-driven-evolution.md) maps every
 > example to its paradigm and to the NEAT-AI evolution API it should call (`Creature.evolveDir()`
-> for supervised batch, `Creature.evolveEnv()` for event-driven), explains why the two loops cannot
+> for supervised batch, `Creature.evolveRL()` for event-driven), explains why the two loops cannot
 > share a scoring path, and tracks the migration status of the five event-driven examples.
 
 ## 🚀 Beyond Standard NEAT — what NEAT-AI ships
@@ -222,7 +222,7 @@ flowchart TB
 | --------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | [🧠 XOR](xor_classification/README.md)                                | 📊 supervised | The "Hello World" of neuroevolution — evolve a tiny network that learns the XOR truth table, plus a milestone-stats chart of best score and topology growth at the milestone generations returned by `evolveDir`.                                         | `./xor_classification/run.sh`   |
 | [🎢 Cart-Pole](cart_pole/README.md)                                   | 🎮 agent      | Evolve a controller that balances an inverted pole on a moving cart, render the run as an SVG strip, and chart the `evolverl_milestone` stats (best score, neuron / synapse counts) at each milestone generation.                                         | `./cart_pole/run.sh`            |
-| [🚀 Lunar Lander](lunar_lander/README.md)                             | 🎮 agent      | Evolve a controller that lands a 2D lunar lander softly on a marked pad with limited fuel, plus a milestone-stats chart of best score and topology growth at the `evolverl_milestone` generations emitted by `evolveEnv`.                                 | `./lunar_lander/run.sh`         |
+| [🚀 Lunar Lander](lunar_lander/README.md)                             | 🎮 agent      | Evolve a controller that lands a 2D lunar lander softly on a marked pad with limited fuel, plus a milestone-stats chart of best score and topology growth at the `evolverl_milestone` generations emitted by `evolveRL`.                                  | `./lunar_lander/run.sh`         |
 | [🚗 Mountain Car](mountain_car/README.md)                             | 🎮 agent      | Evolve a swing-up controller that drives an under-powered car up a sinusoidal hill to the goal flag.                                                                                                                                                      | `./mountain_car/run.sh`         |
 | [🐍 Snake](snake_game/README.md)                                      | 🎮 agent      | Evolve a controller that plays the classic Snake grid game and render the playthrough as an animated SVG.                                                                                                                                                 | `./snake_game/run.sh`           |
 | [🗺️ Maze Navigation](maze_navigation/README.md)                       | 🎮 agent      | Evolve an agent to navigate a fixed grid maze from start to goal using local wall + heading sensors.                                                                                                                                                      | `./maze_navigation/run.sh`      |
