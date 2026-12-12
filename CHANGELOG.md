@@ -21,7 +21,7 @@ full rationale is one click away.
   legacy object-shaped episode API, which is being removed upstream. The episode error is still
   `1 - improvementRatio`, and Metropolis-Hastings episodes now draw from a PRNG seeded per episode,
   so rollouts reproduce. Every event-driven example now calls `evolveRL()`, and the docs no longer
-  describe the legacy API [NEAT-AI (#2628)](https://github.com/stSoftwareAU/NEAT-AI/issues/2628).
+  describe the legacy API (#905).
 
 - Native scorer setup uses the canonical installer and an installed executable, allowing owned Cargo
   intermediates to be reclaimed while examples keep scoring
