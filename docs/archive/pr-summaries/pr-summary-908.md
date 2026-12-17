@@ -52,3 +52,19 @@ workaround is gone, and MNIST turns background training off and its README expla
 In about 1 of 18 local runs, the Getting Started XOR run stayed on a one-synapse network at error
 0.25 for all 1,000 generations. The example reports this honestly and suggests a longer run. Nine
 runs on 8.0.4 did not get stuck, which is too few to call it a regression.
+
+## Governing issue and test changes
+
+Closes #909.
+
+Two existing tests changed, both because NEAT-AI 9 changed behaviour that #909 records with the
+upstream requirement quoted verbatim:
+
+- `xor_classification/xor_classification_test.ts::evolveXorController is deterministic for a fixed seed`
+  sets `trainPerGen: 0`. Obsolete: seeded repeatability with background training on. Remaining: the
+  same seed and options give the same champion (neuron types, squashes, biases, synapse weights and
+  `bestError`), covered by the same test.
+- `.github/quality_workflow_test.ts::quality workflow — three parallel work jobs with no inter-job needs`
+  adds `training-library` and lets unit-tests depend on it. Obsolete: unit-tests may depend only on
+  `changes`. Remaining: the work jobs still have no needs on each other, and `training-library` must
+  have no needs. Covered by the same test.
