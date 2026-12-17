@@ -144,7 +144,7 @@ ensure_neat_ai_native_scorer() {
 #   * native scorer not configured     → return 0 (built-in scorer in use)
 #   * --help fails or prints nothing   → error, return 1
 #   * --help advertises the cost       → return 0
-#   * --help does NOT advertise it     → error, return 1. NEAT-AI 8 would
+#   * --help does NOT advertise it     → error, return 1. NEAT-AI would
 #                                         otherwise stop with a scorer error
 #                                         part-way through the run.
 #

@@ -25,6 +25,10 @@ pipeline shared with the other in-scope examples.
 > still reported alongside the cross-entropy loss (see the test/validation accuracy figures below)
 > but no longer drives evolution (issue
 > [#523](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/523)).
+>
+> NEAT-AI's Rust trainer (backpropagation) accepts only `MSE`, `MAE` and `RMSE`, so it cannot train
+> against cross-entropy. This example therefore sets `trainPerGen: 0`: every improvement comes from
+> evolution (mutation, crossover and selection), not from backpropagation.
 
 ```mermaid
 flowchart LR

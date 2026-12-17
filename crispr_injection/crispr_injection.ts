@@ -575,12 +575,6 @@ async function runEvolveDirPhase(
     costOfGrowth: 0,
     mutationRate: 0.6,
     mutationAmount: 3,
-    // NEAT-AI 8.0.x's fitness-biased squash draw (ModSquash
-    // `uniqueSquashCandidates`) lists the retired HYPOT / HYPOTv2 / SOFTMAX
-    // activations, and the Rust scorer rejects them with "Unknown squash
-    // function: HYPOT". The uniform draw never picks them, so turn the biased
-    // draw off until NEAT-AI limits its candidates to the selectable pool.
-    squashEffectiveness: { enabled: false },
     verbose: false,
     log: 0,
     threads: 1,

@@ -62,9 +62,9 @@ cd NEAT-AI-Examples
 ```
 
 NEAT-AI-Backpropagation is required because every `evolveDir` run trains some of its networks with
-backpropagation, and NEAT-AI 8 does that only in Rust. If it is missing, the runners stop and say
-how to fix it rather than quietly evolving without training. The other two are optional: without
-NEAT-AI-scorer, NEAT-AI scores networks with its built-in WebAssembly engine; without
+backpropagation, and NEAT-AI does that only in Rust. If it is missing, the runners stop and say how
+to fix it, and NEAT-AI itself refuses to start an `evolveDir` run. The other two are optional:
+without NEAT-AI-scorer, NEAT-AI scores networks with its built-in WebAssembly engine; without
 NEAT-AI-Discovery, the Discovery examples cannot run. The Ockham Pruning example needs both
 NEAT-AI-Ockham and NEAT-AI-scorer.
 

@@ -3,11 +3,11 @@
 # SHARED: Ensure the NEAT-AI-Backpropagation library is installed
 # =============================================================================
 #
-# NEAT-AI 8 trains weights and biases (backpropagation) only in Rust, through
+# NEAT-AI trains weights and biases (backpropagation) only in Rust, through
 # the native library `libneat_ai_backpropagation` from NEAT-AI-Backpropagation.
-# Without it, every `evolveDir` / `evolveDataSet` run still evolves, but each
-# training task fails with LIBRARY_MISSING, so the example quietly shows less
-# than its README promises. This helper makes that a loud, explained failure.
+# Without it, `evolveDir` refuses to start (RustTrainDirError, LIBRARY_MISSING).
+# This helper builds the library from a sibling clone when it can, and
+# otherwise stops before the run with instructions a beginner can follow.
 #
 # Where the library comes from, first match wins:
 #   1. NEAT_AI_BACKPROP_LIB_PATH, when already set: must name an existing file.
@@ -92,7 +92,7 @@ ensure_neat_ai_backpropagation() {
   cat >&2 <<EOF
 ${tag} NEAT-AI's training library (libneat_ai_backpropagation) is not installed.
 
-NEAT-AI 8 trains networks only in Rust, so the examples need it. To install it,
+NEAT-AI trains networks only in Rust, so the examples need it. To install it,
 clone NEAT-AI-Backpropagation next to this repository (Rust must be installed,
 see https://rustup.rs) and run any example again; it is built on first use:
 

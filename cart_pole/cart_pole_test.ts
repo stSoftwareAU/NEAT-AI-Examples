@@ -49,7 +49,8 @@ import { appendMultiRunRun, loadMultiRunState } from "../common/multi_run_state.
 /** Same search settings as {@link DEFAULT_EVOLVE_OPTIONS} with a longer
  * wall-clock ceiling so CI (coverage instrumentation, Linux without the
  * local Metal path) still reaches the solved target before the evolveRL
- * timeout backstop. */
+ * timeout backstop. The 30 scored starts come from the shipped defaults,
+ * so the generalisation test below guards the settings the example uses. */
 const CI_DEFAULT_EVOLVE_OPTIONS: EvolveOptions = {
   ...DEFAULT_EVOLVE_OPTIONS,
   timeoutMinutes: 10,

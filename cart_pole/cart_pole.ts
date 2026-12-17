@@ -246,9 +246,11 @@ export const DEFAULT_EVOLVE_OPTIONS: EvolveOptions = {
   timeoutMinutes: 5,
   mutationStrength: 0.6,
   mutationRate: 0.5,
-  // Score every candidate against ten perturbed starts so the search
-  // cannot win by getting lucky on a single symmetric launch.
-  trials: 10,
+  // Score every candidate against thirty perturbed starts so the search
+  // cannot win by getting lucky on a single symmetric launch. Ten was too
+  // few: a champion could reach the solved score by overfitting its ten
+  // starts and then balance for only ~280 of 500 steps on unseen ones.
+  trials: 30,
   initialPerturbation: 0.1,
   // Wobble keeps cart-pole genuinely non-trivial so evolution from
   // uniform-random noise is visible.
