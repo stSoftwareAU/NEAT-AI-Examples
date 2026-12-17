@@ -5,14 +5,14 @@ turned off NEAT-AI's biased squash draw to avoid the retired HYPOT activation, a
 training task failed because the Rust trainer cannot train with `CROSS_ENTROPY`, while the run
 carried on without saying so.
 
-After: the examples use NEAT-AI 9.1.27, the newest release. The XOR repeat test passes, the CRISPR
+After: the examples use NEAT-AI 9.1.29, the newest release. The XOR repeat test passes, the CRISPR
 workaround is gone, and MNIST turns background training off and its README explains why.
 
 ## What changed
 
 ### Changed
 
-- `deno.json`: `@stsoftware/neat-ai` 8.0.4 → 9.1.27.
+- `deno.json`: `@stsoftware/neat-ai` 8.0.4 → 9.1.29.
 - `xor_classification/`: an optional `trainPerGen` option. The determinism test sets it to `0`,
   because NEAT-AI 9 makes seeded runs repeatable only without background training (NEAT-AI #4261).
   The README explains what the seed does and does not control.
@@ -30,8 +30,9 @@ workaround is gone, and MNIST turns background training off and its README expla
 
 ## Testing
 
-- `./quality.sh` with the newest NEAT-AI-scorer, NEAT-AI-Backpropagation, NEAT-AI-Ockham and
-  NEAT-AI-Discovery: 1,509 tests and all 31 example runs pass.
+- `./quality.sh` on 9.1.27 (the bot then bumped to 9.1.29) with the newest NEAT-AI-scorer,
+  NEAT-AI-Backpropagation, NEAT-AI-Ockham and NEAT-AI-Discovery: 1,509 tests and all 31 example runs
+  pass.
 - The XOR determinism test passed 5 runs out of 5.
 - `deno fmt --check` and `deno lint` are clean.
 
