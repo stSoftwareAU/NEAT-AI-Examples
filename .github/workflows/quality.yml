@@ -238,10 +238,9 @@ jobs:
       # NEAT-AI 9 refuses to start an evolveDir run that trains
       # (trainPerGen > 0) when libneat_ai_backpropagation cannot be loaded
       # (NEAT-AI #4262), so the unit tests need the library as much as the
-      # examples job does. Its own scripts/runlib.sh builds it into
-      # ~/.cargo/lib, one of the places NEAT-AI searches. This runs after the
-      # cache step and runs only NEAT-AI-Backpropagation's code, never this
-      # pull request's, so the cache cannot be poisoned from here.
+      # examples job does. It is built with cargo, the same way as rust_scorer
+      # above, and NEAT_AI_BACKPROP_LIB_PATH points NEAT-AI at it. No script
+      # from this pull request runs before the cache step.
       #
       # persist-credentials: false — cargo only reads the checked-out sources and
       # nothing pushes to NEAT-AI-Backpropagation (Issue #815).
@@ -254,13 +253,15 @@ jobs:
           persist-credentials: false
 
       - name: Build NEAT-AI-Backpropagation (Rust training library)
-        working-directory: NEAT-AI-Backpropagation
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/NEAT-AI-Backpropagation/target
         run: |
           set -euo pipefail
-          ./scripts/runlib.sh
-          lib="${CARGO_HOME:-$HOME/.cargo}/lib/libneat_ai_backpropagation.so"
+          cargo build --release -p neat_ai_backpropagation
+          lib="${CARGO_TARGET_DIR}/release/libneat_ai_backpropagation.so"
           test -f "${lib}"
           echo "NEAT_AI_BACKPROP_LIB_PATH=${lib}" >> "$GITHUB_ENV"
+        working-directory: NEAT-AI-Backpropagation
 
       # Tests need --allow-net so the @stsoftware/neat-ai WASM
       # activation module can fetch its remote payload from jsr.io,
