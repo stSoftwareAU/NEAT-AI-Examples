@@ -15,11 +15,13 @@
 import { assert, assertEquals } from "@std/assert";
 import {
   compositeActionNames,
+  DENO_VERSION_FILE,
   IGNORE_SCRIPTS_FLAG,
   INSTALL_VERIFIED_TOOL,
   loadCompositeAction,
   loadWorkflow,
   npmInstallsRunningLifecycleScripts,
+  unpinnedDenoSetups,
   unpinnedUses,
   unverifiedDownloads,
   usesRefs,
@@ -103,6 +105,75 @@ Deno.test("pin policy — a document with no jobs or steps yields no references"
   assertEquals(usesRefs({}), []);
   assertEquals(usesRefs({ jobs: { empty: {} } }), []);
   assertEquals(unpinnedUses({}), []);
+});
+
+// --- Exact Deno release (Deno migration phase 0) ----------------------------
+//
+// `deno-version: v2.x` let each run install whatever Deno 2 release was newest,
+// so two runs of one commit could use different toolchains. Every setup-deno
+// step now reads one exact release from `.deno-version`, the same file hosts
+// read, so moving to a new Deno is a one-line change.
+
+const DENO_PIN_ADVICE = `must set \`deno-version-file: ${DENO_VERSION_FILE}\` and no ` +
+  "`deno-version:`, so CI installs the one exact Deno pinned at the repository root.";
+
+Deno.test("deno pin — .deno-version holds one exact Deno 2.9.x release", async () => {
+  const text = await Deno.readTextFile(new URL(`../${DENO_VERSION_FILE}`, import.meta.url));
+  assert(
+    /^2\.9\.\d+\n$/.test(text),
+    `${DENO_VERSION_FILE} must hold one exact 2.9.x version and a newline, got ${
+      JSON.stringify(text)
+    }`,
+  );
+});
+
+Deno.test("deno pin — every workflow and composite action reads Deno from .deno-version", async (t) => {
+  const docs = [
+    ...(await workflowNames()).map((name) => ({ name, load: () => loadWorkflow(name) })),
+    ...(await compositeActionNames()).map((name) => ({
+      name: `actions/${name}`,
+      load: () => loadCompositeAction(name),
+    })),
+  ];
+  for (const { name, load } of docs) {
+    await t.step(name, async () => {
+      assertEquals(unpinnedDenoSetups(await load()), [], `${name}: these steps ${DENO_PIN_ADVICE}`);
+    });
+  }
+});
+
+Deno.test("deno pin — flags a floating deno-version and a missing version file", () => {
+  const sha = "a".repeat(40);
+  const offenders = unpinnedDenoSetups({
+    jobs: {
+      build: {
+        steps: [
+          {
+            name: "Floating",
+            uses: `denoland/setup-deno@${sha}`,
+            with: { "deno-version": "v2.x" },
+          },
+          { name: "Default", uses: `denoland/setup-deno@${sha}` },
+          {
+            name: "Both",
+            uses: `denoland/setup-deno@${sha}`,
+            with: { "deno-version": "2.9.9", "deno-version-file": DENO_VERSION_FILE },
+          },
+          {
+            name: "Pinned",
+            uses: `denoland/setup-deno@${sha}`,
+            with: { "deno-version-file": DENO_VERSION_FILE },
+          },
+          { name: "Other", uses: `actions/checkout@${sha}` },
+        ],
+      },
+    },
+  });
+  assertEquals(offenders, [
+    "job 'build' step 'Floating'",
+    "job 'build' step 'Default'",
+    "job 'build' step 'Both'",
+  ]);
 });
 
 // --- Downloaded-binary integrity (Issue #748) -------------------------------

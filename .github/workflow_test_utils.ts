@@ -169,6 +169,35 @@ export function unpinnedUses(doc: Workflow): string[] {
     .map(({ location, uses }) => `${location} uses '${uses}'`);
 }
 
+/** Repository-root file that pins the exact Deno release CI installs. */
+export const DENO_VERSION_FILE = ".deno-version";
+
+/**
+ * The `denoland/setup-deno` steps that do not read the Deno release from
+ * `DENO_VERSION_FILE`: each must set `deno-version-file: .deno-version` and
+ * must not set `deno-version:`, so CI and hosts install the same exact Deno
+ * from one file (Deno migration phase 0).
+ */
+export function unpinnedDenoSetups(doc: Workflow): string[] {
+  const offenders: string[] = [];
+  const collect = (steps: unknown, label: (name: string) => string) => {
+    for (const step of (steps ?? []) as Array<Record<string, unknown>>) {
+      const uses = step.uses as string | undefined;
+      if (!uses?.startsWith("denoland/setup-deno@")) continue;
+      const inputs = (step.with ?? {}) as Record<string, unknown>;
+      if (inputs["deno-version-file"] !== DENO_VERSION_FILE || "deno-version" in inputs) {
+        offenders.push(label(String(step.name ?? uses)));
+      }
+    }
+  };
+  const jobs = (doc?.jobs ?? {}) as Record<string, { steps?: unknown }>;
+  for (const [jobKey, job] of Object.entries(jobs)) {
+    collect(job?.steps, (name) => `job '${jobKey}' step '${name}'`);
+  }
+  collect(doc?.runs?.steps, (name) => `composite step '${name}'`);
+  return offenders;
+}
+
 /**
  * npm commands that can execute a package's `preinstall` / `install` /
  * `postinstall` lifecycle scripts. `npm install`, its `i` / `add` aliases,

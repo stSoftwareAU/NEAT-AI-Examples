@@ -65,15 +65,21 @@ Deno.test("setup-deno-env — declares the install-deps input defaulting to fals
 
 // The SHA pins on this action's own steps are asserted alongside every
 // other workflow in `workflow_pin_policy_test.ts` (Issue #744).
-Deno.test("setup-deno-env — always installs Deno at v2.x", async () => {
+Deno.test("setup-deno-env — always installs the Deno pinned in .deno-version", async () => {
   const action = await loadAction();
   const steps = actionSteps(action);
   const setup = stepByUsesPrefix(steps, "denoland/setup-deno@");
   assert(setup, "action must install Deno via denoland/setup-deno");
+  const inputs = (setup.with ?? {}) as Record<string, unknown>;
   assertEquals(
-    (setup.with as { "deno-version"?: string })["deno-version"],
-    "v2.x",
-    "Deno version policy must stay v2.x in the single source of truth",
+    inputs["deno-version-file"],
+    ".deno-version",
+    "the Deno release must come from .deno-version, the single source of truth CI and hosts share",
+  );
+  assertEquals(
+    inputs["deno-version"],
+    undefined,
+    "the action must not also set deno-version: — the pin lives in .deno-version",
   );
   // The Deno install is unconditional — every consumer needs the runtime.
   assertEquals(
@@ -135,6 +141,28 @@ Deno.test("setup-deno-env — all four consumer workflows use the composite acti
       usesComposite,
       `${file} must set up Deno via ${COMPOSITE_USES} (Issue #682)`,
     );
+  }
+});
+
+Deno.test("setup-deno-env — every consumer job checks out before the composite action", async () => {
+  // A local action is loaded from the workspace, and setup-deno reads
+  // .deno-version from it, so the repository must be checked out first.
+  for (const file of CONSUMER_WORKFLOWS) {
+    const wf = await loadWorkflow(file);
+    const jobs = wf.jobs as Record<string, { steps?: Array<Record<string, unknown>> }>;
+    for (const [key, job] of Object.entries(jobs)) {
+      const steps = job.steps ?? [];
+      const actionAt = steps.findIndex((s) => s.uses === COMPOSITE_USES);
+      if (actionAt < 0) continue;
+      const checkoutAt = steps.findIndex((s) =>
+        (s.uses as string | undefined)?.startsWith("actions/checkout@") &&
+        (s.with as { repository?: string; path?: string } | undefined)?.path === undefined
+      );
+      assert(
+        checkoutAt >= 0 && checkoutAt < actionAt,
+        `${file} job '${key}' must check out the repository before ${COMPOSITE_USES}`,
+      );
+    }
   }
 });
 
