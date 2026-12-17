@@ -23,9 +23,10 @@ workaround is gone, and MNIST turns background training off and its README expla
   `quality.yml`: no longer tie Rust-only training to NEAT-AI 8, and say NEAT-AI itself now refuses
   to start an `evolveDir` run without the training library (NEAT-AI #4262).
 
-- `quality.yml`: the unit-tests job now builds NEAT-AI-Backpropagation too. NEAT-AI 9 refuses to
-  start an `evolveDir` run that trains when the library is missing, and on 8.0.4 those tests had
-  quietly run without training.
+- `quality.yml`: a new `training-library` job builds NEAT-AI-Backpropagation and hands the library
+  to the unit-tests job as an artefact. NEAT-AI 9 refuses to start an `evolveDir` run that trains
+  when the library is missing, and on 8.0.4 those tests had quietly run without training. Building
+  it inside the unit-tests job is reported by CodeQL as cache poisoning, so it has its own job.
 
 ### Removed
 

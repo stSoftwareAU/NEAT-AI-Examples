@@ -124,6 +124,46 @@ jobs:
         # — the new actionlint CI gate (#508) enforces this going forward.
         run: deno check -- **/*.ts
 
+  # NEAT-AI 9 refuses to start an evolveDir run that trains
+  # (trainPerGen > 0) when libneat_ai_backpropagation cannot be loaded
+  # (NEAT-AI #4262), so the unit tests need the library as much as the
+  # examples job does. It is built here, in a job that checks out only
+  # NEAT-AI-Backpropagation and has no cache, and reaches unit-tests as an
+  # artefact. Building it inside unit-tests, after the pull request's own
+  # checkout and beside the cargo cache, is what CodeQL reports as cache
+  # poisoning.
+  training-library:
+    name: Build the Rust training library
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+
+    steps:
+      # persist-credentials: false — cargo only reads the checked-out sources
+      # and nothing pushes to NEAT-AI-Backpropagation (Issue #815).
+      - name: Check out NEAT-AI-Backpropagation
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: stSoftwareAU/NEAT-AI-Backpropagation
+          ref: Develop
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        with:
+          toolchain: stable
+
+      - name: Build libneat_ai_backpropagation
+        run: cargo build --release -p neat_ai_backpropagation
+
+      - name: Upload the library as an artefact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: neat-ai-backpropagation-lib
+          path: target/release/libneat_ai_backpropagation.so
+          if-no-files-found: error
+          retention-days: 1
+
   # Unit tests + coverage. This is the only job that builds rust_scorer
   # and sets the NEAT_AI_RUST_SCORER_* env vars, so the scorer/core
   # checkouts, sibling symlink, and Rust toolchain live here alone.
@@ -134,7 +174,7 @@ jobs:
     name: Unit tests + coverage
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    needs: changes
+    needs: [changes, training-library]
     if: (!cancelled()) && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
 
     steps:
@@ -195,9 +235,8 @@ jobs:
             ln -s "$GITHUB_WORKSPACE/NEAT-AI-core" "$GITHUB_WORKSPACE/../NEAT-AI-core"
           fi
 
-      # Always installed: the training library below needs it even on a
-      # docs-only change, when rust_scorer is not built.
       - name: Install Rust toolchain
+        if: ${{ needs.changes.outputs.code_changed != 'false' }}
         uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
         with:
           toolchain: stable
@@ -235,30 +274,14 @@ jobs:
           RUSTFLAGS="-D warnings" cargo build --release -p rust_scorer
         working-directory: NEAT-AI-scorer
 
-      # NEAT-AI 9 refuses to start an evolveDir run that trains
-      # (trainPerGen > 0) when libneat_ai_backpropagation cannot be loaded
-      # (NEAT-AI #4262), so the unit tests need the library as much as the
-      # examples job does. It is built with cargo, the same way as rust_scorer
-      # above, and NEAT_AI_BACKPROP_LIB_PATH on the unit-test step points
-      # NEAT-AI at it (NEAT-AI fails loudly if the file is missing).
-      #
-      # persist-credentials: false — cargo only reads the checked-out sources and
-      # nothing pushes to NEAT-AI-Backpropagation (Issue #815).
-      - name: Check out NEAT-AI-Backpropagation (Rust training library)
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      # The Rust training library built by the training-library job.
+      # NEAT_AI_BACKPROP_LIB_PATH on the unit-test step points NEAT-AI at
+      # it, and NEAT-AI fails loudly if the file is missing.
+      - name: Download the Rust training library
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          repository: stSoftwareAU/NEAT-AI-Backpropagation
-          ref: Develop
-          path: NEAT-AI-Backpropagation
-          persist-credentials: false
-
-      - name: Build NEAT-AI-Backpropagation (Rust training library)
-        env:
-          CARGO_TARGET_DIR: ${{ github.workspace }}/NEAT-AI-Backpropagation/target
-        run: |
-          set -euo pipefail
-          cargo build --release -p neat_ai_backpropagation
-        working-directory: NEAT-AI-Backpropagation
+          name: neat-ai-backpropagation-lib
+          path: ${{ runner.temp }}/neat-ai-backpropagation
 
       # Tests need --allow-net so the @stsoftware/neat-ai WASM
       # activation module can fetch its remote payload from jsr.io,
@@ -277,7 +300,7 @@ jobs:
           NEAT_AI_RUST_SCORER_ENABLED: ${{ needs.changes.outputs.code_changed != 'false' && 'true' || 'false' }}
           NEAT_AI_RUST_SCORER_BINARY_PATH: ${{ needs.changes.outputs.code_changed != 'false' && format('{0}/NEAT-AI-scorer/target/release/rust_scorer', github.workspace) || '' }}
           NEAT_AI_RUST_SCORER_BATCH: ${{ needs.changes.outputs.code_changed != 'false' && 'true' || 'false' }}
-          NEAT_AI_BACKPROP_LIB_PATH: ${{ github.workspace }}/NEAT-AI-Backpropagation/target/release/libneat_ai_backpropagation.so
+          NEAT_AI_BACKPROP_LIB_PATH: ${{ runner.temp }}/neat-ai-backpropagation/libneat_ai_backpropagation.so
         run: |
           set -euo pipefail
           DENO_TEST_ALLOW_RUN="df,bash,git,deno"
