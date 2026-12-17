@@ -195,11 +195,35 @@ jobs:
             ln -s "$GITHUB_WORKSPACE/NEAT-AI-core" "$GITHUB_WORKSPACE/../NEAT-AI-core"
           fi
 
+      # Always installed: the training library below needs it even on a
+      # docs-only change, when rust_scorer is not built.
       - name: Install Rust toolchain
-        if: ${{ needs.changes.outputs.code_changed != 'false' }}
         uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
         with:
           toolchain: stable
+
+      # NEAT-AI 9 refuses to start an evolveDir run that trains
+      # (trainPerGen > 0) when libneat_ai_backpropagation cannot be loaded
+      # (NEAT-AI #4262), so the unit tests need the library as much as the
+      # examples job does. The helper builds it from this in-workspace clone
+      # into ~/.cargo/lib and exports NEAT_AI_BACKPROP_LIB_PATH.
+      #
+      # persist-credentials: false — cargo only reads the checked-out sources and
+      # nothing pushes to NEAT-AI-Backpropagation (Issue #815).
+      - name: Check out NEAT-AI-Backpropagation (Rust training library)
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: stSoftwareAU/NEAT-AI-Backpropagation
+          ref: Develop
+          path: NEAT-AI-Backpropagation
+          persist-credentials: false
+
+      - name: Build NEAT-AI-Backpropagation (Rust training library)
+        run: |
+          set -euo pipefail
+          source common/ensure_neat_ai_backpropagation.sh
+          ensure_neat_ai_backpropagation
+          echo "NEAT_AI_BACKPROP_LIB_PATH=${NEAT_AI_BACKPROP_LIB_PATH}" >> "$GITHUB_ENV"
 
       # Cache the cargo registry, git index, and rust_scorer build
       # artefacts so warm-cache runs skip most of the ~2-minute release
