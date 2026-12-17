@@ -239,8 +239,8 @@ jobs:
       # (trainPerGen > 0) when libneat_ai_backpropagation cannot be loaded
       # (NEAT-AI #4262), so the unit tests need the library as much as the
       # examples job does. It is built with cargo, the same way as rust_scorer
-      # above, and NEAT_AI_BACKPROP_LIB_PATH points NEAT-AI at it. No script
-      # from this pull request runs before the cache step.
+      # above, and NEAT_AI_BACKPROP_LIB_PATH on the unit-test step points
+      # NEAT-AI at it (NEAT-AI fails loudly if the file is missing).
       #
       # persist-credentials: false — cargo only reads the checked-out sources and
       # nothing pushes to NEAT-AI-Backpropagation (Issue #815).
@@ -258,9 +258,6 @@ jobs:
         run: |
           set -euo pipefail
           cargo build --release -p neat_ai_backpropagation
-          lib="${CARGO_TARGET_DIR}/release/libneat_ai_backpropagation.so"
-          test -f "${lib}"
-          echo "NEAT_AI_BACKPROP_LIB_PATH=${lib}" >> "$GITHUB_ENV"
         working-directory: NEAT-AI-Backpropagation
 
       # Tests need --allow-net so the @stsoftware/neat-ai WASM
@@ -280,6 +277,7 @@ jobs:
           NEAT_AI_RUST_SCORER_ENABLED: ${{ needs.changes.outputs.code_changed != 'false' && 'true' || 'false' }}
           NEAT_AI_RUST_SCORER_BINARY_PATH: ${{ needs.changes.outputs.code_changed != 'false' && format('{0}/NEAT-AI-scorer/target/release/rust_scorer', github.workspace) || '' }}
           NEAT_AI_RUST_SCORER_BATCH: ${{ needs.changes.outputs.code_changed != 'false' && 'true' || 'false' }}
+          NEAT_AI_BACKPROP_LIB_PATH: ${{ github.workspace }}/NEAT-AI-Backpropagation/target/release/libneat_ai_backpropagation.so
         run: |
           set -euo pipefail
           DENO_TEST_ALLOW_RUN="df,bash,git,deno"
