@@ -23,6 +23,11 @@ workaround is gone, and MNIST turns background training off and its README expla
   `quality.yml`: no longer tie Rust-only training to NEAT-AI 8, and say NEAT-AI itself now refuses
   to start an `evolveDir` run without the training library (NEAT-AI #4262).
 
+- `cart_pole/cart_pole_test.ts`: the evolution fixture scores each candidate on 30 perturbed starts
+  instead of 10. The generalisation test failed in CI (316.5 against a floor of 336) because a
+  champion scored on 10 starts can reach the solved target while overfitting them. Over four seeds
+  at 10 starts the held-out score ranged 280–406; at 30 starts it was 453–493 on the same held-out
+  set. The assertion and its 0.7 floor are unchanged.
 - `quality.yml`: a new `training-library` job builds NEAT-AI-Backpropagation and hands the library
   to the unit-tests job as an artefact. NEAT-AI 9 refuses to start an `evolveDir` run that trains
   when the library is missing, and on 8.0.4 those tests had quietly run without training. Building
