@@ -49,15 +49,11 @@ import { appendMultiRunRun, loadMultiRunState } from "../common/multi_run_state.
 /** Same search settings as {@link DEFAULT_EVOLVE_OPTIONS} with a longer
  * wall-clock ceiling so CI (coverage instrumentation, Linux without the
  * local Metal path) still reaches the solved target before the evolveRL
- * timeout backstop, and with each candidate scored on 30 perturbed starts
- * instead of 10. Scoring on 10 lets a champion reach the solved target by
- * overfitting its training starts: with the default seed the champion
- * balanced for ~280 steps on unseen starts, against ~450–490 when scored
- * on 30. The generalisation test below measures that gap. */
+ * timeout backstop. The 30 scored starts come from the shipped defaults,
+ * so the generalisation test below guards the settings the example uses. */
 const CI_DEFAULT_EVOLVE_OPTIONS: EvolveOptions = {
   ...DEFAULT_EVOLVE_OPTIONS,
   timeoutMinutes: 10,
-  trials: 30,
 };
 
 Deno.test("CartPoleAdapter advertises 4 inputs and the default 500-step cap", () => {
