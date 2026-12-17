@@ -386,7 +386,7 @@ jobs:
         with:
           install-deps: "true"
 
-      # NEAT-AI 8 trains weights only in Rust, through libneat_ai_backpropagation.
+      # NEAT-AI trains weights only in Rust, through libneat_ai_backpropagation.
       # Every example runner checks for it and stops with instructions when it
       # is missing (common/ensure_neat_ai_backpropagation.sh), so build it here.
       # The runner finds this in-workspace clone and runs its scripts/runlib.sh,

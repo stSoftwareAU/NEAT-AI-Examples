@@ -265,6 +265,9 @@ Deno.test(
       maxGenerations: 3,
       errorThreshold: 0,
       timeoutMinutes: 0,
+      // Background training merges in whichever generation it finishes,
+      // so the seed only controls the run when it is off.
+      trainPerGen: 0,
     };
     const a = await evolveXorController(opts);
     const b = await evolveXorController(opts);

@@ -201,12 +201,13 @@ A few things that are not obvious from the code alone:
   mutations fire often enough to bootstrap a hidden neuron in the early generations.
 - **Reproducibility.** The seed flows through `NeatOptions.seed` and reseeds the global PRNG before
   the factory mints the seed creature, so two runs with the same seed start from the same creature.
-  They are meant to end with the same champion too (identical topology shape, squashes, biases, and
-  weights; only the factory's randomly-minted hidden-neuron UUIDs differ, so the determinism test
-  compares the learnable parameters rather than the raw JSON). **At present they often do not:**
-  with NEAT-AI 8 and its Rust training library installed, the determinism test in
-  `xor_classification_test.ts` fails in most runs, because the champions' weights differ. This is a
-  NEAT-AI problem, not something this example can fix, so expect small differences between runs.
+  They also end with the same champion (identical topology shape, squashes, biases, and weights)
+  when two things the seed cannot control are switched off: background training (`trainPerGen: 0`)
+  and the wall-clock backstop (`timeoutMinutes: 0`). Background training finishes in whichever
+  generation it happens to finish, so with it on, expect small differences between runs. The
+  determinism test in `xor_classification_test.ts` turns both off and compares the learnable
+  parameters rather than the raw JSON, because the factory's hidden-neuron UUIDs are not part of
+  what the network computes.
 - **Decision boundary, not just labels.** The SVG shades the entire input square `[0, 1]²` by the
   network's continuous output, so you can see the boundary curve. Cleanly-separated XOR shows up as
   four diagonal "quadrants" of alternating colour.

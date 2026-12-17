@@ -137,6 +137,14 @@ export interface EvolveOptions {
    * starts from the factory seed (the default for a `--fresh` run).
    */
   seedCreatureExport?: CreatureExport;
+  /**
+   * How many creatures NEAT-AI sends for background training
+   * (backpropagation) each generation. When omitted, NEAT-AI's default
+   * applies. Background training finishes in whichever generation it
+   * happens to finish, so the seed cannot control it: pass `0` when two
+   * runs with the same seed must give the same champion.
+   */
+  trainPerGen?: number;
 }
 
 /** Result of the evolutionary search. */
@@ -361,7 +369,9 @@ export function correctCount(creature: Creature): number {
  *
  * Determinism: the seed flows through `NeatOptions.seed` and is also
  * used to construct the initial creature, so two runs with the same
- * `seed` produce the same gen-1 seed creature and the same champion.
+ * `seed` produce the same gen-1 seed creature. They also produce the
+ * same champion when background training is off (`trainPerGen: 0`) and
+ * there is no wall-clock backstop (`timeoutMinutes: 0`).
  */
 export async function evolveXorController(
   options: EvolveOptions = DEFAULT_EVOLVE_OPTIONS,
@@ -403,6 +413,7 @@ export async function evolveXorController(
       costOfGrowth: 0,
       mutationRate: options.mutationRate,
       mutationAmount: options.mutationAmount,
+      ...(options.trainPerGen !== undefined ? { trainPerGen: options.trainPerGen } : {}),
       verbose: false,
       log: 0,
       threads: 1,
