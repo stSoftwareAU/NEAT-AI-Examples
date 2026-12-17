@@ -24,6 +24,9 @@ full rationale is one click away.
 
 ### Changed
 
+- NEAT-AI 8.0.4 → 9.1.27. The XOR determinism test turns background training off (`trainPerGen: 0`),
+  MNIST evolves without backpropagation because the Rust trainer cannot train with `CROSS_ENTROPY`,
+  and the CRISPR example no longer needs its HYPOT workaround (#908).
 - NEAT-AI 8.0.1 → 8.0.4. The native-scorer helper now fails loudly when a NEAT-AI-scorer clone does
   not build, results with a non-finite error or score throw instead of showing `0`, and the XOR
   README no longer promises exactly repeatable runs (#906).

@@ -1,0 +1,42 @@
+## Summary
+
+Before: the examples used NEAT-AI 8.0.4. The XOR repeat test failed in most runs, the CRISPR example
+turned off NEAT-AI's biased squash draw to avoid the retired HYPOT activation, and every MNIST
+training task failed because the Rust trainer cannot train with `CROSS_ENTROPY`, while the run
+carried on without saying so.
+
+After: the examples use NEAT-AI 9.1.27, the newest release. The XOR repeat test passes, the CRISPR
+workaround is gone, and MNIST turns background training off and its README explains why.
+
+## What changed
+
+### Changed
+
+- `deno.json`: `@stsoftware/neat-ai` 8.0.4 → 9.1.27.
+- `xor_classification/`: an optional `trainPerGen` option. The determinism test sets it to `0`,
+  because NEAT-AI 9 makes seeded runs repeatable only without background training (NEAT-AI #4261).
+  The README explains what the seed does and does not control.
+- `mnist_classification/`: `trainPerGen: 0`. The Rust trainer takes only `MSE`, `MAE` and `RMSE`, so
+  it refused every `CROSS_ENTROPY` training task. The README now says the example improves by
+  evolution alone.
+- README, `common/ensure_neat_ai_backpropagation.sh`, `common/ensure_neat_ai_native_scorer.sh` and
+  `quality.yml`: no longer tie Rust-only training to NEAT-AI 8, and say NEAT-AI itself now refuses
+  to start an `evolveDir` run without the training library (NEAT-AI #4262).
+
+### Removed
+
+- `crispr_injection/`: the `squashEffectiveness: { enabled: false }` workaround. NEAT-AI 9 removed
+  HYPOT and HYPOTv2, and the Rust core accepts SOFTMAX.
+
+## Testing
+
+- `./quality.sh` with the newest NEAT-AI-scorer, NEAT-AI-Backpropagation, NEAT-AI-Ockham and
+  NEAT-AI-Discovery: 1,509 tests and all 31 example runs pass.
+- The XOR determinism test passed 5 runs out of 5.
+- `deno fmt --check` and `deno lint` are clean.
+
+## Known issue
+
+In about 1 of 18 local runs, the Getting Started XOR run stayed on a one-synapse network at error
+0.25 for all 1,000 generations. The example reports this honestly and suggests a longer run. Nine
+runs on 8.0.4 did not get stuck, which is too few to call it a regression.
