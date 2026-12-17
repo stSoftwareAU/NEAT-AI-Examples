@@ -789,6 +789,11 @@ export async function evolveMnistClassifier(
 
     const neatOptions: NeatOptions = {
       costName: MNIST_EVOLVE_COST_NAME,
+      // NEAT-AI's Rust trainer (backpropagation) takes only MSE, MAE and
+      // RMSE, so it refuses every CROSS_ENTROPY training task. Turn
+      // background training off so the run is pure evolution and says so,
+      // instead of scheduling training tasks that are certain to fail.
+      trainPerGen: 0,
       targetError: DEFAULT_MULTI_RUN_TARGET_ERROR,
       trainingSampleRate: options.trainingSampleRate ?? 1,
       costOfGrowth: options.costOfGrowth ?? 0,

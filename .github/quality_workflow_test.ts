@@ -131,6 +131,7 @@ const GATE_JOB = "quality";
 
 // The path-classification job the gated work jobs depend on (Issue #888).
 const CHANGES_JOB = "changes";
+const TRAINING_LIBRARY_JOB = "training-library";
 
 // deno-lint-ignore no-explicit-any
 function stepNames(job: any): string[] {
@@ -144,23 +145,43 @@ Deno.test("quality workflow — three parallel work jobs with no inter-job needs
   const keys = Object.keys(jobs).sort();
   assertEquals(
     keys,
-    ["changes", "coverage-upload", "examples", "quality", "static-checks", "unit-tests"],
-    "quality workflow must define the static-checks, unit-tests, and examples work jobs, the aggregate 'quality' gate, the secret-bearing coverage-upload job, and the 'changes' classifier (Issues #582, PR #585, Issue #747, Issue #888)",
+    [
+      "changes",
+      "coverage-upload",
+      "examples",
+      "quality",
+      "static-checks",
+      "training-library",
+      "unit-tests",
+    ],
+    "quality workflow must define the static-checks, unit-tests, and examples work jobs, the aggregate 'quality' gate, the secret-bearing coverage-upload job, the 'changes' classifier, and the training-library build (Issues #582, PR #585, Issue #747, Issue #888, PR #908)",
   );
   // No work job depends on another — they run in parallel so the
   // critical path is the slowest job, not the sum of all steps. The only
-  // permitted dependency is the fast 'changes' classifier (Issue #888).
+  // permitted dependencies are the fast 'changes' classifier (Issue #888)
+  // and, for unit-tests, the training-library build: building the Rust
+  // training library inside unit-tests is reported by CodeQL as cache
+  // poisoning, so it arrives as an artefact instead (PR #908).
   for (const key of WORK_JOBS) {
     const raw = (jobs[key] as { needs?: string | string[] }).needs;
     const needs = raw === undefined ? [] : [raw].flat();
+    const allowed = key === "unit-tests" ? [CHANGES_JOB, TRAINING_LIBRARY_JOB] : [CHANGES_JOB];
     for (const dep of needs) {
-      assertEquals(
-        dep,
-        CHANGES_JOB,
-        `work job '${key}' may only 'needs:' the '${CHANGES_JOB}' job so the work jobs run in parallel`,
+      assert(
+        allowed.includes(dep),
+        `work job '${key}' may only 'needs:' ${
+          allowed.join(" or ")
+        } so the work jobs run in parallel (got '${dep}')`,
       );
     }
   }
+  // The training-library job checks out only NEAT-AI-Backpropagation and
+  // must not depend on anything, so it starts at once.
+  assertEquals(
+    (jobs[TRAINING_LIBRARY_JOB] as { needs?: unknown }).needs,
+    undefined,
+    "training-library must not 'needs:' anything",
+  );
   // static-checks is deliberately ungated (Issue #888): it is fast and
   // `deno fmt --check` covers Markdown, so it runs on every pull request.
   assertEquals(

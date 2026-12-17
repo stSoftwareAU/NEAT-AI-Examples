@@ -36,7 +36,7 @@ flowchart LR
     PHYS["🧮 Pure-TS Cart-Pole Physics<br/>(physics.ts)"]
     WOBBLE["🌬️ Wobble Disturbance<br/>±18 N at 30% per step<br/>seeded PRNG"]
     INIT["🎲 Uniform-Random NEAT<br/>new Creature(4, 1)"]
-    SCORE["📏 Mean Across 10 Perturbed Trials<br/>(capped at 500 steps each)"]
+    SCORE["📏 Mean Across 30 Perturbed Trials<br/>(capped at 500 steps each)"]
     SELECT["🏆 Truncation Selection<br/>top 50% are parents"]
     MUTATE["🧬 Mutate: weights · biases · add-neuron"]
     SOLVED{"Mean ≥ 480?<br/>(targetError = 0.04)"}
@@ -81,9 +81,9 @@ flowchart LR
 | Output 0 | action     | —       | `>= 0` push right, otherwise push left |
 
 The score is the **mean** number of timesteps the pole stays within ±12° and the cart stays within
-±2.4 m across **ten perturbed-start trials**, capped at 500 steps per trial. The task is "solved"
+±2.4 m across **thirty perturbed-start trials**, capped at 500 steps per trial. The task is "solved"
 when the champion's mean reaches **480** (the `SOLVED_THRESHOLD`) — i.e. the controller balances on
-average for at least 96% of the time across the ten different starting states. Audit issue #220
+average for at least 96% of the time across the thirty different starting states. Audit issue #220
 replaced the old `maxGenerations` cap with the standard NEAT-AI stop conditions:
 
 - **`targetError = 0.04`** — halt as soon as the champion's mean balance score reaches
@@ -180,19 +180,24 @@ library's RNG. Subsequent milestones (gens 10 / 100 / 1000) show the controller 
 and shifting weights into the balancing region of the search space; the final milestone meets the
 threshold.
 
-Every candidate is scored on **ten different perturbed starting states** — each component of the
+Every candidate is scored on **thirty different perturbed starting states** — each component of the
 initial `(x, v, theta, omega)` vector is sampled uniformly from `[-0.1, +0.1]`, mirroring the OpenAI
 Gym `CartPole-v1` reset behaviour. The score reported is the mean number of steps the pole stays
-upright across all ten trials, so a controller can only reach `SOLVED_THRESHOLD` by balancing for
-nearly the full 500 steps from every one of the ten launches. This stops a "lucky" linear policy
+upright across all thirty trials, so a controller can only reach `SOLVED_THRESHOLD` by balancing for
+nearly the full 500 steps from every one of the thirty launches. This stops a "lucky" linear policy
 from claiming victory on the perfectly symmetric `(0, 0, 0, 0)` start (issue #143) — the chart shows
 real generation-by-generation improvement as the search grinds out a controller that generalises.
 
-Each of the ten trials also runs under an **independent wobble pattern** — a deterministic per-trial
-PRNG seed derived from the run-wide `disturbanceSeed` ensures every trial faces a different stream
-of ±18 N kicks. A controller that survived one lucky wobble pattern still has to handle nine other
-patterns to reach `SOLVED_THRESHOLD`, so cart-pole is no longer trivially solved by random NEAT
-(issue #160).
+Each of the thirty trials also runs under an **independent wobble pattern** — a deterministic
+per-trial PRNG seed derived from the run-wide `disturbanceSeed` ensures every trial faces a
+different stream of ±18 N kicks. A controller that survived one lucky wobble pattern still has to
+handle 29 other patterns to reach `SOLVED_THRESHOLD`, so cart-pole is no longer trivially solved by
+random NEAT (issue #160).
+
+Thirty starts, not ten, is what makes the champion **generalise**. Scored on only ten, a champion
+could reach the solved score by overfitting those ten starts and wobble patterns, then balance for
+only about 280 of 500 steps on starts it had never seen. The unit tests check this by scoring the
+champion on ten starts and wobble patterns that evolution never used.
 
 ## 🧠 Tacit Knowledge
 
@@ -211,9 +216,9 @@ A few things that are not obvious from the code alone:
   even a uniform-random linear policy frequently solved it on gen 1 — issue #158 caught this when it
   noticed that the captured `snapshot-gen-1.json`, `snapshot-gen-10.json`, and
   `snapshot-gen-100.json` files were byte-identical at score 500. The default wobble (issue #160)
-  applies a ±18 N kick to the cart at 30% per step, ten different patterns across the ten scoring
-  trials. Random NEAT cannot survive ten independent wobble streams, so gen-1 mean and best both sit
-  well below the threshold and evolution genuinely has work to do.
+  applies a ±18 N kick to the cart at 30% per step, thirty different patterns across the thirty
+  scoring trials. Random NEAT cannot survive thirty independent wobble streams, so gen-1 mean and
+  best both sit well below the threshold and evolution genuinely has work to do.
 - **Wobble is deterministic per evaluation.** The disturbance PRNG is reseeded on every
   `scoreController` call from a fixed `disturbanceSeed`, with a deterministic golden-ratio offset
   per trial. Two reruns of the example with the same seed produce byte-identical artefacts — the
@@ -237,10 +242,10 @@ A few things that are not obvious from the code alone:
   explicitly preserves this choice; the only change is the stop-condition refactor described above.
 - **Tie-breaking by structural complexity.** Once the score saturates at `MAX_STEPS`, sorting only
   by `score` would freeze the elite at whatever structure first hit the cap (the minimal linear seed
-  is already enough to balance ten wobble patterns). The sort breaks ties by preferring the creature
-  with **more synapses**, so structurally-mutated children that _match_ the score-cap progressively
-  replace the elite. This is the mechanism that makes the topology chart above show measurable
-  growth.
+  is already enough to balance thirty wobble patterns). The sort breaks ties by preferring the
+  creature with **more synapses**, so structurally-mutated children that _match_ the score-cap
+  progressively replace the elite. This is the mechanism that makes the topology chart above show
+  measurable growth.
 - **No Python required.** Despite cart-pole being the canonical OpenAI Gym example, the simulator
   here is plain TypeScript so the whole project remains "Deno + JSR" with no extra runtime.
 
