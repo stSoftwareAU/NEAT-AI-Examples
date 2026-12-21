@@ -106,6 +106,25 @@ else
   FAILED=1
 fi
 
+# --- Deno Pin ---
+# Every setup-deno step reads `.deno-version`, which holds one exact
+# 2.9.x release. The checker is NEAT-AI-core's canonical copy
+# (NEAT-AI-core#1059); never edit it here.
+echo "----------------------------------------"
+echo "Running: Deno Pin"
+echo "----------------------------------------"
+
+if ./scripts/check-deno-pin.sh; then
+  echo ""
+  echo "SUCCESS: Deno Pin"
+  echo ""
+else
+  echo ""
+  echo "FAILED: Deno Pin"
+  echo ""
+  FAILED=1
+fi
+
 # --- Linting ---
 echo "----------------------------------------"
 echo "Running: Deno Lint"

@@ -65,22 +65,12 @@ Deno.test("setup-deno-env — declares the install-deps input defaulting to fals
 
 // The SHA pins on this action's own steps are asserted alongside every
 // other workflow in `workflow_pin_policy_test.ts` (Issue #744).
-Deno.test("setup-deno-env — always installs the Deno pinned in .deno-version", async () => {
+Deno.test("setup-deno-env — always installs Deno, whatever install-deps says", async () => {
+  // Which Deno release it installs is checked by scripts/check-deno-pin.sh,
+  // the family's canonical pin checker (NEAT-AI-core#1059).
   const action = await loadAction();
-  const steps = actionSteps(action);
-  const setup = stepByUsesPrefix(steps, "denoland/setup-deno@");
+  const setup = stepByUsesPrefix(actionSteps(action), "denoland/setup-deno@");
   assert(setup, "action must install Deno via denoland/setup-deno");
-  const inputs = (setup.with ?? {}) as Record<string, unknown>;
-  assertEquals(
-    inputs["deno-version-file"],
-    ".deno-version",
-    "the Deno release must come from .deno-version, the single source of truth CI and hosts share",
-  );
-  assertEquals(
-    inputs["deno-version"],
-    undefined,
-    "the action must not also set deno-version: — the pin lives in .deno-version",
-  );
   // The Deno install is unconditional — every consumer needs the runtime.
   assertEquals(
     setup.if,

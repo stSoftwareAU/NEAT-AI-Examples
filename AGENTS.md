@@ -414,5 +414,6 @@ docs/archive/pr-summaries/
 
 quality.sh                         — Runs all tests and examples
 quality/bash_syntax.sh             — `bash -n` syntax gate for every *.sh file
+scripts/check-deno-pin.sh          — Deno pin check; a copy of NEAT-AI-core's, never edit here
 deno.json                          — Deno configuration and dependencies
 ```
