@@ -8,8 +8,9 @@ NEAT-AI family repository wrote the same rules again, so they could drift.
 
 After: the check is NEAT-AI-core's canonical
 [`scripts/check-deno-pin.sh`](../../../scripts/check-deno-pin.sh), copied here byte-for-byte and run
-by [`quality.sh`](../../../quality.sh). A Deno upgrade or a change to the rules is made once, in
-NEAT-AI-core (NEAT-AI-core#1059).
+by [`quality.sh`](../../../quality.sh) and, in CI, by
+[`.github/deno_pin_check_test.ts`](../../../.github/deno_pin_check_test.ts). A Deno upgrade or a
+change to the rules is made once, in NEAT-AI-core (NEAT-AI-core#1059).
 
 ## What changed
 
@@ -18,6 +19,8 @@ NEAT-AI-core (NEAT-AI-core#1059).
 - `scripts/check-deno-pin.sh`, a byte-for-byte copy of NEAT-AI-core's checker (mode 755).
   `.deno-version` already matched core's `2.9.9`.
 - A "Deno Pin" step in `quality.sh`, ahead of linting.
+- `.github/deno_pin_check_test.ts`, which runs the checker from `deno test`, so the rules stay
+  enforced in CI's Unit tests job without a new workflow.
 - A "Deno pin" section and flowchart step in the README's Quality Check, a line in CONTRIBUTING, and
   an entry in the AGENTS.md file map.
 
@@ -29,20 +32,18 @@ NEAT-AI-core (NEAT-AI-core#1059).
 - The pin assertions in `setup_deno_env_action_test.ts`. Its check that the Deno install is never
   gated on `install-deps` stays, because the checker does not cover it.
 
-### Not in this commit
+### Follow-up
 
-- `.github/workflows/deno-pin-sync.yml`, the caller of NEAT-AI-core's reusable sync workflow. This
-  connection cannot push workflow files, so the file is in the PR description for a maintainer to
-  commit.
+- `.github/workflows/deno-pin-sync.yml`, the caller of NEAT-AI-core's reusable sync workflow that
+  keeps both copies current. It needs core's reusable `deno-pin-sync.yml` on `Develop` first, and a
+  connection allowed to change workflow files; the lines are in the PR description.
 
 ## Test Plan
 
-- With the caller workflow present locally, `./scripts/check-deno-pin.sh` prints `steps=1` and exits
-  0.
+- `./scripts/check-deno-pin.sh` prints `steps=1` and exits 0, and `.github/deno_pin_check_test.ts`
+  passes; with `.deno-version` set to `v2.x` the test fails.
 - `deno test -A .github/ ./*_test.ts docs/` with Deno 2.9.9: everything passes except the ShellCheck
   gate, which also fails on `Develop` (local ShellCheck 0.12.0 flags SC2337 in
   `mnist_classification/accuracy_milestone_watcher.sh`).
-- The workflow pin policy accepts the caller's `@Develop` reusable-workflow reference unchanged,
-  because it sweeps step-level `uses:` only.
 - `deno fmt --check`, `deno lint`, `deno check` and markdownlint pass on the changed files;
   `shellcheck` and `bash -n` pass on the new script.

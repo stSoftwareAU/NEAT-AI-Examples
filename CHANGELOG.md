@@ -25,8 +25,8 @@ full rationale is one click away.
 ### Changed
 
 - The Deno pin check now uses NEAT-AI-core's canonical `scripts/check-deno-pin.sh`, copied here
-  byte-for-byte and run by `quality.sh`, in place of this repository's own pin tests. The issue is
-  in NEAT-AI-core (#1059).
+  byte-for-byte and run by `quality.sh` and, in CI, by `.github/deno_pin_check_test.ts`, in place of
+  this repository's own pin tests. The issue is in NEAT-AI-core (#1059).
 - NEAT-AI 8.0.4 → 9.1.30. The XOR determinism test turns background training off (`trainPerGen: 0`),
   MNIST evolves without backpropagation because the Rust trainer cannot train with `CROSS_ENTROPY`,
   and the CRISPR example no longer needs its HYPOT workaround (#908).

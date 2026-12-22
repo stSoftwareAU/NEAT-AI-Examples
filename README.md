@@ -648,9 +648,9 @@ The whole NEAT-AI family installs one Deno release, pinned in NEAT-AI-core's `.d
 repository carries byte-for-byte copies of that file and of NEAT-AI-core's checker,
 [`scripts/check-deno-pin.sh`](scripts/check-deno-pin.sh). The checker fails when `.deno-version` is
 not one exact 2.9.x release, or when a `denoland/setup-deno` step in a workflow or local composite
-action does not read `deno-version-file: .deno-version`. `quality.sh` runs it locally, and the Deno
-Pin Sync workflow refreshes both copies from NEAT-AI-core `Develop` and runs it on every pull
-request. Never edit either copy here; change NEAT-AI-core instead
+action does not read `deno-version-file: .deno-version`. `quality.sh` runs it locally, and
+[`.github/deno_pin_check_test.ts`](.github/deno_pin_check_test.ts) runs it in CI's unit tests. Never
+edit either copy here; change NEAT-AI-core instead
 ([NEAT-AI-core#1059](https://github.com/stSoftwareAU/NEAT-AI-core/issues/1059)).
 
 > [!NOTE]
