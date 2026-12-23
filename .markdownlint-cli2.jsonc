@@ -1,9 +1,13 @@
 // markdownlint-cli2 configuration
 //
 // Tunes the default markdownlint rules to suit this repository.
-// The CI workflow `.github/workflows/markdown-lint.yml` runs
-// `markdownlint-cli2` against all Markdown files.
+// The CI workflow `.github/workflows/markdown-lint.yml` runs NEAT-AI-core's
+// Markdown lint action, which calls `markdownlint-cli2` with no arguments, so
+// the globs below choose the files: every Markdown file in the repository.
 {
+  "globs": [
+    "**/*.md"
+  ],
   "config": {
     // MD013: line length — the repo favours readable prose over hard wrapping.
     "MD013": false,
