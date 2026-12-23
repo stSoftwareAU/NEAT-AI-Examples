@@ -592,6 +592,7 @@ Run linting, formatting, type checks, unit tests, and every example end-to-end:
 ```mermaid
 flowchart LR
     BASH["🐚 Bash Syntax<br/>quality/bash_syntax.sh"]
+    PIN["📌 Deno Pin<br/>scripts/check-deno-pin.sh"]
     LINT["🔎 Lint<br/>deno lint"]
     FMT["✨ Format Check<br/>deno fmt --check"]
     CHECK["🧐 Type Check<br/>deno check"]
@@ -600,13 +601,15 @@ flowchart LR
     PASS["✅ All Passed"]
     FAIL["❌ Failed"]
 
-    BASH -->|pass| LINT
+    BASH -->|pass| PIN
+    PIN -->|pass| LINT
     LINT -->|pass| FMT
     FMT -->|pass| CHECK
     CHECK -->|pass| TEST
     TEST -->|pass| EX
     EX -->|pass| PASS
     BASH -->|fail| FAIL
+    PIN -->|fail| FAIL
     LINT -->|fail| FAIL
     FMT -->|fail| FAIL
     CHECK -->|fail| FAIL
@@ -614,6 +617,7 @@ flowchart LR
     EX -->|fail| FAIL
 
     style BASH fill:#34495e,stroke:#333,color:#fff
+    style PIN fill:#7f8c8d,stroke:#333,color:#fff
     style LINT fill:#3498db,stroke:#333,color:#fff
     style FMT fill:#9b59b6,stroke:#333,color:#fff
     style CHECK fill:#f39c12,stroke:#333,color:#fff
@@ -637,6 +641,17 @@ pull request alongside the ShellCheck lint — ShellCheck is a linter, not the b
 gates are needed. The script takes an optional root directory argument and fails loud when that root
 is missing or the scan finds no scripts at all, so a broken discovery pattern can never report a
 vacuous pass.
+
+### Deno pin
+
+The whole NEAT-AI family installs one Deno release, pinned in NEAT-AI-core's `.deno-version`. This
+repository carries byte-for-byte copies of that file and of NEAT-AI-core's checker,
+[`scripts/check-deno-pin.sh`](scripts/check-deno-pin.sh). The checker fails when `.deno-version` is
+not one exact 2.9.x release, or when a `denoland/setup-deno` step in a workflow or local composite
+action does not read `deno-version-file: .deno-version`. `quality.sh` runs it locally, and
+[`.github/deno_pin_check_test.ts`](.github/deno_pin_check_test.ts) runs it in CI's unit tests. Never
+edit either copy here; change NEAT-AI-core instead
+([NEAT-AI-core#1059](https://github.com/stSoftwareAU/NEAT-AI-core/issues/1059)).
 
 > [!NOTE]
 > The Discovery example needs a native Rust FFI (Foreign Function Interface) library that is not yet
