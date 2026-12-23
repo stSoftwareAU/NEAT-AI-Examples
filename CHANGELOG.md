@@ -11,6 +11,12 @@ full rationale is one click away.
 
 ### Added
 
+- **The Deno pin is refreshed from NEAT-AI-core on every PR (NEAT-AI-core#1059).**
+  `.github/workflows/deno-pin-sync.yml` calls core's reusable Deno pin sync workflow, which copies
+  `.deno-version` and `scripts/check-deno-pin.sh` from core `Develop`, commits any change onto the
+  PR branch and runs the checker. It passes only the three push secrets that workflow declares.
+  (#915)
+
 - `getting_started/` — a beginner's first program (XOR with `evolveDataSet`, ask, save and reload)
   with a step-by-step README, and a "Start here" section plus a NEAT-AI family map in the main
   README (#906).
