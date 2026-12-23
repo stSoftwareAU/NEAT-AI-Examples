@@ -34,7 +34,7 @@ full rationale is one click away.
   `.github/dependabot.yml` runs the `github-actions` updater weekly, allowed only NEAT-AI-core, with
   a seven-day cooldown. The pin's trailing comment now names the core release the SHA is
   (`v0.47.15`), so Dependabot rewrites the SHA and the comment together instead of someone editing
-  them by hand.
+  them by hand. (#917)
 
 - **Markdown lint runs NEAT-AI-core's shared action (NEAT-AI-core#1079).** The `markdownlint` job in
   `.github/workflows/markdown-lint.yml` keeps its own `pr_head_ref` checkout and calls
