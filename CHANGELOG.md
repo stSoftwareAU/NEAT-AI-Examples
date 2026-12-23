@@ -30,6 +30,14 @@ full rationale is one click away.
 
 ### Changed
 
+- **Markdown lint runs NEAT-AI-core's shared action (NEAT-AI-core#1079).** The `markdownlint` job in
+  `.github/workflows/markdown-lint.yml` keeps its own `pr_head_ref` checkout and calls
+  `stSoftwareAU/NEAT-AI-core/.github/actions/markdown-lint`, pinned to a core commit SHA like every
+  other action, with the action's checkout off. The action sets up an exact patched Node and runs
+  the family's pinned markdownlint-cli2 with `--ignore-scripts`; the `**/*.md` glob moves into
+  `.markdownlint-cli2.jsonc` because the action passes none. Moving the lint forward means moving
+  that SHA. (#916)
+
 - The Deno pin check now uses NEAT-AI-core's canonical `scripts/check-deno-pin.sh`, copied here
   byte-for-byte and run by `quality.sh` and, in CI, by `.github/deno_pin_check_test.ts`, in place of
   this repository's own pin tests. The issue is in NEAT-AI-core (#1059).
