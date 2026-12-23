@@ -63,6 +63,12 @@ full rationale is one click away.
 - `@stsoftware/neat-ai` pinned to `6.0.3`, picking up the upstream `FineTunePopulation` fix that
   rejected a legitimate score of exactly `0` and broke `./adaptive_mutation/run.sh` (#702).
 
+### Fixed
+
+- CI builds the Backpropagation training library for the baseline x86-64 CPU instead of the build
+  runner's own (`target-cpu=native`), so unit tests on a runner with an older CPU no longer crash
+  with an illegal instruction (#913).
+
 ### Removed
 
 - The `CATEGORICAL_ERROR` scorer probe call, the `MNIST_REQUIRE_NATIVE_SCORER` switch, and the

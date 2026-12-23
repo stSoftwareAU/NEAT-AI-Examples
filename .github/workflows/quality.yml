@@ -154,7 +154,11 @@ jobs:
           toolchain: stable
 
       - name: Build libneat_ai_backpropagation
-        run: cargo build --release -p neat_ai_backpropagation
+        # Backpropagation's .cargo/config.toml sets target-cpu=native. This
+        # library runs on a different runner (unit-tests), so build it for the
+        # baseline x86-64 target instead; an exported RUSTFLAGS replaces the
+        # config's rustflags entirely (Issue #913).
+        run: RUSTFLAGS="-D warnings" cargo build --release -p neat_ai_backpropagation
 
       - name: Upload the library as an artefact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
