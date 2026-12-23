@@ -7,6 +7,9 @@
 // It must NOT re-run on push to the default branch (`Develop`): the pull
 // request run has already linted that content, so the post-merge run is a
 // duplicate (Issue #808).
+//
+// The lint itself is NEAT-AI-core's SHA-pinned composite action
+// (NEAT-AI-core#1079).
 
 import { assert, assertEquals, assertExists } from "@std/assert";
 import {
@@ -57,61 +60,80 @@ Deno.test("markdown-lint workflow — triggers on pull_request to any branch", a
   );
 });
 
-// Issue #442 — supply-chain hardening. The previous step
-// `npm install -g markdownlint-cli2` resolved `latest` from npm on every
-// CI run, undoing the 40-char SHA pins on the surrounding actions. The
-// install must pin the package to an exact version (matching the pin
-// pattern `<name>@<version>`), so an attacker who compromises the
-// package cannot ship malicious bytes into the next PR run.
-Deno.test("markdown-lint workflow — markdownlint-cli2 install is version-pinned (#442)", async () => {
-  const wf = await loadWorkflow(WORKFLOW);
+// NEAT-AI-core#1079 — the family's one Markdown lint lives in NEAT-AI-core's
+// composite action, which pins an exact markdownlint-cli2 (the Issue #442
+// contract) and installs it with `--ignore-scripts` (the Issue #849
+// contract). The job must call that action exactly once, pinned to a
+// 40-character commit SHA (any SHA, so moving the lint forward does not break
+// this test), and must not install markdownlint-cli2 itself, so no second,
+// unmanaged copy of the pin can drift from core's.
+const CORE_MARKDOWN_LINT =
+  /^stSoftwareAU\/NEAT-AI-core\/\.github\/actions\/markdown-lint@[0-9a-f]{40}$/;
+
+function markdownlintSteps(wf: Workflow): Array<Record<string, unknown>> {
   const jobs = wf.jobs as Record<string, Record<string, unknown>>;
-  const job = jobs[Object.keys(jobs)[0]];
-  const steps = job.steps as Array<Record<string, unknown>>;
+  assertExists(jobs.markdownlint, "workflow must keep the `markdownlint` job");
+  return (jobs.markdownlint.steps ?? []) as Array<Record<string, unknown>>;
+}
 
-  // Find every shell step that installs markdownlint-cli2 (covers
-  // `npm install`, `npm i`, and `npx --package=...` forms).
-  const installSteps = steps.filter((s) => {
-    const run = String(s.run ?? "");
-    return run.includes("markdownlint-cli2") &&
-      (run.includes("npm install") || run.includes("npm i ") ||
-        run.includes("npx"));
-  });
-
-  assert(
-    installSteps.length > 0,
-    "workflow must install markdownlint-cli2 via npm/npx",
+Deno.test("markdown-lint workflow — runs NEAT-AI-core's action once, SHA-pinned (NEAT-AI-core#1079)", async () => {
+  const wf = await loadWorkflow(WORKFLOW);
+  const coreSteps = markdownlintSteps(wf).filter((s) =>
+    typeof s.uses === "string" && s.uses.includes("NEAT-AI-core/.github/actions/markdown-lint")
   );
+  assertEquals(coreSteps.length, 1, "markdownlint must call core's Markdown lint action once");
+  const uses = String(coreSteps[0].uses);
+  assert(
+    CORE_MARKDOWN_LINT.test(uses),
+    `core's Markdown lint action must be pinned to a 40-character commit SHA (got: ${uses})`,
+  );
+});
 
-  // Match an exact-version pin like `markdownlint-cli2@0.18.1`. Reject
-  // tag specifiers (`@latest`, `@next`), range specifiers (`@^1.0.0`,
-  // `@~1.2`, `@>=1`), and bare names with no `@<version>` at all.
-  const pinPattern = /markdownlint-cli2@\d+\.\d+\.\d+(?:[-+][\w.-]+)?/;
-  for (const step of installSteps) {
-    const run = String(step.run);
+Deno.test("markdown-lint workflow — checks out once, with core's checkout off (NEAT-AI-core#1079)", async () => {
+  const wf = await loadWorkflow(WORKFLOW);
+  const steps = markdownlintSteps(wf);
+  const checkouts = steps.filter((s) =>
+    typeof s.uses === "string" && s.uses.includes("actions/checkout")
+  );
+  assertEquals(checkouts.length, 1, "markdownlint must check out the repository itself once");
+  const ref = ((checkouts[0].with ?? {}) as Record<string, unknown>).ref;
+  assertEquals(
+    ref,
+    "${{ inputs.pr_head_ref || github.ref }}",
+    "the checkout must honour pr_head_ref so a workflow_dispatch re-run lints the PR head",
+  );
+  const core = steps.find((s) => typeof s.uses === "string" && CORE_MARKDOWN_LINT.test(s.uses));
+  assertExists(core, "markdownlint must call core's SHA-pinned Markdown lint action");
+  assertEquals(
+    ((core.with ?? {}) as Record<string, unknown>).checkout,
+    "false",
+    "core's action must not check out again over the pr_head_ref checkout",
+  );
+});
+
+Deno.test("markdown-lint workflow — installs no markdownlint-cli2 itself (NEAT-AI-core#1079)", async () => {
+  const wf = await loadWorkflow(WORKFLOW);
+  for (const step of allSteps(wf)) {
+    const run = String(step.run ?? "");
     assert(
-      pinPattern.test(run),
-      `install step must pin markdownlint-cli2 to an exact version (got: ${run.trim()})`,
-    );
-    // Defence in depth — reject obvious mutable specifiers even if a
-    // pinned version is also present somewhere in the same line.
-    assert(
-      !/markdownlint-cli2@latest\b/.test(run),
-      `install step must not reference markdownlint-cli2@latest (got: ${run.trim()})`,
-    );
-    assert(
-      !/markdownlint-cli2@next\b/.test(run),
-      `install step must not reference markdownlint-cli2@next (got: ${run.trim()})`,
+      !run.includes("markdownlint-cli2"),
+      `step "${step.name}" installs or runs markdownlint-cli2; leave that to core's action ` +
+        `so the family has one pin (got: ${run.trim()})`,
     );
   }
+  assertEquals(
+    npmInstallsRunningLifecycleScripts(wf),
+    [],
+    "no step in the workflow may install or execute an npm package with lifecycle scripts enabled",
+  );
 });
 
 // Issue #814: `actions/checkout` writes the job's `GITHUB_TOKEN` into
 // `.git/config` as an auth header unless `persist-credentials: false` is set.
 // The `markdownlint` job only reads the checked-out Markdown — it never pushes
 // and fetches no private submodule — so the persisted credential buys nothing
-// and any later step (a compromised npm package, an injected script) could read
-// it back and act as the token.
+// and any later step (a compromised npm package installed by core's action, an
+// injected script) could read it back and act as the token.
 Deno.test("markdown-lint workflow — checkout does not persist a credential in the workspace", async () => {
   const wf = await loadWorkflow(WORKFLOW);
   const checkouts = allSteps(wf).filter((s) =>
@@ -139,33 +161,4 @@ Deno.test("markdown-lint workflow — no step pushes back to the repository", as
         `credential would break it — re-assess the #814 fix before allowing this`,
     );
   }
-});
-
-// Issue #849 — supply-chain hardening, second half. The exact version pin
-// added for #442 fixes which release of `markdownlint-cli2` npm fetches, but
-// `npm install` still executes any `preinstall` / `install` / `postinstall`
-// script declared by that package or by any of its transitive dependencies,
-// whose versions nothing here pins. Any pull request runs this job, so a
-// compromised dependency would execute on the runner with no PR-side action
-// required. `--ignore-scripts` closes that path.
-Deno.test("markdown-lint workflow — the npm install runs no lifecycle scripts (#849)", async () => {
-  const wf = await loadWorkflow(WORKFLOW);
-  const installSteps = allSteps(wf).filter((s) => {
-    const run = String(s.run ?? "");
-    return run.includes("markdownlint-cli2") && /\bnpm\b|\bnpx\b/.test(run);
-  });
-  assert(installSteps.length > 0, "workflow must install markdownlint-cli2 via npm/npx");
-  for (const step of installSteps) {
-    const run = String(step.run);
-    assert(
-      run.includes("--ignore-scripts"),
-      `install step "${step.name}" must pass --ignore-scripts so a compromised package or ` +
-        `transitive dependency cannot run a lifecycle script on the runner (got: ${run.trim()})`,
-    );
-  }
-  assertEquals(
-    npmInstallsRunningLifecycleScripts(wf),
-    [],
-    "no step in the workflow may install or execute an npm package with lifecycle scripts enabled",
-  );
 });
