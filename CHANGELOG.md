@@ -9,13 +9,6 @@ full rationale is one click away.
 
 ## [Unreleased]
 
-### Security
-
-- **CI fixes from the family's security scan (#919, #920).** The Semgrep job no longer receives
-  `SEMGREP_APP_TOKEN`: `semgrep ci` refuses `--config` when that token is set. `deno-pin-sync.yml`
-  pins NEAT-AI-core's reusable workflow to a commit SHA, because it receives this repository's push
-  credentials, and the pin policy test now covers reusable workflows.
-
 ### Added
 
 - **The Deno pin is refreshed from NEAT-AI-core on every PR (NEAT-AI-core#1059).**
@@ -105,6 +98,11 @@ full rationale is one click away.
   options NEAT-AI no longer reads: `addNeuronRate` and the evolve-level `trialSeed` (#906).
 
 ### Security
+
+- **CI fixes from the family's security scan (#919, #920).** The Semgrep job no longer receives
+  `SEMGREP_APP_TOKEN`: `semgrep ci` refuses `--config` when that token is set. `deno-pin-sync.yml`
+  pins NEAT-AI-core's reusable workflow to a commit SHA, because it receives this repository's push
+  credentials, and the pin policy test now covers reusable workflows.
 
 - The CI `markdownlint-cli2` install now runs with `--ignore-scripts`, so a compromised package — or
   any of its unpinned transitive dependencies — cannot execute an npm lifecycle script on the
