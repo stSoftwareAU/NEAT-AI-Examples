@@ -16,8 +16,8 @@
   "minimumDependencyAge": {
     "age": "P1D",
     "exclude": [
-      "jsr:@stsoftware/neat-ai",
-      "jsr:@stsoftware/tags"
+      "jsr:@stsoftware/*",
+      "npm:@stsoftware/*"
     ]
   },
   "imports": {
