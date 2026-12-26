@@ -99,6 +99,10 @@ full rationale is one click away.
 
 ### Security
 
+- **A crashed Semgrep scan now fails its check (NEAT-AI#4425).** `semgrep ci` exits 0 by default
+  when Semgrep itself fails, so the check could pass without a completed scan. `semgrep.yml` now
+  passes `--no-suppress-errors`. (#929)
+
 - **CI fixes from the family's security scan.** The Semgrep job no longer receives
   `SEMGREP_APP_TOKEN`: `semgrep ci` refuses `--config` when that token is set (#919).
   `deno-pin-sync.yml` pins NEAT-AI-core's reusable workflow to a commit SHA, because it receives

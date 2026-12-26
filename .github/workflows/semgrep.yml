@@ -6,7 +6,9 @@
 #
 # No SEMGREP_APP_TOKEN: `semgrep ci` refuses `--config` when that token is
 # set, so configuring the secret would stop the scan. The job fails when any
-# findings are reported.
+# findings are reported, and `--no-suppress-errors` makes it fail when Semgrep
+# itself fails; by default `semgrep ci` exits 0 there, so a crashed scan would
+# pass.
 #
 # Actions are pinned to 40-character commit SHAs (not floating tags)
 # in line with the project's supply-chain hardening rules.
@@ -69,7 +71,7 @@ jobs:
           persist-credentials: false
 
       - name: Run Semgrep
-        run: semgrep ci --config p/default
+        run: semgrep ci --config p/default --no-suppress-errors
 
   # Classifies the pull request's changed paths for the gate above
   # (Issue #888). Checks out the default merge ref with `fetch-depth: 2`
