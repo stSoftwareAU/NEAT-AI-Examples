@@ -85,6 +85,17 @@ Deno.test("pin policy — flags a branch pin and a short SHA in a composite acti
   assert(offenders.every((o) => o.startsWith("composite step")), `got: ${offenders}`);
 });
 
+Deno.test("pin policy — flags a reusable workflow that follows a branch", () => {
+  const workflow = "stSoftwareAU/NEAT-AI-core/.github/workflows/deno-pin-sync.yml";
+  const offenders = unpinnedUses({
+    jobs: {
+      moving: { uses: `${workflow}@Develop` },
+      pinned: { uses: `${workflow}@${"a".repeat(40)}` },
+    },
+  });
+  assertEquals(offenders, [`job 'moving' uses '${workflow}@Develop'`]);
+});
+
 Deno.test("pin policy — exempts local ./ composite actions and steps with no uses:", () => {
   const offenders = unpinnedUses({
     jobs: {

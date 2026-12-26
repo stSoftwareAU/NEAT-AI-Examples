@@ -5,8 +5,7 @@
 // which resolves to the floating `:latest` tag) carries the same
 // supply-chain risk as an action pinned to a moving tag: the image
 // behind the tag can be republished at any time and the next run will
-// silently pull and execute the new layers — with the optional
-// `SEMGREP_APP_TOKEN` secret in scope.
+// silently pull and execute the new layers.
 //
 // A digest with no tag beside it is immutable but untrackable: the
 // dependency updaters (Renovate's `docker` manager, Dependabot's
@@ -20,7 +19,9 @@
 //   * that digest carries an explicit release tag so updaters can raise
 //     bump PRs against it (Issue #825),
 //   * the workflow runs on `ubuntu-latest` with read-only `contents`
-//     permission, and
+//     permission,
+//   * it keeps `SEMGREP_APP_TOKEN` out of scope, because `semgrep ci`
+//     refuses `--config` when that token is set, and
 //   * it actually invokes the `semgrep` CLI so a regression fails CI
 //
 // The 40-character SHA-pin policy for `uses:` is asserted for every
@@ -128,6 +129,14 @@ Deno.test("semgrep workflow — runs on ubuntu-latest with read-only contents", 
     jobs[jobKey]["runs-on"],
     "ubuntu-latest",
     `job '${jobKey}' must run on ubuntu-latest`,
+  );
+});
+
+Deno.test("semgrep workflow — keeps SEMGREP_APP_TOKEN out of scope", async () => {
+  const wf = await loadWorkflow(WORKFLOW);
+  assert(
+    !JSON.stringify(wf).includes("SEMGREP_APP_TOKEN"),
+    "`semgrep ci` refuses `--config` when SEMGREP_APP_TOKEN is set, so the scan would stop",
   );
 });
 

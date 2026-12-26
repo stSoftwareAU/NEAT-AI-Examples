@@ -251,9 +251,8 @@ Privileged surfaces — the GitHub Actions workflows under `.github/workflows/`,
 actions under `.github/actions/` (they run inside those jobs, with the same secrets in scope), and
 the supply-chain scripts (`bump-deps.sh`, `bump_deps.ts`, `quality.sh`) — are guarded by
 [`.github/CODEOWNERS`](.github/CODEOWNERS). These paths run with secrets beyond the default
-`GITHUB_TOKEN` (the write-capable `ACTIONS_PUSH` PAT, `SEMGREP_APP_TOKEN`, `CODECOV_TOKEN`), so a
-change to them must be reviewed by
-[`@stSoftwareAU/developers`](https://github.com/orgs/stSoftwareAU/teams/developers).
+`GITHUB_TOKEN` (the write-capable `ACTIONS_PUSH` PAT and `CODECOV_TOKEN`), so a change to them must
+be reviewed by [`@stSoftwareAU/developers`](https://github.com/orgs/stSoftwareAU/teams/developers).
 
 For the CODEOWNERS rule to be enforced at merge time, the `Develop` branch protection rule must have
 **Require review from Code Owners** enabled. Recommended companion settings (repo-level GitHub

@@ -99,6 +99,11 @@ full rationale is one click away.
 
 ### Security
 
+- **CI fixes from the family's security scan.** The Semgrep job no longer receives
+  `SEMGREP_APP_TOKEN`: `semgrep ci` refuses `--config` when that token is set (#919).
+  `deno-pin-sync.yml` pins NEAT-AI-core's reusable workflow to a commit SHA, because it receives
+  this repository's push credentials, and the pin policy test now covers reusable workflows (#920).
+
 - The CI `markdownlint-cli2` install now runs with `--ignore-scripts`, so a compromised package — or
   any of its unpinned transitive dependencies — cannot execute an npm lifecycle script on the
   pull-request runner. A repository-wide workflow policy test holds the rule for every future npm
