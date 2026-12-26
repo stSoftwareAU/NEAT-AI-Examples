@@ -21,7 +21,9 @@
 //   * the workflow runs on `ubuntu-latest` with read-only `contents`
 //     permission,
 //   * it keeps `SEMGREP_APP_TOKEN` out of scope, because `semgrep ci`
-//     refuses `--config` when that token is set, and
+//     refuses `--config` when that token is set,
+//   * it passes `--no-suppress-errors`, because `semgrep ci` otherwise
+//     exits 0 when Semgrep itself fails, and
 //   * it actually invokes the `semgrep` CLI so a regression fails CI
 //
 // The 40-character SHA-pin policy for `uses:` is asserted for every
@@ -137,6 +139,20 @@ Deno.test("semgrep workflow — keeps SEMGREP_APP_TOKEN out of scope", async () 
   assert(
     !JSON.stringify(wf).includes("SEMGREP_APP_TOKEN"),
     "`semgrep ci` refuses `--config` when SEMGREP_APP_TOKEN is set, so the scan would stop",
+  );
+});
+
+Deno.test("semgrep workflow — a crashed scan fails the job", async () => {
+  const wf = await loadWorkflow(WORKFLOW);
+  const jobs = wf.jobs as Record<string, { steps?: Array<{ run?: string }> }>;
+  const scans = Object.values(jobs)
+    .flatMap((job) => job.steps ?? [])
+    .map((step) => step.run ?? "")
+    .filter((run) => run.includes("semgrep ci"));
+  assertEquals(scans.length, 1, "expected exactly one `semgrep ci` step");
+  assert(
+    scans[0].includes("--no-suppress-errors"),
+    "`semgrep ci` exits 0 when Semgrep itself fails unless given --no-suppress-errors",
   );
 });
 
