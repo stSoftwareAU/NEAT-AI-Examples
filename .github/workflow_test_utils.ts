@@ -147,8 +147,10 @@ export function usesRefs(doc: Workflow): UsesRef[] {
     }
   };
 
-  const jobs = (doc?.jobs ?? {}) as Record<string, { steps?: unknown }>;
+  const jobs = (doc?.jobs ?? {}) as Record<string, { steps?: unknown; uses?: string }>;
   for (const [jobKey, job] of Object.entries(jobs)) {
+    // A job that calls a reusable workflow has `uses:` in place of steps.
+    if (job?.uses) refs.push({ location: `job '${jobKey}'`, uses: job.uses });
     collect(job?.steps, (name) => `job '${jobKey}' step '${name}'`);
   }
   collect(doc?.runs?.steps, (name) => `composite step '${name}'`);
