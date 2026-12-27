@@ -19,6 +19,7 @@ import { loadWorkflow, type Workflow } from "./workflow_test_utils.ts";
 // `Develop` and are excluded.
 const ALL_BRANCH_WORKFLOWS = [
   "actionlint.yml",
+  "codeql.yml",
   "dependency-review.yml",
   "gitleaks.yml",
   "markdown-lint.yml",
