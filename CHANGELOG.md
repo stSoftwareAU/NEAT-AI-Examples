@@ -109,7 +109,7 @@ full rationale is one click away.
 
 - **CodeQL scans PRs into milestone branches (NEAT-AI-Discovery#2651).** `codeql.yml` ran only on
   PRs into `Develop`, so a milestone's sub-issue PRs were first scanned at the rollup. Its filter
-  now includes `milestone/*`.
+  now includes `milestone/*`. (#936)
 - **A crashed Semgrep scan now fails its check (NEAT-AI#4425).** `semgrep ci` exits 0 by default
   when Semgrep itself fails, so the check could pass without a completed scan. `semgrep.yml` now
   passes `--no-suppress-errors`. (#929)
