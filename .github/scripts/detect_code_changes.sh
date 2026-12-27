@@ -35,7 +35,8 @@ is_markdown_relevant() {
     # .markdownlintignore) at any depth: markdownlint-cli2 applies a nested one to
     # that directory's files, and `*` in a case pattern also matches `/`.
     .markdownlint* | */.markdownlint*) return 0 ;;
-    .github/scripts/detect_code_changes.sh | .github/actions/detect-changes/*) return 0 ;;
+    .github/scripts/detect_code_changes.sh | .github/actions/detect-changes/* | \
+      .github/workflows/detect-changes.yml) return 0 ;;
     # A path git still C-quotes (quote, backslash or control character) can't
     # be pattern-matched reliably, so run the lint (fail safe).
     \"*) return 0 ;;

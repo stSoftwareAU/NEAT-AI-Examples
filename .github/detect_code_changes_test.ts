@@ -89,6 +89,7 @@ Deno.test("markdown mode — a Markdown or lint-config change needs markdown-lin
       ".github/workflows/markdown-lint.yml",
       ".github/scripts/detect_code_changes.sh",
       ".github/actions/detect-changes/action.yml",
+      ".github/workflows/detect-changes.yml",
     ]
   ) {
     const result = await classify(["markdown"], ["common/chart_scale.ts", path]);

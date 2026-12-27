@@ -1,0 +1,52 @@
+# Classify the changed paths for the calling workflow (Issues #888, #924).
+#
+# Every workflow that skips work on a docs-only pull request calls this one
+# job, so the checkout depth, the timeout and the output name are set once.
+# The caller keeps its own draft condition, and compares the output only as
+# `needs.changes.outputs.changed != 'false'`, so a failure here never skips
+# the gated work.
+#
+# It runs no pull-request code beyond the committed classifier and needs no
+# token: the merge commit is diffed against its first parent, so
+# `fetch-depth: 2` is enough.
+#
+# There is deliberately no `concurrency:` block. `github.workflow` is the
+# caller's name inside a called workflow, so a group here would match the
+# caller's own group and cancel it.
+
+name: Detect changes
+
+on:
+  workflow_call:
+    inputs:
+      mode:
+        description: "`code` (skip only docs-only changes) or `markdown` (run only for Markdown changes)"
+        required: true
+        type: string
+    outputs:
+      changed:
+        description: "`true` when the gated work is needed, otherwise `false`"
+        value: ${{ jobs.detect.outputs.changed }}
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    name: Detect changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.detect.outputs.changed }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Classify changed paths
+        id: detect
+        uses: ./.github/actions/detect-changes
+        with:
+          mode: ${{ inputs.mode }}

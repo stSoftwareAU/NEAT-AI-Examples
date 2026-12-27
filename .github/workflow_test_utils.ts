@@ -218,7 +218,13 @@ export function npmInstallsRunningLifecycleScripts(doc: Workflow): string[] {
 /** The path-classification job that per-job CI gating depends on (Issue #888). */
 export const CHANGES_JOB = "changes";
 
-/** The local composite action every `changes` job must classify with. */
+/** The reusable workflow every `changes` job must call (Issue #924). */
+export const DETECT_CHANGES_WORKFLOW = "./.github/workflows/detect-changes.yml";
+
+/** The one output {@link DETECT_CHANGES_WORKFLOW} exposes to its callers. */
+export const DETECT_CHANGES_OUTPUT = "changed";
+
+/** The local composite action the reusable workflow must classify with. */
 export const DETECT_CHANGES_ACTION = "./.github/actions/detect-changes";
 
 /** Every `needs.changes.outputs.<name>` reference, with what follows it. */
@@ -262,12 +268,12 @@ const FAIL_SAFE_COMPARISON = /^\s*!=\s*'false'$/;
  *   because `changes` failed. In a job or step `if:` the output must be
  *   compared at all: a bare truthy reference, `contains(…)` or `fromJSON(…)`
  *   is falsy on an empty output and skips the work the same way.
- * - Every referenced output must be one the `changes` job declares; a typo
- *   reads as empty and silently disables the skip, or worse, a later
+ * - Every referenced output must be the one the shared workflow declares; a
+ *   typo or an old name reads as empty and silently disables the skip, or worse, a later
  *   rewrite to `== 'true'` would skip the job for ever.
- * - The `changes` job itself must classify with the shared composite action
- *   from a `fetch-depth: 2` checkout, so the merge commit's first parent is
- *   the base branch tip.
+ * - The `changes` job itself must call the shared reusable workflow
+ *   (Issue #924), whose own contract is
+ *   {@link detectChangesWorkflowViolations}.
  */
 export function changesGateViolations(doc: Workflow): string[] {
   const jobs = (doc?.jobs ?? {}) as Record<string, Record<string, unknown>>;
@@ -282,7 +288,7 @@ export function changesGateViolations(doc: Workflow): string[] {
   if (!changes) {
     return [`jobs 'needs: ${CHANGES_JOB}' but no '${CHANGES_JOB}' job is defined`];
   }
-  const declared = Object.keys((changes.outputs ?? {}) as Record<string, unknown>);
+  const declared = [DETECT_CHANGES_OUTPUT];
 
   for (const [key, job] of gated) {
     const condition = String(job.if ?? "");
@@ -324,17 +330,52 @@ export function changesGateViolations(doc: Workflow): string[] {
     }
   }
 
-  const steps = (changes.steps ?? []) as Array<Record<string, unknown>>;
-  if (!steps.some((step) => step.uses === DETECT_CHANGES_ACTION)) {
-    violations.push(`job '${CHANGES_JOB}' must classify with '${DETECT_CHANGES_ACTION}'`);
+  if (changes.uses !== DETECT_CHANGES_WORKFLOW) {
+    violations.push(`job '${CHANGES_JOB}' must call '${DETECT_CHANGES_WORKFLOW}'`);
+  }
+  return violations;
+}
+
+/**
+ * The contract of the reusable changed-path workflow itself (Issue #924),
+ * returned as human-readable violations.
+ *
+ * It must classify with the shared composite action from a `fetch-depth: 2`
+ * checkout, so the merge commit's first parent is the base branch tip, and
+ * hand the verdict to the caller. It must not declare `concurrency:`: inside
+ * a called workflow `github.workflow` is the caller's name, so the usual
+ * group would match the caller's own and cancel it.
+ */
+export function detectChangesWorkflowViolations(doc: Workflow): string[] {
+  const violations: string[] = [];
+  const call = triggers(doc)?.workflow_call as
+    | { inputs?: Record<string, { required?: boolean }>; outputs?: Record<string, unknown> }
+    | undefined;
+  if (call?.inputs?.mode?.required !== true) {
+    violations.push("'workflow_call' must take a required 'mode' input");
+  }
+  if (call?.outputs?.[DETECT_CHANGES_OUTPUT] === undefined) {
+    violations.push(`'workflow_call' must expose a '${DETECT_CHANGES_OUTPUT}' output`);
+  }
+  if (doc?.concurrency !== undefined) {
+    violations.push("must not declare 'concurrency:'; it would cancel the calling workflow");
+  }
+
+  const jobs = Object.values((doc?.jobs ?? {}) as Record<string, Record<string, unknown>>);
+  const steps = jobs.flatMap((job) => (job.steps ?? []) as Array<Record<string, unknown>>);
+  const detect = steps.find((step) => step.uses === DETECT_CHANGES_ACTION);
+  if (!detect) violations.push(`must classify with '${DETECT_CHANGES_ACTION}'`);
+  const mode = (detect?.with as { mode?: string } | undefined)?.mode;
+  if (detect && mode !== "${{ inputs.mode }}") {
+    violations.push("must pass the caller's 'mode' to the classifier");
   }
   const checkout = steps.find((step) => String(step.uses ?? "").startsWith("actions/checkout@"));
   const withBlock = (checkout?.with ?? {}) as Record<string, unknown>;
   if (Number(withBlock["fetch-depth"]) !== 2) {
-    violations.push(`job '${CHANGES_JOB}' must check out with 'fetch-depth: 2'`);
+    violations.push("must check out with 'fetch-depth: 2'");
   }
   if (withBlock["persist-credentials"] !== false) {
-    violations.push(`job '${CHANGES_JOB}' must check out with 'persist-credentials: false'`);
+    violations.push("must check out with 'persist-credentials: false'");
   }
   return violations;
 }

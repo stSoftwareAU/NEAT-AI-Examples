@@ -23,6 +23,8 @@ import {
   CHANGES_JOB,
   changesGateViolations,
   DETECT_CHANGES_ACTION,
+  DETECT_CHANGES_WORKFLOW,
+  detectChangesWorkflowViolations,
   loadWorkflow,
   type Workflow,
   workflowNames,
@@ -53,19 +55,10 @@ function compliant(): Workflow {
     jobs: {
       semgrep: {
         needs: CHANGES_JOB,
-        if: "${{ !cancelled() && needs.changes.outputs.code_changed != 'false' }}",
+        if: "${{ !cancelled() && needs.changes.outputs.changed != 'false' }}",
         steps: [{ run: "semgrep ci" }],
       },
-      [CHANGES_JOB]: {
-        outputs: { code_changed: "${{ steps.detect.outputs.changed }}" },
-        steps: [
-          {
-            uses: `actions/checkout@${"a".repeat(40)}`,
-            with: { "fetch-depth": 2, "persist-credentials": false },
-          },
-          { id: "detect", uses: DETECT_CHANGES_ACTION, with: { mode: "code" } },
-        ],
-      },
+      [CHANGES_JOB]: { uses: DETECT_CHANGES_WORKFLOW, with: { mode: "code" } },
     },
   };
 }
@@ -100,15 +93,15 @@ Deno.test("changes gate — a workflow with no 'changes' dependency is out of sc
 
 Deno.test("changes gate — flags a gated job rewritten to == 'true'", () => {
   const wf = compliant();
-  wf.jobs.semgrep.if = "${{ !cancelled() && needs.changes.outputs.code_changed == 'true' }}";
+  wf.jobs.semgrep.if = "${{ !cancelled() && needs.changes.outputs.changed == 'true' }}";
   assertEquals(changesGateViolations(wf), [
-    "job 'semgrep' compares needs.changes.outputs.code_changed == 'true'; a 'changes' output may only be compared with \"!= 'false'\"",
+    "job 'semgrep' compares needs.changes.outputs.changed == 'true'; a 'changes' output may only be compared with \"!= 'false'\"",
   ]);
 });
 
 Deno.test("changes gate — flags a gated job that drops !cancelled()", () => {
   const wf = compliant();
-  wf.jobs.semgrep.if = "${{ needs.changes.outputs.code_changed != 'false' }}";
+  wf.jobs.semgrep.if = "${{ needs.changes.outputs.changed != 'false' }}";
   const violations = changesGateViolations(wf);
   assertEquals(violations.length, 1);
   assert(violations[0].includes("must include '!cancelled()'"), violations[0]);
@@ -127,7 +120,7 @@ Deno.test("changes gate — accepts always() on the aggregate gate", () => {
   wf.jobs.gate = {
     needs: [CHANGES_JOB, "semgrep"],
     if: "${{ always() }}",
-    steps: [{ env: { CODE_CHANGED: "${{ needs.changes.outputs.code_changed }}" }, run: "true" }],
+    steps: [{ env: { CODE_CHANGED: "${{ needs.changes.outputs.changed }}" }, run: "true" }],
   };
   assertEquals(changesGateViolations(wf), []);
 });
@@ -136,13 +129,13 @@ Deno.test("changes gate — flags an unsafe comparison in a step if: or expressi
   const wf = compliant();
   wf.jobs.semgrep.if = "${{ !cancelled() }}";
   wf.jobs.semgrep.steps = [
-    { if: "${{ needs.changes.outputs.code_changed == 'true' }}", run: "cargo build" },
-    { if: "${{ 'true' == needs.changes.outputs.code_changed }}", run: "cargo test" },
-    { if: "${{ needs.changes.outputs.code_changed != 'false' }}", run: "ok" },
+    { if: "${{ needs.changes.outputs.changed == 'true' }}", run: "cargo build" },
+    { if: "${{ 'true' == needs.changes.outputs.changed }}", run: "cargo test" },
+    { if: "${{ needs.changes.outputs.changed != 'false' }}", run: "ok" },
   ];
   assertEquals(changesGateViolations(wf), [
-    "job 'semgrep' compares needs.changes.outputs.code_changed == 'true'; a 'changes' output may only be compared with \"!= 'false'\"",
-    "job 'semgrep' compares == needs.changes.outputs.code_changed; put the 'changes' output first and compare with \"!= 'false'\"",
+    "job 'semgrep' compares needs.changes.outputs.changed == 'true'; a 'changes' output may only be compared with \"!= 'false'\"",
+    "job 'semgrep' compares == needs.changes.outputs.changed; put the 'changes' output first and compare with \"!= 'false'\"",
   ]);
 });
 
@@ -150,30 +143,29 @@ Deno.test("changes gate — flags a bare truthy reference in a job if:", () => {
   // An empty output (failed `changes`) is falsy, so this form skips the job
   // and the required check reports success without the work having run.
   const wf = compliant();
-  wf.jobs.semgrep.if = "${{ !cancelled() && needs.changes.outputs.code_changed }}";
+  wf.jobs.semgrep.if = "${{ !cancelled() && needs.changes.outputs.changed }}";
   assertEquals(changesGateViolations(wf), [
-    "job 'semgrep' tests needs.changes.outputs.code_changed without \"!= 'false'\"; an empty output from a failed 'changes' job would skip it",
+    "job 'semgrep' tests needs.changes.outputs.changed without \"!= 'false'\"; an empty output from a failed 'changes' job would skip it",
   ]);
 });
 
 Deno.test("changes gate — flags contains() and fromJSON() tests of an output in an if:", () => {
   const wf = compliant();
-  wf.jobs.semgrep.if =
-    "${{ !cancelled() && contains(needs.changes.outputs.code_changed, 'true') }}";
+  wf.jobs.semgrep.if = "${{ !cancelled() && contains(needs.changes.outputs.changed, 'true') }}";
   wf.jobs.semgrep.steps = [
-    { if: "${{ fromJSON(needs.changes.outputs.code_changed) }}", run: "semgrep ci" },
-    { if: "needs.changes.outputs.code_changed", run: "semgrep scan" },
+    { if: "${{ fromJSON(needs.changes.outputs.changed) }}", run: "semgrep ci" },
+    { if: "needs.changes.outputs.changed", run: "semgrep scan" },
   ];
   const bare =
-    "job 'semgrep' tests needs.changes.outputs.code_changed without \"!= 'false'\"; an empty output from a failed 'changes' job would skip it";
+    "job 'semgrep' tests needs.changes.outputs.changed without \"!= 'false'\"; an empty output from a failed 'changes' job would skip it";
   assertEquals(changesGateViolations(wf), [bare, bare, bare]);
 });
 
 Deno.test("changes gate — flags a reference to an undeclared output", () => {
   const wf = compliant();
-  wf.jobs.semgrep.if = "${{ !cancelled() && needs.changes.outputs.code_chnaged != 'false' }}";
+  wf.jobs.semgrep.if = "${{ !cancelled() && needs.changes.outputs.chnaged != 'false' }}";
   assertEquals(changesGateViolations(wf), [
-    "job 'semgrep' reads undeclared output 'needs.changes.outputs.code_chnaged'",
+    "job 'semgrep' reads undeclared output 'needs.changes.outputs.chnaged'",
   ]);
 });
 
@@ -185,15 +177,67 @@ Deno.test("changes gate — flags a missing 'changes' job", () => {
   ]);
 });
 
-Deno.test("changes gate — flags a 'changes' job that bypasses the shared classifier or shallow-clones", () => {
+Deno.test("changes gate — flags a reference to the per-workflow output names #924 replaced", () => {
   const wf = compliant();
-  wf.jobs[CHANGES_JOB].steps = [
-    { uses: `actions/checkout@${"a".repeat(40)}`, with: { "fetch-depth": 1 } },
-    { id: "detect", run: "echo changed=false >> $GITHUB_OUTPUT" },
-  ];
+  wf.jobs.semgrep.if = "${{ !cancelled() && needs.changes.outputs.code_changed != 'false' }}";
   assertEquals(changesGateViolations(wf), [
-    `job 'changes' must classify with '${DETECT_CHANGES_ACTION}'`,
-    "job 'changes' must check out with 'fetch-depth: 2'",
-    "job 'changes' must check out with 'persist-credentials: false'",
+    "job 'semgrep' reads undeclared output 'needs.changes.outputs.code_changed'",
+  ]);
+});
+
+Deno.test("changes gate — flags a 'changes' job that bypasses the shared workflow", () => {
+  const wf = compliant();
+  wf.jobs[CHANGES_JOB] = {
+    outputs: { changed: "${{ steps.detect.outputs.changed }}" },
+    steps: [{ id: "detect", run: "echo changed=false >> $GITHUB_OUTPUT" }],
+  };
+  assertEquals(changesGateViolations(wf), [
+    `job 'changes' must call '${DETECT_CHANGES_WORKFLOW}'`,
+  ]);
+});
+
+/** Every caller of the shared workflow, with the mode it passes. */
+async function callerModes(): Promise<Record<string, unknown>> {
+  const modes: Record<string, unknown> = {};
+  for (const name of await workflowNames()) {
+    const job = (await loadWorkflow(name))?.jobs?.[CHANGES_JOB];
+    if (job?.uses === DETECT_CHANGES_WORKFLOW) modes[name] = job.with?.mode;
+  }
+  return modes;
+}
+
+Deno.test("changes gate — only markdown-lint asks for the markdown mode", async () => {
+  assertEquals(
+    await callerModes(),
+    Object.fromEntries(
+      GATED_WORKFLOWS.map((name) => [name, name === "markdown-lint.yml" ? "markdown" : "code"]),
+    ),
+  );
+});
+
+Deno.test("detect-changes workflow — keeps the shared classification contract", async () => {
+  assertEquals(detectChangesWorkflowViolations(await loadWorkflow("detect-changes.yml")), []);
+});
+
+Deno.test("detect-changes workflow — flags a bypassed classifier, a shallow clone and a concurrency group", () => {
+  const wf: Workflow = {
+    on: { workflow_call: {} },
+    concurrency: { group: "${{ github.workflow }}-${{ github.ref }}" },
+    jobs: {
+      detect: {
+        steps: [
+          { uses: `actions/checkout@${"a".repeat(40)}`, with: { "fetch-depth": 1 } },
+          { id: "detect", run: "echo changed=false >> $GITHUB_OUTPUT" },
+        ],
+      },
+    },
+  };
+  assertEquals(detectChangesWorkflowViolations(wf), [
+    "'workflow_call' must take a required 'mode' input",
+    "'workflow_call' must expose a 'changed' output",
+    "must not declare 'concurrency:'; it would cancel the calling workflow",
+    `must classify with '${DETECT_CHANGES_ACTION}'`,
+    "must check out with 'fetch-depth: 2'",
+    "must check out with 'persist-credentials: false'",
   ]);
 });
