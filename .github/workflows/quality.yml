@@ -33,8 +33,8 @@
 #                      with the pull request's own test suite
 #
 # Only the unit-tests job builds rust_scorer; the examples job runs the
-# JS path and needs Deno alone, so the ~2-minute Rust build is not
-# duplicated.
+# JS path, so the ~2-minute Rust build is not duplicated. The Rust
+# training library both jobs need is built once, by training-library.
 #
 # Docs-only pull requests (Issue #888): a cheap `changes` job classifies
 # the changed paths. When every path is documentation, the examples job
@@ -127,11 +127,11 @@ jobs:
   # NEAT-AI 9 refuses to start an evolveDir run that trains
   # (trainPerGen > 0) when libneat_ai_backpropagation cannot be loaded
   # (NEAT-AI #4262), so the unit tests need the library as much as the
-  # examples job does. It is built here, in a job that checks out only
-  # NEAT-AI-Backpropagation and has no cache, and reaches unit-tests as an
-  # artefact. Building it inside unit-tests, after the pull request's own
-  # checkout and beside the cargo cache, is what CodeQL reports as cache
-  # poisoning.
+  # examples job does. It is built once here, in a job that checks out only
+  # NEAT-AI-Backpropagation and has no cache, and reaches both as an
+  # artefact (Issue #921). Building it inside unit-tests, after the pull
+  # request's own checkout and beside the cargo cache, is what CodeQL reports
+  # as cache poisoning.
   training-library:
     name: Build the Rust training library
     runs-on: ubuntu-latest
@@ -155,8 +155,8 @@ jobs:
 
       - name: Build libneat_ai_backpropagation
         # Backpropagation's .cargo/config.toml sets target-cpu=native. This
-        # library runs on a different runner (unit-tests), so build it for the
-        # baseline x86-64 target instead; an exported RUSTFLAGS replaces the
+        # library runs on other runners (unit-tests, examples), so build it for
+        # the baseline x86-64 target instead; an exported RUSTFLAGS replaces the
         # config's rustflags entirely (Issue #913).
         run: RUSTFLAGS="-D warnings" cargo build --release -p neat_ai_backpropagation
 
@@ -204,7 +204,7 @@ jobs:
       # --allow-run=...,git, so leaving the token in NEAT-AI-scorer/.git/config
       # would only widen the blast radius (Issue #818).
       - name: Check out NEAT-AI-scorer for the native-scorer tests
-        if: ${{ needs.changes.outputs.code_changed != 'false' }}
+        if: ${{ needs.changes.outputs.changed != 'false' }}
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           repository: stSoftwareAU/NEAT-AI-scorer
@@ -223,7 +223,7 @@ jobs:
       # --allow-run=...,git, so a token left in NEAT-AI-core/.git/config would
       # only widen the blast radius (Issue #819).
       - name: Check out NEAT-AI-core (path dependency for neat-core)
-        if: ${{ needs.changes.outputs.code_changed != 'false' }}
+        if: ${{ needs.changes.outputs.changed != 'false' }}
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           repository: stSoftwareAU/NEAT-AI-core
@@ -232,7 +232,7 @@ jobs:
           persist-credentials: false
 
       - name: Link NEAT-AI-core sibling path expected by Cargo
-        if: ${{ needs.changes.outputs.code_changed != 'false' }}
+        if: ${{ needs.changes.outputs.changed != 'false' }}
         run: |
           set -euo pipefail
           if [ ! -e "$GITHUB_WORKSPACE/../NEAT-AI-core" ]; then
@@ -240,7 +240,7 @@ jobs:
           fi
 
       - name: Install Rust toolchain
-        if: ${{ needs.changes.outputs.code_changed != 'false' }}
+        if: ${{ needs.changes.outputs.changed != 'false' }}
         uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
         with:
           toolchain: stable
@@ -256,7 +256,7 @@ jobs:
       # unchanged because cargo still recompiles anything whose source
       # changed.
       - name: Cache cargo registry and rust_scorer build
-        if: ${{ needs.changes.outputs.code_changed != 'false' }}
+        if: ${{ needs.changes.outputs.changed != 'false' }}
         uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: |
@@ -268,7 +268,7 @@ jobs:
             rust-scorer-${{ runner.os }}-
 
       - name: Build rust_scorer
-        if: ${{ needs.changes.outputs.code_changed != 'false' }}
+        if: ${{ needs.changes.outputs.changed != 'false' }}
         # Explicit operator-owned CI cache: retain through tests and cache upload.
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/NEAT-AI-scorer/target
@@ -301,9 +301,9 @@ jobs:
       # and the binary path empty, so the suite runs on the JS scorer.
       - name: Run unit tests with coverage
         env:
-          NEAT_AI_RUST_SCORER_ENABLED: ${{ needs.changes.outputs.code_changed != 'false' && 'true' || 'false' }}
-          NEAT_AI_RUST_SCORER_BINARY_PATH: ${{ needs.changes.outputs.code_changed != 'false' && format('{0}/NEAT-AI-scorer/target/release/rust_scorer', github.workspace) || '' }}
-          NEAT_AI_RUST_SCORER_BATCH: ${{ needs.changes.outputs.code_changed != 'false' && 'true' || 'false' }}
+          NEAT_AI_RUST_SCORER_ENABLED: ${{ needs.changes.outputs.changed != 'false' && 'true' || 'false' }}
+          NEAT_AI_RUST_SCORER_BINARY_PATH: ${{ needs.changes.outputs.changed != 'false' && format('{0}/NEAT-AI-scorer/target/release/rust_scorer', github.workspace) || '' }}
+          NEAT_AI_RUST_SCORER_BATCH: ${{ needs.changes.outputs.changed != 'false' && 'true' || 'false' }}
           NEAT_AI_BACKPROP_LIB_PATH: ${{ runner.temp }}/neat-ai-backpropagation/libneat_ai_backpropagation.so
         run: |
           set -euo pipefail
@@ -412,15 +412,18 @@ jobs:
           fail_ci_if_error: false
 
   # Examples — run the JS path of each demo. No Rust build: these run the
-  # JS scorer and need Deno only. Skipped on docs-only pull requests
-  # (Issue #888); `!cancelled()` plus `!= 'false'` runs it whenever the
-  # classification is anything but a positive "docs only".
+  # JS scorer, and the Rust training library arrives as the artefact the
+  # training-library job built (Issue #921). Skipped on docs-only pull
+  # requests (Issue #888); `!cancelled()` plus `!= 'false'` runs it whenever
+  # the classification is anything but a positive "docs only".
   examples:
     name: Examples
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    needs: changes
-    if: (!cancelled() && needs.changes.outputs.code_changed != 'false') && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    needs: [changes, training-library]
+    if: (!cancelled() && needs.changes.outputs.changed != 'false') && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    env:
+      NEAT_AI_BACKPROP_LIB_PATH: ${{ github.workspace }}/training-library/libneat_ai_backpropagation.so
 
     steps:
       # `persist-credentials: false` keeps the job's GITHUB_TOKEN out of
@@ -440,27 +443,16 @@ jobs:
         with:
           install-deps: "true"
 
-      # NEAT-AI trains weights only in Rust, through libneat_ai_backpropagation.
-      # Every example runner checks for it and stops with instructions when it
-      # is missing (common/ensure_neat_ai_backpropagation.sh), so build it here.
-      # The runner finds this in-workspace clone and runs its scripts/runlib.sh,
-      # which installs the library into ~/.cargo/lib.
-      #
-      # persist-credentials: false — cargo only reads the checked-out sources and
-      # nothing pushes to NEAT-AI-Backpropagation, so a token left in its
-      # .git/config would only widen the blast radius (Issue #815).
-      - name: Check out NEAT-AI-Backpropagation (Rust training library)
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      # Every example runner stops with instructions when the Rust training
+      # library is missing (common/ensure_neat_ai_backpropagation.sh). The
+      # training-library job has already built it, and
+      # NEAT_AI_BACKPROP_LIB_PATH above points the runners at the download
+      # (Issue #921).
+      - name: Download the Rust training library
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          repository: stSoftwareAU/NEAT-AI-Backpropagation
-          ref: Develop
-          path: NEAT-AI-Backpropagation
-          persist-credentials: false
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
-        with:
-          toolchain: stable
+          name: neat-ai-backpropagation-lib
+          path: training-library
 
       - name: Run Intelligent Design example
         run: ./intelligent_design/run.sh
@@ -485,29 +477,13 @@ jobs:
           SUGGEST_QUICK: "1"
         run: ./suggest_improvements/run.sh
 
-  # Classify the changed paths (Issue #888). Runs no pull-request code
-  # beyond the committed classifier and needs no token: the merge commit
-  # is diffed against its first parent, so `fetch-depth: 2` is enough.
+  # Classify the changed paths (Issue #888), through the job every gated
+  # workflow shares (Issue #924).
   changes:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    name: Detect changed paths
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      code_changed: ${{ steps.detect.outputs.changed }}
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-
-      - name: Classify changed paths
-        id: detect
-        uses: ./.github/actions/detect-changes
-        with:
-          mode: code
+    uses: ./.github/workflows/detect-changes.yml
+    with:
+      mode: code
 
   # Aggregate gate. Branch protection on Develop requires a status check
   # named "Run quality checks" — the name of the former single job. The
@@ -528,13 +504,13 @@ jobs:
       - name: Verify all quality jobs passed
         env:
           CHANGES_RESULT: ${{ needs.changes.result }}
-          CODE_CHANGED: ${{ needs.changes.outputs.code_changed }}
+          CODE_CHANGED: ${{ needs.changes.outputs.changed }}
           STATIC_CHECKS_RESULT: ${{ needs.static-checks.result }}
           UNIT_TESTS_RESULT: ${{ needs.unit-tests.result }}
           EXAMPLES_RESULT: ${{ needs.examples.result }}
         run: |
           set -euo pipefail
-          echo "changes:       ${CHANGES_RESULT} (code_changed=${CODE_CHANGED})"
+          echo "changes:       ${CHANGES_RESULT} (changed=${CODE_CHANGED})"
           echo "static-checks: ${STATIC_CHECKS_RESULT}"
           echo "unit-tests:    ${UNIT_TESTS_RESULT}"
           echo "examples:      ${EXAMPLES_RESULT}"

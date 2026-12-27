@@ -139,7 +139,7 @@ function stepNames(job: any): string[] {
   return steps.map((s) => (s.name as string) ?? (s.uses as string) ?? "");
 }
 
-Deno.test("quality workflow — three parallel work jobs with no inter-job needs", async () => {
+Deno.test("quality workflow — three parallel work jobs that never wait on each other", async () => {
   const wf = await loadWorkflow(WORKFLOW);
   const jobs = wf.jobs as Record<string, Record<string, unknown>>;
   const keys = Object.keys(jobs).sort();
@@ -159,18 +159,17 @@ Deno.test("quality workflow — three parallel work jobs with no inter-job needs
   // No work job depends on another — they run in parallel so the
   // critical path is the slowest job, not the sum of all steps. The only
   // permitted dependencies are the fast 'changes' classifier (Issue #888)
-  // and, for unit-tests, the training-library build: building the Rust
-  // training library inside unit-tests is reported by CodeQL as cache
-  // poisoning, so it arrives as an artefact instead (PR #908).
+  // and, for the two jobs that train, the training-library build: it is
+  // built once and arrives as an artefact (PR #908, Issue #921).
   for (const key of WORK_JOBS) {
     const raw = (jobs[key] as { needs?: string | string[] }).needs;
     const needs = raw === undefined ? [] : [raw].flat();
-    const allowed = key === "unit-tests" ? [CHANGES_JOB, TRAINING_LIBRARY_JOB] : [CHANGES_JOB];
+    const allowed = key === "static-checks" ? [] : [CHANGES_JOB, TRAINING_LIBRARY_JOB];
     for (const dep of needs) {
       assert(
         allowed.includes(dep),
         `work job '${key}' may only 'needs:' ${
-          allowed.join(" or ")
+          allowed.join(" or ") || "nothing"
         } so the work jobs run in parallel (got '${dep}')`,
       );
     }
@@ -203,14 +202,46 @@ Deno.test("quality workflow — examples job is skipped only on a positive docs-
     `examples 'if:' must include '!cancelled()' (got '${condition}')`,
   );
   assert(
-    condition.includes("needs.changes.outputs.code_changed != 'false'"),
-    `examples 'if:' must skip only when code_changed is exactly 'false' so a missing verdict still runs it (got '${condition}')`,
+    condition.includes("needs.changes.outputs.changed != 'false'"),
+    `examples 'if:' must skip only when changed is exactly 'false' so a missing verdict still runs it (got '${condition}')`,
   );
-  const changes = jobs[CHANGES_JOB] as { outputs?: Record<string, string> };
-  assert(
-    changes.outputs?.code_changed,
-    "the 'changes' job must expose a 'code_changed' output",
-  );
+});
+
+// Both jobs that train need libneat_ai_backpropagation. Each once built it,
+// so every code pull request paid for the same release build twice
+// (Issue #921).
+Deno.test("quality workflow — the Rust training library is built once and shared", async () => {
+  const wf = await loadWorkflow(WORKFLOW);
+  const jobs = wf.jobs as Record<string, Record<string, unknown>>;
+  const builders = Object.entries(jobs).filter(([, job]) =>
+    ((job.steps ?? []) as Array<{ with?: { repository?: string } }>).some((step) =>
+      step.with?.repository === "stSoftwareAU/NEAT-AI-Backpropagation"
+    )
+  ).map(([key]) => key);
+  assertEquals(builders, [TRAINING_LIBRARY_JOB], "only training-library may check out the source");
+
+  const trainingSteps = jobs[TRAINING_LIBRARY_JOB].steps as Array<Record<string, unknown>>;
+  const artefact =
+    (trainingSteps.find((step) => String(step.uses ?? "").startsWith("actions/upload-artifact@"))
+      ?.with as { name: string }).name;
+  for (const key of ["unit-tests", "examples"]) {
+    assert(
+      [jobs[key].needs].flat().includes(TRAINING_LIBRARY_JOB),
+      `job '${key}' must wait for ${TRAINING_LIBRARY_JOB}`,
+    );
+    const steps = jobs[key].steps as Array<Record<string, unknown>>;
+    assert(
+      steps.some((step) =>
+        String(step.uses ?? "").startsWith("actions/download-artifact@") &&
+        (step.with as { name?: string }).name === artefact
+      ),
+      `job '${key}' must download the '${artefact}' artefact`,
+    );
+    assert(
+      JSON.stringify(jobs[key]).includes('"NEAT_AI_BACKPROP_LIB_PATH":'),
+      `job '${key}' must point NEAT_AI_BACKPROP_LIB_PATH at the download`,
+    );
+  }
 });
 
 Deno.test("quality workflow — aggregate 'quality' gate fans in on the three work jobs", async () => {

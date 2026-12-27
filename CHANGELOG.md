@@ -30,6 +30,14 @@ full rationale is one click away.
 
 ### Changed
 
+- **CI builds the Rust training library once per pull request.** The `examples` job in
+  `.github/workflows/quality.yml` now downloads the library that `training-library` already built
+  for `unit-tests`, instead of checking out NEAT-AI-Backpropagation and building it again. (#921)
+
+- **One shared changed-path job.** The seven workflows that skip work on a docs-only pull request
+  call `.github/workflows/detect-changes.yml` instead of each repeating its checkout and classifier
+  steps. Their gates read `needs.changes.outputs.changed`. (#924)
+
 - **Dependabot moves the Markdown lint pin to each core release (NEAT-AI-core#1081).** The new
   `.github/dependabot.yml` runs the `github-actions` updater weekly, allowed only NEAT-AI-core, with
   no cooldown for `stSoftwareAU` modules (NEAT-AI-Backpropagation#261). The pin's trailing comment
