@@ -23,10 +23,33 @@ function readWorkflow(path: string): any {
   return parse(Deno.readTextFileSync(path));
 }
 
+/**
+ * Every job the workflow runs. GitHub rejects `timeout-minutes` on a job that
+ * calls a reusable workflow, so such a job is replaced by the called
+ * workflow's own jobs, where the bound lives (Issue #924).
+ */
+function effectiveJobs(path: string): Array<[string, { "timeout-minutes"?: unknown }]> {
+  const jobs = readWorkflow(path).jobs as Record<
+    string,
+    { uses?: string; "timeout-minutes"?: unknown }
+  >;
+  return Object.entries(jobs).flatMap(([id, job]) =>
+    job.uses?.startsWith("./")
+      ? effectiveJobs(job.uses).map(([called, inner]): [string, typeof inner] => [
+        `${id} / ${called}`,
+        inner,
+      ])
+      : [[id, job] as [string, typeof job]]
+  );
+}
+
 Deno.test("every job declares a positive timeout-minutes", () => {
-  const wf = readWorkflow(QUALITY_PATH);
-  const jobs = wf.jobs as Record<string, { "timeout-minutes"?: unknown }>;
-  for (const [id, job] of Object.entries(jobs)) {
+  const jobs = effectiveJobs(QUALITY_PATH);
+  assert(
+    jobs.some(([id]) => id === "changes / detect"),
+    "the shared changed-path job must be covered through its reusable workflow",
+  );
+  for (const [id, job] of jobs) {
     const timeout = job["timeout-minutes"];
     assert(
       typeof timeout === "number" && timeout > 0,
