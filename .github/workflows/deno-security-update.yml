@@ -120,7 +120,10 @@ jobs:
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
       # Separate, secret-bearing step (#678): the PAT lives only in this
-      # step's env, never in the checked-out workspace.
+      # step's env, never in the checked-out workspace. NEAT-AI-core's shared
+      # `bot-push` action adds a commit to a branch that already exists; this
+      # step creates one, so it keeps its own push (NEAT-AI-core#1105). A refused
+      # push fails the job.
       - name: Push the advisory branch
         if: steps.bump.outputs.pushed == 'true'
         env:

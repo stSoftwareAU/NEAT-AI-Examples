@@ -1,5 +1,6 @@
 import { assert, assertEquals } from "@std/assert";
 import { parse } from "@std/yaml";
+import { isBotPush } from "./.github/workflow_test_utils.ts";
 
 /**
  * Verify no workflow job both executes pull-request-authored code and holds a
@@ -98,9 +99,7 @@ for (const path of [OUTDATED_PATH, QUALITY_PATH]) {
 
 Deno.test("deno-outdated pushes from a job that never runs PR code", () => {
   const jobs = jobsOf(OUTDATED_PATH);
-  const pushJobs = jobs.filter(([, job]) =>
-    stepsOf(job).some((s) => String(s.run ?? "").includes("git push"))
-  );
+  const pushJobs = jobs.filter(([, job]) => stepsOf(job).some(isBotPush));
   assertEquals(pushJobs.length, 1, "Expected exactly one job that pushes the bump commit");
   const [pushId, pushJob] = pushJobs[0];
   assertEquals(
@@ -120,9 +119,7 @@ Deno.test("deno-outdated hands the bump between jobs as an artefact", () => {
     stepsOf(job).some((s) => String(s.run ?? "").includes("bump-deps.sh"))
   );
   assert(bumpJob, "Expected a job that runs bump-deps.sh");
-  const pushJob = jobs.find(([, job]) =>
-    stepsOf(job).some((s) => String(s.run ?? "").includes("git push"))
-  );
+  const pushJob = jobs.find(([, job]) => stepsOf(job).some(isBotPush));
   assert(pushJob, "Expected a job that pushes the bump commit");
   assert(
     bumpJob[0] !== pushJob[0],
