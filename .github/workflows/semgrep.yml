@@ -55,7 +55,7 @@ jobs:
           persist-credentials: false
 
       - name: Run Semgrep
-        uses: stSoftwareAU/NEAT-AI-core/.github/actions/semgrep@02b576d512f8c638f9839d4ab398fdd2267a1e5b # v0.48.5
+        uses: stSoftwareAU/NEAT-AI-core/.github/actions/semgrep@d48e933ea752456721fef3d2750cc7d604b90535 # v0.50.3
         with:
           # The step above has checked out the ref to scan, which for a run
           # started after an auto-bump is not the one the action would take.
