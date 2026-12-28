@@ -34,6 +34,9 @@
 #
 # Forked PRs are skipped: the PAT is scoped to this repo and must not
 # push to a fork, so external contributions still require approval.
+#
+# Runs triggered by Dependabot are skipped: they receive no Actions
+# secrets, so there is no PAT to push with.
 
 name: Deno Dependency Auto-Bump
 
@@ -75,8 +78,10 @@ jobs:
   auto-bump:
     name: Auto-bump Deno dependencies on PR
     # Run for same-repo PRs (forks cannot be pushed to) or for a manual
-    # emergency dispatch (#603).
-    if: (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository) && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    # emergency dispatch (#603). Runs Dependabot triggers are skipped too:
+    # GitHub gives them no Actions secrets, so `ACTIONS_PUSH` is empty and
+    # the push would fail. Anyone else's push to that branch runs the bump.
+    if: github.actor != 'dependabot[bot]' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository) && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
