@@ -13,7 +13,7 @@
     "jsr:@std/path@1.1.6": "1.1.6",
     "jsr:@std/path@^1.1.5": "1.1.6",
     "jsr:@std/yaml@1.3.0": "1.3.0",
-    "jsr:@stsoftware/neat-ai@9.1.107": "9.1.107",
+    "jsr:@stsoftware/neat-ai@9.1.114": "9.1.114",
     "jsr:@stsoftware/tags@1.0.44": "1.0.44"
   },
   "jsr": {
@@ -58,8 +58,8 @@
     "@std/yaml@1.3.0": {
       "integrity": "b250103854378b8b36cbff0fe95aec017d3d9ce86b489c67605180c602fb4922"
     },
-    "@stsoftware/neat-ai@9.1.107": {
-      "integrity": "990a101b895629a55ba3ba52556af38655c9cdea9112a8170f506ff4c2373345",
+    "@stsoftware/neat-ai@9.1.114": {
+      "integrity": "217ab645db466f9a9531fd9347fb360d86e88b68c6d7426597fb8acdd1ca52db",
       "dependencies": [
         "jsr:@std/assert",
         "jsr:@std/bytes",
@@ -85,7 +85,7 @@
       "jsr:@std/fs@1.0.24",
       "jsr:@std/path@1.1.6",
       "jsr:@std/yaml@1.3.0",
-      "jsr:@stsoftware/neat-ai@9.1.107",
+      "jsr:@stsoftware/neat-ai@9.1.114",
       "jsr:@stsoftware/tags@1.0.44"
     ]
   }
