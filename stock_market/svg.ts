@@ -9,6 +9,8 @@
  * full chart, so accessibility and screenshot tools degrade gracefully.
  */
 
+import { escapeText } from "../common/svg_text.ts";
+
 /** Width (in SVG user units) of the rendered chart. */
 export const CHART_WIDTH = 720;
 
@@ -97,7 +99,7 @@ export function renderChartSVG(opts: RenderChartOptions): string {
     markers.push(
       `  <text class="glyph ${glyph}" x="${x.toFixed(2)}" y="${(y + dy).toFixed(2)}" ` +
         `text-anchor="middle" font-family="sans-serif" font-size="11" ` +
-        `fill="${style.colour}"><title>${escapeXml(`${r.date}: ${style.label}`)}` +
+        `fill="${style.colour}"><title>${escapeText(`${r.date}: ${style.label}`)}` +
         `</title>${style.symbol}</text>`,
     );
   }
@@ -132,7 +134,7 @@ export function renderChartSVG(opts: RenderChartOptions): string {
       `  <text x="${x.toFixed(2)}" y="${
         (margin.top + plotH + 18).toFixed(2)
       }" text-anchor="middle" font-family="monospace" font-size="10" fill="#666">${
-        escapeXml(records[i].date)
+        escapeText(records[i].date)
       }</text>`,
     );
   }
@@ -169,7 +171,7 @@ export function renderChartSVG(opts: RenderChartOptions): string {
       `  <text x="${x}" y="${legendY}" font-family="sans-serif" font-size="12" ` +
       `fill="${style.colour}">${style.symbol}</text>`,
       `  <text x="${x + 14}" y="${legendY}" font-family="sans-serif" font-size="11" ` +
-      `fill="#444">${escapeXml(style.label)}</text>`,
+      `fill="#444">${escapeText(style.label)}</text>`,
     ].join("\n");
   }).join("\n");
 
@@ -192,7 +194,7 @@ export function renderChartSVG(opts: RenderChartOptions): string {
     sweep,
     xLabels.join("\n"),
     `  <text x="${CHART_WIDTH / 2}" y="${captionY}" text-anchor="middle" ` +
-    `font-family="sans-serif" font-size="12" fill="#222">${escapeXml(caption)}</text>`,
+    `font-family="sans-serif" font-size="12" fill="#222">${escapeText(caption)}</text>`,
     `  <text x="${CHART_WIDTH - 12}" y="${
       CHART_HEIGHT - 6
     }" text-anchor="end" font-family="sans-serif" font-size="9" fill="#888">` +
@@ -200,14 +202,4 @@ export function renderChartSVG(opts: RenderChartOptions): string {
     `</svg>`,
     "",
   ].join("\n");
-}
-
-/** Minimal XML escaping for text nodes and attribute values. */
-function escapeXml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
 }

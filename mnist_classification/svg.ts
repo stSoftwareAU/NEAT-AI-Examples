@@ -18,6 +18,8 @@
  * doubles as a confusion-matrix style visualisation.
  */
 
+import { escapeText } from "../common/svg_text.ts";
+
 /** Number of cell columns in the rendered grid. */
 export const GRID_COLS = 5;
 
@@ -99,16 +101,6 @@ export interface DigitGridOptions {
 /** Right-pads `n` to two decimals to keep SVG output stable. */
 function fmt(n: number): string {
   return n.toFixed(2);
-}
-
-/** Minimal XML escaping for text nodes and attribute values. */
-function escapeXml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
 }
 
 /**
@@ -228,7 +220,7 @@ function renderCell(
       `    <text class="cell-label cell-label-${correct ? "correct" : "wrong"}" ` +
         `x="${fmt(labelX)}" y="${fmt(labelY)}" text-anchor="middle" ` +
         `font-family="monospace" font-size="14" fill="${labelColour}">` +
-        `${escapeXml(labelText)}</text>`,
+        `${escapeText(labelText)}</text>`,
     );
     fragments.push(`  </g>`);
   }
@@ -280,7 +272,7 @@ export function renderDigitGridSVG(opts: DigitGridOptions): string {
     `stroke="#3a2a5a" stroke-width="1"/>`,
     cellsSvg.join("\n"),
     `  <text x="${SVG_WIDTH / 2}" y="${captionTop + 26}" text-anchor="middle" ` +
-    `font-family="sans-serif" font-size="14" fill="#f5e9ff">${escapeXml(caption)}</text>`,
+    `font-family="sans-serif" font-size="14" fill="#f5e9ff">${escapeText(caption)}</text>`,
     `  <text x="${SVG_WIDTH / 2}" y="${captionTop + 46}" text-anchor="middle" ` +
     `font-family="sans-serif" font-size="11" fill="#a89cd6">` +
     `Animated cells cycle every ${ANIMATION_DURATION_SECONDS}s — each cell shows ` +

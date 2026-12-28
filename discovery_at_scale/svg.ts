@@ -15,6 +15,7 @@
  * Output is byte-deterministic for identical inputs — coordinates are
  * rounded to two decimal places throughout for stable diffs.
  */
+import { escapeText } from "../common/svg_text.ts";
 import type { DefectCategory, TopologySnapshot } from "./discovery_at_scale.ts";
 
 /** SVG canvas width. */
@@ -215,7 +216,7 @@ function renderTopologyPanel(opts: TopologyPanelOpts): string {
     `height="${height.toFixed(2)}" fill="#ffffff" stroke="#cccccc" stroke-width="0.8"/>`,
     `    <text x="${(x + width / 2).toFixed(2)}" y="${(y + 18).toFixed(2)}" ` +
     `text-anchor="middle" font-family="sans-serif" font-size="13" ` +
-    `font-weight="bold" fill="#222">${escapeXml(title)}</text>`,
+    `font-weight="bold" fill="#222">${escapeText(title)}</text>`,
     edgeLines.join("\n"),
     neuronCircles.join("\n"),
     `  </g>`,
@@ -318,7 +319,7 @@ function renderSummary(opts: SummaryOpts): string {
   for (const line of scoreLines) {
     lines.push(
       `    <text x="${(opts.x + innerPad).toFixed(2)}" y="${cy.toFixed(2)}" ` +
-        `font-family="monospace" font-size="11" fill="#333">${escapeXml(line)}</text>`,
+        `font-family="monospace" font-size="11" fill="#333">${escapeText(line)}</text>`,
     );
     cy += lh;
   }
@@ -357,13 +358,4 @@ function renderSummary(opts: SummaryOpts): string {
     lines.join("\n"),
     `  </g>`,
   ].join("\n");
-}
-
-function escapeXml(s: string): string {
-  return s
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
 }

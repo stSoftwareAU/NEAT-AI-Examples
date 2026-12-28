@@ -14,6 +14,7 @@
  *   trace.
  */
 import type { EvolveDirSummary } from "../common/evolve_dir_summary.ts";
+import { escapeText } from "../common/svg_text.ts";
 import type { InjectedGene } from "./crispr_injection.ts";
 
 /** SVG canvas width. */
@@ -174,7 +175,7 @@ function neuronCircle(x: number, y: number, fill: string, label: string): string
     `    <circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="14" fill="${fill}" ` +
     `stroke="#222" stroke-width="1"/>`,
     `    <text x="${x.toFixed(2)}" y="${(y + 4).toFixed(2)}" text-anchor="middle" ` +
-    `font-size="10" fill="#fff" font-weight="bold">${escapeXml(label)}</text>`,
+    `font-size="10" fill="#fff" font-weight="bold">${escapeText(label)}</text>`,
   ].join("\n");
 }
 
@@ -245,7 +246,7 @@ function renderMilestoneColumn(
     `    <rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" ` +
       `height="${headerH.toFixed(2)}" fill="${accent}"/>`,
     `    <text x="${(x + w / 2).toFixed(2)}" y="${(y + 18).toFixed(2)}" text-anchor="middle" ` +
-      `font-size="12" font-weight="bold" fill="#ffffff">${escapeXml(label)}</text>`,
+      `font-size="12" font-weight="bold" fill="#ffffff">${escapeText(label)}</text>`,
   );
 
   for (let i = 0; i < rows.length; i++) {
@@ -253,10 +254,10 @@ function renderMilestoneColumn(
     const rowY = y + headerH + i * rowH + rowH / 2;
     out.push(
       `    <text x="${(x + 10).toFixed(2)}" y="${rowY.toFixed(2)}" ` +
-        `dominant-baseline="middle" font-size="11" fill="#333">${escapeXml(k)}</text>`,
+        `dominant-baseline="middle" font-size="11" fill="#333">${escapeText(k)}</text>`,
       `    <text x="${(x + w - 10).toFixed(2)}" y="${rowY.toFixed(2)}" text-anchor="end" ` +
         `dominant-baseline="middle" font-size="11" font-weight="bold" ` +
-        `fill="#222">${escapeXml(v)}</text>`,
+        `fill="#222">${escapeText(v)}</text>`,
     );
   }
   return out.join("\n");
@@ -265,13 +266,4 @@ function renderMilestoneColumn(
 function formatScore(v: number): string {
   if (!Number.isFinite(v)) return "0";
   return (Math.round(v * 1000) / 1000).toString();
-}
-
-function escapeXml(s: string): string {
-  return s
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
 }
