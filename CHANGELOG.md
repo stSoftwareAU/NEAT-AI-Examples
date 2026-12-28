@@ -30,6 +30,9 @@ full rationale is one click away.
 
 ### Changed
 
+- **The dependency bump is pushed by NEAT-AI-core's shared action (NEAT-AI-core#1105).**
+  `deno-outdated.yml` hands its two files to `bot-push`, pinned to a commit. It rebases onto a
+  branch that moved on while the job ran, and a refused push fails the job. (#940)
 - **CI builds the Rust training library once per pull request.** The `examples` job in
   `.github/workflows/quality.yml` now downloads the library that `training-library` already built
   for `unit-tests`, instead of checking out NEAT-AI-Backpropagation and building it again. (#921)

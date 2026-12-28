@@ -1,5 +1,6 @@
 import { assert, assertEquals } from "@std/assert";
 import { parse } from "@std/yaml";
+import { isBotPush } from "./.github/workflow_test_utils.ts";
 
 /**
  * Verify the org `ACTIONS_PUSH` PAT is never persisted in the workspace
@@ -57,12 +58,10 @@ function outdatedSteps(): Step[] {
   return allSteps(OUTDATED_PATH);
 }
 
-/** The job that owns a given step, keyed by a substring of its `run` body. */
-function jobByRun(path: string, needle: string): Step {
-  const jobs = readWorkflow(path).jobs as Record<string, Step>;
-  return Object.values(jobs).find((job) =>
-    ((job.steps ?? []) as Step[]).some((s) => String(s.run ?? "").includes(needle))
-  );
+/** The job that commits and pushes the bump. */
+function outdatedPushJob(): Step {
+  const jobs = readWorkflow(OUTDATED_PATH).jobs as Record<string, Step>;
+  return Object.values(jobs).find((job) => ((job.steps ?? []) as Step[]).some(isBotPush));
 }
 
 function securitySteps(): Step[] {
@@ -100,7 +99,7 @@ Deno.test("deno-outdated runs the PR-controlled bump script with no PAT in scope
 
 Deno.test("deno-outdated pushes from a dedicated step scoped to the PAT", () => {
   const steps = outdatedSteps();
-  const push = steps.find((s: Step) => typeof s.run === "string" && s.run.includes("git push"));
+  const push = steps.find(isBotPush);
   assert(push, "Expected a dedicated push step");
   assert(
     secretsInStep(push).includes("ACTIONS_PUSH"),
@@ -110,19 +109,15 @@ Deno.test("deno-outdated pushes from a dedicated step scoped to the PAT", () => 
     !secretsInStep(push).includes("bump-deps.sh"),
     "The push step must not execute PR-authored code",
   );
-  assert(
-    String(push.run).includes("hooksPath"),
-    "Clear core.hooksPath before pushing so a PR-planted git hook cannot read the PAT",
-  );
 });
 
 // #747 moved the gate from the step to the job: the push now lives in its own
 // `push-bump` job, whose job-level `if` reads the `pushed` output of the bump
 // job. The guarantee is unchanged — no push happens without a bump.
 Deno.test("deno-outdated push is gated on the bump having produced a commit", () => {
-  const pushJob = jobByRun(OUTDATED_PATH, "git push");
+  const pushJob = outdatedPushJob();
   assert(pushJob, "Expected a job that pushes the bump commit");
-  const push = (pushJob.steps as Step[]).find((s) => String(s.run ?? "").includes("git push"));
+  const push = (pushJob.steps as Step[]).find(isBotPush);
   const gate = String(pushJob.if ?? "") + String(push.if ?? "");
   assert(
     gate.includes("pushed"),
@@ -163,7 +158,7 @@ Deno.test("the PAT reaches only push and PR-creation steps", () => {
       if (!secretsInStep(step).includes("ACTIONS_PUSH")) continue;
       const run = String(step.run ?? "");
       assert(
-        run.includes("git push") || run.includes("gh pr create"),
+        isBotPush(step) || run.includes("git push") || run.includes("gh pr create"),
         `Only the push / PR-creation steps may see the PAT, found it in: ${step.name}`,
       );
     }

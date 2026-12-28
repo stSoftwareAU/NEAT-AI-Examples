@@ -1,5 +1,6 @@
 import { assert, assertEquals } from "@std/assert";
 import { parse } from "@std/yaml";
+import { isBotPush } from "./.github/workflow_test_utils.ts";
 
 /**
  * Verify the auto-bump and security-update workflows push to PR branches
@@ -50,15 +51,12 @@ function stepByName(steps: any[], needle: string): any {
 Deno.test("deno-outdated pushes the bump commit with the ACTIONS_PUSH PAT", () => {
   const wf = readWorkflow(OUTDATED_PATH);
   const steps = allSteps(wf);
-  const push = stepByRun(steps, "git push");
+  const push = steps.find(isBotPush);
   assert(push, "Expected a step that pushes the bump commit");
-  const token = JSON.stringify(push.env ?? {}) + String(push.run);
-  assert(
-    token.includes("ACTIONS_PUSH"),
-    `Expected the push to use the ACTIONS_PUSH PAT, got: ${token}`,
-  );
-  assert(
-    !token.includes("GITHUB_TOKEN"),
+  assertEquals(push.with["push-pat"], "${{ secrets.ACTIONS_PUSH }}");
+  assertEquals(
+    push.with["allow-github-token"],
+    "false",
     "The push must not fall back to GITHUB_TOKEN — that push is what stalls the checks",
   );
 });

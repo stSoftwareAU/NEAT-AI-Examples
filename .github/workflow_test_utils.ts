@@ -379,3 +379,11 @@ export function detectChangesWorkflowViolations(doc: Workflow): string[] {
   }
   return violations;
 }
+
+/** NEAT-AI-core's shared action that commits to a branch and pushes it. */
+export const BOT_PUSH_ACTION = "stSoftwareAU/NEAT-AI-core/.github/actions/bot-push@";
+
+/** Is this step the family's shared commit and push (NEAT-AI-core#1105)? */
+export function isBotPush(step: { uses?: unknown }): boolean {
+  return String(step.uses ?? "").startsWith(BOT_PUSH_ACTION);
+}

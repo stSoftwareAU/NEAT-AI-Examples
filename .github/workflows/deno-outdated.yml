@@ -19,11 +19,12 @@
 # step-boundary-crossing primitive left after #678. The bumped manifests
 # cross the boundary as an artefact.
 #
-# The bump commit is pushed with the org `ACTIONS_PUSH`
-# PAT, not `GITHUB_TOKEN` (#651). A `GITHUB_TOKEN` push is attributed to
+# The bump commit is pushed by NEAT-AI-core's shared `bot-push` action
+# (NEAT-AI-core#1105) with the push App's token or the org `ACTIONS_PUSH`
+# PAT, never `GITHUB_TOKEN` (#651). A `GITHUB_TOKEN` push is attributed to
 # `github-actions[bot]`, which has no write access, so GitHub held the
 # resulting `pull_request` check runs in `action_required` state awaiting
-# a maintainer's "Approve and run". A PAT push is a write-access event,
+# a maintainer's "Approve and run". An App or PAT push is a write-access event,
 # so the `synchronize` runs of the required checks start automatically.
 # This replaces the old #485 `workflow_dispatch` re-dispatch workaround,
 # which was unreliable — Semgrep, Gitleaks and Dependency Review fail
@@ -164,7 +165,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           # Keep the GITHUB_TOKEN out of `.git/config` (#678). The push
-          # below authenticates with the PAT via an explicit remote URL.
+          # below supplies its own token.
           persist-credentials: false
 
       # Extracted into a scratch directory, never straight over the
@@ -177,32 +178,32 @@ jobs:
           name: deno-bump-manifests
           path: .bump-artefact
 
-      - name: Push the bump commit
-        env:
-          # Push as the org PAT so the bumped HEAD is a write-access event
-          # and the required checks run automatically instead of stalling
-          # in action_required (#651).
-          ACTIONS_PUSH: ${{ secrets.ACTIONS_PUSH }}
+      - name: Copy the two manifests into place
         run: |
           set -euo pipefail
           # Copy exactly the two expected manifests out of the artefact.
           # An allowlist, not an overlay: nothing else the artefact may
           # contain can land in the workspace — least of all under `.git/`,
           # where a planted hook or `core.*` helper would execute during
-          # the commit below with the PAT in env.
+          # the commit below with the push token in env.
           cp .bump-artefact/deno.json deno.json
           cp .bump-artefact/deno.lock deno.lock
           rm -rf .bump-artefact
-          # Belt and braces: no PR code has run on this runner, so no hook
-          # can have been planted — but a fresh checkout is cheap to scrub.
-          git config --unset-all core.hooksPath || true
-          rm -rf .git/hooks
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add deno.json deno.lock
-          git commit -m "chore: auto-bump Deno dependencies (#362)"
-          # GITHUB_HEAD_REF is empty on workflow_dispatch; fall back to the
-          # dispatched branch name (#603).
-          git push \
-            "https://x-access-token:${ACTIONS_PUSH}@github.com/${GITHUB_REPOSITORY}.git" \
-            HEAD:"${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+
+      # NEAT-AI-core's shared push (NEAT-AI-core#1105): it runs git with hooks
+      # off, rebases when the branch has moved on, and fails the job when
+      # GitHub is unreachable or refuses the push.
+      - name: Push the bump commit
+        uses: stSoftwareAU/NEAT-AI-core/.github/actions/bot-push@6cecdd36dbd6706e423c9ab640fc34e14858c074 # v0.50.0
+        with:
+          branch: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          commit-message: "chore: auto-bump Deno dependencies (#362)"
+          add-paths: >-
+            deno.json
+            deno.lock
+          app-client-id: ${{ secrets.ACTIONS_PUSH_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.ACTIONS_PUSH_APP_PRIVATE_KEY }}
+          push-pat: ${{ secrets.ACTIONS_PUSH }}
+          # Never GITHUB_TOKEN: its push would leave the required checks waiting
+          # for approval in action_required (#651).
+          allow-github-token: "false"

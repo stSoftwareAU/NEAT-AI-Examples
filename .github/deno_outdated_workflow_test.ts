@@ -17,7 +17,7 @@
 //    while PR-controlled `bump-deps.sh` runs (#678).
 
 import { assert, assertEquals, assertExists } from "@std/assert";
-import { loadWorkflow, triggers } from "./workflow_test_utils.ts";
+import { isBotPush, loadWorkflow, triggers } from "./workflow_test_utils.ts";
 
 const WORKFLOW = "deno-outdated.yml";
 
@@ -136,10 +136,8 @@ Deno.test("deno-outdated workflow — auto-bump runs bump-deps.sh and commits th
   // separate jobs: the PAT-bearing job runs on a fresh runner once the
   // PR-controlled bump script has finished, so the credential is never
   // readable from the workspace nor reachable via `$GITHUB_PATH`.
-  const commit = steps.find((s) => String(s.run ?? "").includes("git commit"));
-  assertExists(commit, "auto-bump must commit the dependency updates");
-  const push = steps.find((s) => String(s.run ?? "").includes("git push"));
-  assertExists(push, "auto-bump must push the dependency updates");
+  const push = steps.find(isBotPush);
+  assertExists(push, "auto-bump must commit and push the dependency updates");
 
   // Checkout must use the PR head ref so the push targets the PR branch.
   const checkout = steps.find((s) =>
@@ -180,8 +178,12 @@ Deno.test("deno-outdated workflow — commits both deno.json and deno.lock (#418
     String(bump.run ?? "").includes("deno.json deno.lock"),
     "bump step must consider both deno.json and deno.lock (issue #418)",
   );
-  const commit = steps.find((s) => String(s.run ?? "").includes("git add deno.json deno.lock"));
-  assertExists(commit, "the bump must commit both deno.json and deno.lock (issue #418)");
+  const push = steps.find(isBotPush);
+  assertEquals(
+    (push?.with as Record<string, unknown>)?.["add-paths"],
+    "deno.json deno.lock",
+    "the bump must commit both deno.json and deno.lock (issue #418) and nothing else",
+  );
 });
 
 Deno.test("deno-outdated workflow — does NOT re-dispatch checks (PAT push re-triggers them, #651)", async () => {
@@ -212,13 +214,14 @@ Deno.test("deno-outdated workflow — pushes with the ACTIONS_PUSH PAT so the bu
   const wf = await loadWorkflow(WORKFLOW);
   const steps = allSteps(wf);
 
-  const push = steps.find((s) => String(s.run ?? "").includes("git push"));
+  const push = steps.find(isBotPush);
   assertExists(push, "must push the bump commit");
-  const scope = JSON.stringify(push.env ?? {}) + String(push.run ?? "");
-  assert(
-    scope.includes("secrets.ACTIONS_PUSH"),
-    `the push must use the ACTIONS_PUSH PAT so the bumped commit re-triggers ` +
-      `the pull_request checks, got: ${scope}`,
+  const inputs = push.with as Record<string, unknown>;
+  assertEquals(inputs["push-pat"], "${{ secrets.ACTIONS_PUSH }}");
+  assertEquals(
+    inputs["allow-github-token"],
+    "false",
+    "a GITHUB_TOKEN push would leave the pull_request checks waiting for approval",
   );
 
   const checkouts = steps.filter((s) =>
