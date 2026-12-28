@@ -713,7 +713,8 @@ Dependency hygiene runs on three deliberately separate channels:
 - **Routine version bumps** — [`deno-outdated.yml`](.github/workflows/deno-outdated.yml) runs
   `./bump-deps.sh` only when a pull request is opened against `Develop`. It has no cron, so routine
   refreshes never arrive as scheduled bot noise (Issue #364). External pins are held for the routine
-  24h supply-chain quarantine (`VIBE_BUMP_QUARANTINE_HOURS`, Issue #441).
+  24h supply-chain quarantine (`VIBE_BUMP_QUARANTINE_HOURS`, Issue #441). Runs that Dependabot
+  triggers are skipped, because GitHub gives them no Actions secrets to push the bump with.
 - **Advisory detection** — [`deno-audit.yml`](.github/workflows/deno-audit.yml) runs `deno audit` on
   a weekly cron (and on demand via `workflow_dispatch`). This channel is _advisory-driven_: a clean
   audit produces nothing, so it does not re-introduce bump noise. When `deno audit` finds a known

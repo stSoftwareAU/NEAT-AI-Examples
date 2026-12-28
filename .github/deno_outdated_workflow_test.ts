@@ -97,6 +97,34 @@ Deno.test("deno-outdated workflow — skips PRs from forks", async () => {
   );
 });
 
+// The `auto-bump` guard uses only operators that read the same in JavaScript,
+// so evaluate it against a sample `github` context.
+async function autoBumpRuns(actor: string, headRepo = "org/repo"): Promise<boolean> {
+  const wf = await loadWorkflow(WORKFLOW);
+  const guard = String(wf.jobs["auto-bump"].if);
+  return Boolean(
+    new Function("github", `return ${guard};`)({
+      actor,
+      event_name: "pull_request",
+      repository: "org/repo",
+      event: { pull_request: { draft: false, head: { repo: { full_name: headRepo } } } },
+    }),
+  );
+}
+
+Deno.test("deno-outdated workflow — skips Dependabot-triggered runs, which get no ACTIONS_PUSH", async () => {
+  assertEquals(await autoBumpRuns("dependabot[bot]"), false);
+  // A maintainer's push to the same Dependabot branch has the secret again.
+  assertEquals(await autoBumpRuns("maintainer"), true);
+  assertEquals(await autoBumpRuns("maintainer", "fork/repo"), false);
+
+  // `push-bump` follows: GitHub skips a job whose `needs` was skipped unless
+  // its `if:` calls a status function.
+  const push = (await loadWorkflow(WORKFLOW)).jobs["push-bump"];
+  assertEquals(push.needs, "auto-bump");
+  assert(!/always\(\)|cancelled\(\)|failure\(\)/.test(String(push.if)));
+});
+
 Deno.test("deno-outdated workflow — pins VIBE_BUMP_QUARANTINE_HOURS so the supply-chain policy is auditable (#441)", async () => {
   const wf = await loadWorkflow(WORKFLOW);
   const jobs = wf.jobs as Record<string, Record<string, unknown>>;
