@@ -32,7 +32,8 @@ full rationale is one click away.
 
 - **The Semgrep check runs NEAT-AI-core's shared scan (NEAT-AI-core#1106).** Semgrep moves from
   1.163.0 to the family's 1.175.0, which one shared action now holds. Later versions arrive as
-  Dependabot bumps of that action.
+  Dependabot bumps of that action. It now scans the whole repository, so five charts that each had
+  their own copy of the text escaping use the one in `common/svg_text.ts`.
 - **CI builds the Rust training library once per pull request.** The `examples` job in
   `.github/workflows/quality.yml` now downloads the library that `training-library` already built
   for `unit-tests`, instead of checking out NEAT-AI-Backpropagation and building it again. (#921)
