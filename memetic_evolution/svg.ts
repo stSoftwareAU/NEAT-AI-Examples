@@ -10,6 +10,7 @@
  * score, final error, generations and topology counts.
  */
 import type { EvolveDirSummary } from "../common/evolve_dir_summary.ts";
+import { escapeText } from "../common/svg_text.ts";
 
 /** Width (in SVG user units) of the rendered chart. */
 export const PLOT_WIDTH = 880;
@@ -162,7 +163,7 @@ function renderColumn(
     `      <text x="${(x + w / 2).toFixed(2)}" y="${
       (y + 18).toFixed(2)
     }" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">` +
-      `${escapeXml(label)}</text>`,
+      `${escapeText(label)}</text>`,
   );
   // Seeding-event annotation strip.
   out.push(
@@ -173,7 +174,7 @@ function renderColumn(
     `      <text x="${(x + w / 2).toFixed(2)}" y="${
       (annotationY + 18).toFixed(2)
     }" text-anchor="middle" font-size="11" fill="#444" font-style="italic">` +
-      `${escapeXml(seedingEvent)}</text>`,
+      `${escapeText(seedingEvent)}</text>`,
   );
   // Numeric callouts.
   for (let i = 0; i < rows.length; i++) {
@@ -181,10 +182,10 @@ function renderColumn(
     const rowY = rowsY + i * rowH + rowH / 2;
     out.push(
       `      <text x="${(x + 10).toFixed(2)}" y="${rowY.toFixed(2)}" ` +
-        `dominant-baseline="middle" font-size="11" fill="#333">${escapeXml(k)}</text>`,
+        `dominant-baseline="middle" font-size="11" fill="#333">${escapeText(k)}</text>`,
       `      <text x="${(x + w - 10).toFixed(2)}" y="${rowY.toFixed(2)}" text-anchor="end" ` +
         `dominant-baseline="middle" font-size="11" font-weight="bold" ` +
-        `fill="#222">${escapeXml(v)}</text>`,
+        `fill="#222">${escapeText(v)}</text>`,
     );
   }
   out.push(`    </g>`);
@@ -207,13 +208,4 @@ function formatDuration(ms: number): string {
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   return `${hours}h ${minutes}m`;
-}
-
-function escapeXml(s: string): string {
-  return s
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
 }

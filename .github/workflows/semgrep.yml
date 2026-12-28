@@ -1,17 +1,9 @@
-# Semgrep SAST Scanning workflow for NEAT-AI-Examples
+# Semgrep SAST scan on every pull request.
 #
-# Performs Static Application Security Testing (SAST) on every pull
-# request. Runs the Semgrep CLI inside the official semgrep/semgrep
-# container image against the default community ruleset (p/default).
-#
-# No SEMGREP_APP_TOKEN: `semgrep ci` refuses `--config` when that token is
-# set, so configuring the secret would stop the scan. The job fails when any
-# findings are reported, and `--no-suppress-errors` makes it fail when Semgrep
-# itself fails; by default `semgrep ci` exits 0 there, so a crashed scan would
-# pass.
-#
-# Actions are pinned to 40-character commit SHAs (not floating tags)
-# in line with the project's supply-chain hardening rules.
+# The scan and its one pinned Semgrep version are NEAT-AI-core's composite
+# action, shared by the whole family (NEAT-AI-core#1106): what it scans, why it
+# runs without SEMGREP_APP_TOKEN and how a crashed scan fails the job are
+# explained there. A new Semgrep version arrives as a bump of the pin below.
 
 name: Semgrep
 
@@ -51,15 +43,7 @@ jobs:
     needs: changes
     if: (!cancelled() && needs.changes.outputs.changed != 'false') && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    container:
-      # Pinned to an immutable digest (Issue #555), carrying the release
-      # tag that digest resolves to so dependency updaters can raise bump
-      # PRs against it (Issue #825) — a tagless digest is untrackable.
-      # Bump deliberately, the same way the action SHA pins are maintained:
-      #   docker buildx imagetools inspect semgrep/semgrep:latest
-      # then record the new tag and digest together, below.
-      image: semgrep/semgrep:1.163.0@sha256:7cad2bc2d1e44f87f0bf4be6d1fa23aa90fb72015bebc89fb91385d813987a03
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -67,11 +51,15 @@ jobs:
           ref: ${{ inputs.pr_head_ref || github.ref }}
           # The job only scans the checked-out tree — it never pushes back and
           # fetches no private submodule — so keep the GITHUB_TOKEN out of
-          # .git/config where the scanner container could read it (Issue #820).
+          # .git/config where the scanner could read it (Issue #820).
           persist-credentials: false
 
       - name: Run Semgrep
-        run: semgrep ci --config p/default --no-suppress-errors
+        uses: stSoftwareAU/NEAT-AI-core/.github/actions/semgrep@02b576d512f8c638f9839d4ab398fdd2267a1e5b # v0.48.5
+        with:
+          # The step above has checked out the ref to scan, which for a run
+          # started after an auto-bump is not the one the action would take.
+          checkout: "false"
 
   # Classifies the pull request's changed paths for the gate above
   # (Issue #888), through the job every gated workflow shares (Issue #924).

@@ -1,6 +1,6 @@
 /**
  * Shared XML escaping and deterministic number formatting for the SVG
- * emitters under `common/`.
+ * emitters.
  *
  * Every SVG-emitting module encodes the same two rules (issue #778):
  *

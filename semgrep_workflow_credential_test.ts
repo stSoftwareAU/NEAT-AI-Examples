@@ -7,10 +7,10 @@ import { parse } from "@std/yaml";
  *
  * Root cause: `actions/checkout` writes the job's token into `.git/config` as
  * an auth header unless `persist-credentials: false` is set. The `semgrep` job
- * only runs `semgrep ci` over the checked-out tree — it never pushes back to
+ * only scans the checked-out tree — it never pushes back to
  * the repository and fetches no private submodule — so the persisted
- * credential buys nothing, while a compromised ruleset or dependency inside
- * the scanner container could read it back and act as the token.
+ * credential buys nothing, while a compromised ruleset or dependency of the
+ * scanner could read it back and act as the token.
  *
  * These are "what" tests — the workflow YAML is the deliverable, so they parse
  * it and assert on its structure rather than grepping source text.
