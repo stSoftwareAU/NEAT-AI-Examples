@@ -10,7 +10,7 @@
 // empty, skipping both downstream patch steps while the daily run reported
 // success.
 //
-// The convention was previously asserted for `gitleaks.yml` alone, so a
+// The convention was first asserted for `gitleaks.yml` alone, so a
 // non-compliant block in any other workflow was caught only by review. This
 // suite enumerates `.github/workflows/*.yml` and `.github/actions/*/action.yml`
 // from disk, so a new workflow is covered the moment it is committed. The

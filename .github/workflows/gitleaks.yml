@@ -1,11 +1,9 @@
-# Gitleaks Secrets Detection workflow for NEAT-AI-Examples
+# Secret scan of every pull request's commits.
 #
-# Scans pull requests for accidentally committed secrets such as API
-# keys, tokens, and credentials. Runs against the full git history
-# (fetch-depth: 0) so secrets introduced in earlier commits are caught.
-#
-# Uses the gitleaks CLI directly (open-source, no licence required)
-# rather than gitleaks-action which requires a paid commercial licence.
+# The scan and its one pinned gitleaks are NEAT-AI-core's composite action,
+# shared by the whole family (NEAT-AI-core#1116). A secret fails the job, and so
+# does a scan that could not run. A new gitleaks arrives as a bump of the pin
+# below.
 
 name: Gitleaks
 
@@ -67,31 +65,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # Pin Gitleaks to an exact release AND to the SHA-256 of that
-      # release's asset: a release asset is mutable, so the version alone
-      # does not fix which bytes arrive (Issue #748). This job checks out
-      # the full history, so a substituted binary would see every commit.
-      # Bumps are manual — raise the version and the digest together
-      # (take the digest from the upstream
-      # `gitleaks_<version>_checksums.txt`), and allow the project
-      # quarantine window (`VIBE_BUMP_QUARANTINE_HOURS`, default 24h) to
-      # elapse after the new release before merging.
-      - name: Install Gitleaks
-        run: |
-          set -euo pipefail
-          GITLEAKS_VERSION="8.30.1"
-          GITLEAKS_SHA256="551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
-          .github/scripts/install_verified_tool.sh \
-            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
-            "${GITLEAKS_SHA256}" \
-            gitleaks
-
-      - name: Run Gitleaks
-        env:
-          BASE_REF: ${{ steps.pr.outputs.base_ref || github.base_ref }}
-        run: |
-          set -euo pipefail
-          ./gitleaks detect \
-            --source . \
-            --log-opts "origin/${BASE_REF}..HEAD" \
-            --verbose
+      # A dispatched run has no pull request, so the checkout above picks the
+      # branch and the step before it finds what that branch merges into.
+      - name: Scan the pull request's commits
+        uses: stSoftwareAU/NEAT-AI-core/.github/actions/gitleaks@b5dda65a4b072547b12a7beb50cd154adf21f489 # v0.50.14
+        with:
+          checkout: "false"
+          base: origin/${{ steps.pr.outputs.base_ref || github.base_ref }}

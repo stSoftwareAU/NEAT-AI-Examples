@@ -1,6 +1,6 @@
 // Tests for .github/scripts/install_verified_tool.sh (Issue #748).
 //
-// Both the actionlint and gitleaks workflows used to fetch a release
+// The workflows that ran a downloaded tool used to fetch a release
 // tarball and execute the extracted binary without checking a single
 // byte. A GitHub release asset is not immutable — a compromised upstream
 // account can delete and re-upload an asset under an existing tag — so a

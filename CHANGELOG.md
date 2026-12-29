@@ -33,6 +33,9 @@ full rationale is one click away.
 - **The dependency bump is pushed by NEAT-AI-core's shared action (NEAT-AI-core#1105).**
   `deno-outdated.yml` hands its two files to `bot-push`, pinned to a commit. It rebases onto a
   branch that moved on while the job ran, and a refused push fails the job. (#940)
+- **The secret scan runs NEAT-AI-core's shared scan (NEAT-AI-core#1116).** The one gitleaks version
+  the family runs lives in core's action, and later versions arrive as Dependabot bumps of it. A
+  scan that cannot see the pull request's commits fails. (#945)
 - **The Semgrep check runs NEAT-AI-core's shared scan (NEAT-AI-core#1106).** Semgrep moves from
   1.163.0 to the family's 1.175.0, which one shared action now holds. Later versions arrive as
   Dependabot bumps of that action. It now scans the whole repository, so five charts that each had
