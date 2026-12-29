@@ -68,7 +68,7 @@ jobs:
       # A dispatched run has no pull request, so the checkout above picks the
       # branch and the step before it finds what that branch merges into.
       - name: Scan the pull request's commits
-        uses: stSoftwareAU/NEAT-AI-core/.github/actions/gitleaks@b5dda65a4b072547b12a7beb50cd154adf21f489  # v0.50.14
+        uses: stSoftwareAU/NEAT-AI-core/.github/actions/gitleaks@b5dda65a4b072547b12a7beb50cd154adf21f489 # v0.50.14
         with:
           checkout: "false"
           base: origin/${{ steps.pr.outputs.base_ref || github.base_ref }}
