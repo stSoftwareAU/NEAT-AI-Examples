@@ -7,7 +7,7 @@
 # CI run.
 #
 # The actionlint binary is downloaded directly from the rhysd/actionlint
-# release tarball — same pattern used by `gitleaks.yml` — so the only
+# release tarball, so the only
 # third-party GitHub Action this workflow depends on is the official
 # `actions/checkout`, which is pinned to a 40-character commit SHA in
 # line with the project's supply-chain hardening rules.

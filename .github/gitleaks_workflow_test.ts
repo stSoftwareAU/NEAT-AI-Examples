@@ -1,4 +1,5 @@
-// Tests for .github/workflows/gitleaks.yml (Issues #423, #681).
+// Tests for .github/workflows/gitleaks.yml (Issues #423, #681). The scan itself
+// and its download are tested in NEAT-AI-core (NEAT-AI-core#1116).
 //
 // Hardening: the workflow must NOT interpolate `${{ ... }}` expressions
 // directly into `run:` shell scripts. Untrusted values must be passed
@@ -12,7 +13,7 @@
 // expanding to an empty string, and a failure anywhere in a pipeline is
 // not masked by the exit status of its last command.
 
-import { assert, assertEquals, assertExists } from "@std/assert";
+import { assert, assertEquals } from "@std/assert";
 import { loadWorkflow, type Workflow } from "./workflow_test_utils.ts";
 
 const WORKFLOW = "gitleaks.yml";
@@ -29,7 +30,7 @@ function allSteps(wf: Workflow): Array<Record<string, unknown>> {
 
 // Issue #813: `actions/checkout` writes the job's `GITHUB_TOKEN` into
 // `.git/config` as an auth header unless `persist-credentials: false` is set.
-// This job only reads history (`gitleaks detect --log-opts`) — it never pushes
+// This job only reads history — it never pushes
 // and fetches no private submodule — so the persisted credential buys nothing
 // and any later step, including a substituted binary, could read it back.
 Deno.test("gitleaks workflow — checkout does not persist a credential in the workspace", async () => {
@@ -74,34 +75,17 @@ Deno.test("gitleaks workflow — no run: step interpolates ${{ ... }} directly",
   }
 });
 
-Deno.test("gitleaks workflow — Run Gitleaks step passes base_ref via env:", async () => {
+Deno.test("gitleaks workflow — scans with core's action from the pull request's base", async () => {
   const wf = await loadWorkflow(WORKFLOW);
-  const steps = allSteps(wf);
-  const runStep = steps.find((s) => s.name === "Run Gitleaks");
-  assertExists(runStep, "must have a 'Run Gitleaks' step");
-
-  const env = (runStep.env ?? {}) as Record<string, string>;
-  // base_ref must be supplied via env mapping (not inlined).
-  const baseRefEnv = Object.values(env).find((v) =>
-    typeof v === "string" && v.includes("github.base_ref")
+  const scans = allSteps(wf).filter((s) =>
+    /^stSoftwareAU\/NEAT-AI-core\/\.github\/actions\/gitleaks@[0-9a-f]{40}$/
+      .test(String(s.uses))
   );
-  assertExists(
-    baseRefEnv,
-    "Run Gitleaks step must expose github.base_ref via an env: mapping",
-  );
-
-  // The run: script must reference the env var, not the raw expression.
-  const run = String(runStep.run ?? "");
-  const envName = Object.keys(env).find((k) => env[k].includes("github.base_ref"));
-  assertExists(envName, "env mapping for github.base_ref must have a name");
-  assert(
-    run.includes(`${envName}`),
-    `run: script must reference the env var ${envName}, got:\n${run}`,
-  );
-  assert(
-    !run.includes("github.base_ref"),
-    `run: script must NOT inline github.base_ref directly, got:\n${run}`,
-  );
+  assertEquals(scans.length, 1, "expected one step that runs core's scan, pinned to a commit SHA");
+  assertEquals(scans[0].with, {
+    checkout: "false",
+    base: "origin/${{ steps.pr.outputs.base_ref || github.base_ref }}",
+  });
 });
 
 /** Steps whose `run:` script spans more than one line. */
@@ -116,41 +100,6 @@ function firstLine(run: string): string {
   return run.split("\n").map((l) => l.trim()).find((l) => l.length > 0) ?? "";
 }
 
-/**
- * Runs a shell script the way GitHub Actions does by default —
- * `bash -e {0}` — inside `cwd`, and returns the exit code.
- */
-async function runAsAction(
-  script: string,
-  cwd: string,
-  env: Record<string, string>,
-): Promise<number> {
-  const scriptPath = `${cwd}/step.sh`;
-  await Deno.writeTextFile(scriptPath, script);
-  const command = new Deno.Command("bash", {
-    args: ["-e", scriptPath],
-    cwd,
-    env,
-    clearEnv: true,
-    stdout: "null",
-    stderr: "null",
-  });
-  const { code } = await command.output();
-  return code;
-}
-
-/** Writes an executable stub script and returns its path. */
-async function writeStub(
-  dir: string,
-  name: string,
-  body: string,
-): Promise<string> {
-  const path = `${dir}/${name}`;
-  await Deno.writeTextFile(path, `#!/bin/bash\n${body}\n`);
-  await Deno.chmod(path, 0o755);
-  return path;
-}
-
 Deno.test("gitleaks workflow — every multi-line run: block enables strict mode", async () => {
   const wf = await loadWorkflow(WORKFLOW);
   const steps = multiLineRunSteps(wf);
@@ -162,100 +111,5 @@ Deno.test("gitleaks workflow — every multi-line run: block enables strict mode
         `default shell is 'bash -e {0}' (errexit only). Got first line: ` +
         `"${firstLine(String(step.run))}"`,
     );
-  }
-});
-
-Deno.test("gitleaks workflow — Run Gitleaks aborts instead of scanning when BASE_REF is unset", async () => {
-  const wf = await loadWorkflow(WORKFLOW);
-  const step = allSteps(wf).find((s) => s.name === "Run Gitleaks");
-  assertExists(step, "must have a 'Run Gitleaks' step");
-
-  const dir = await Deno.makeTempDir({ prefix: "gitleaks-step-" });
-  try {
-    // Stand-in for the downloaded binary: records that it was invoked.
-    await writeStub(dir, "gitleaks", `printf 'scanned' > "${dir}/scanned"`);
-
-    // BASE_REF deliberately absent, as it would be if the env: mapping
-    // were renamed or the resolve step were skipped.
-    const code = await runAsAction(String(step.run), dir, { PATH: "/usr/bin:/bin" });
-
-    assert(
-      code !== 0,
-      "step must fail loudly when BASE_REF is unset, but it exited 0",
-    );
-    const scanned = await Deno.stat(`${dir}/scanned`).then(() => true, () => false);
-    assert(
-      !scanned,
-      "gitleaks must not run with an empty base ref — that scans the wrong commit set",
-    );
-  } finally {
-    await Deno.remove(dir, { recursive: true });
-  }
-});
-
-Deno.test("gitleaks workflow — Run Gitleaks still scans when BASE_REF is set", async () => {
-  const wf = await loadWorkflow(WORKFLOW);
-  const step = allSteps(wf).find((s) => s.name === "Run Gitleaks");
-  assertExists(step, "must have a 'Run Gitleaks' step");
-
-  const dir = await Deno.makeTempDir({ prefix: "gitleaks-step-" });
-  try {
-    await writeStub(dir, "gitleaks", `printf '%s' "$*" > "${dir}/args"`);
-
-    const code = await runAsAction(String(step.run), dir, {
-      PATH: "/usr/bin:/bin",
-      BASE_REF: "Develop",
-    });
-
-    assert(code === 0, `step should succeed with BASE_REF set, exited ${code}`);
-    const args = await Deno.readTextFile(`${dir}/args`);
-    assert(
-      args.includes("origin/Develop..HEAD"),
-      `gitleaks should scan the PR commit range, got args: ${args}`,
-    );
-  } finally {
-    await Deno.remove(dir, { recursive: true });
-  }
-});
-
-// Issue #748 moved the download, digest check and extraction out of this
-// `run:` block and into `.github/scripts/install_verified_tool.sh`, which is
-// exercised end-to-end in `install_verified_tool_test.ts`. What is left to
-// verify here is that the step still completes under strict mode and hands the
-// verifier the right pinned arguments — so this test now stubs the verifier
-// instead of stubbing `curl` and `tar`.
-Deno.test("gitleaks workflow — Install Gitleaks completes under strict mode", async () => {
-  const wf = await loadWorkflow(WORKFLOW);
-  const step = allSteps(wf).find((s) => s.name === "Install Gitleaks");
-  assertExists(step, "must have an 'Install Gitleaks' step");
-
-  const dir = await Deno.makeTempDir({ prefix: "gitleaks-install-" });
-  try {
-    await Deno.mkdir(`${dir}/.github/scripts`, { recursive: true });
-    await writeStub(
-      `${dir}/.github/scripts`,
-      "install_verified_tool.sh",
-      `printf '%s' "$*" > "${dir}/args"`,
-    );
-
-    const code = await runAsAction(String(step.run), dir, { PATH: "/usr/bin:/bin" });
-
-    assert(code === 0, `install step should succeed, exited ${code}`);
-    const args = (await Deno.readTextFile(`${dir}/args`)).split(/\s+/);
-    assert(
-      args.some((a) => a.includes("gitleaks_8.30.1_linux_x64.tar.gz")),
-      `install step must fetch the pinned release asset, got args: ${args.join(" ")}`,
-    );
-    assert(
-      args.some((a) => /^[0-9a-f]{64}$/.test(a)),
-      `install step must pass a pinned 64-character SHA-256, got args: ${args.join(" ")}`,
-    );
-    assertEquals(
-      args[args.length - 1],
-      "gitleaks",
-      `install step must extract the gitleaks binary, got args: ${args.join(" ")}`,
-    );
-  } finally {
-    await Deno.remove(dir, { recursive: true });
   }
 });
