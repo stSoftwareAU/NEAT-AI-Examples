@@ -42,17 +42,19 @@ error, generations) in a few minutes, using the smallest complete program in thi
 
 ### What you need
 
-1. **[Deno](https://deno.land/) 2.x**, which runs the TypeScript examples. NEAT-AI itself is
+1. **[Deno](https://deno.land/) 2.x**, which runs the TypeScript examples. NEAT-AI's TypeScript is
    downloaded automatically from [JSR](https://jsr.io/@stsoftware/neat-ai) the first time you run an
    example.
-2. **[Rust](https://rustup.rs/)**, because NEAT-AI's gradient training and its optional speed-ups
-   are written in Rust and are built on your machine.
+2. **[Rust](https://rustup.rs/)**, because NEAT-AI's own library (which reads the options of
+   evolution), its gradient training and its optional speed-ups are written in Rust and are built on
+   your machine. JSR does not carry the Rust libraries.
 3. **The NEAT-AI Rust repositories, cloned next to this one.** The example runners build them for
    you the first time (this takes a few minutes) and reuse the result afterwards:
 
 ```bash
 mkdir neat-ai && cd neat-ai
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
+git clone https://github.com/stSoftwareAU/NEAT-AI                   # required: NEAT-AI's own Rust library
 git clone https://github.com/stSoftwareAU/NEAT-AI-Backpropagation   # required: gradient training
 git clone https://github.com/stSoftwareAU/NEAT-AI-scorer            # optional: fast native scoring
 git clone https://github.com/stSoftwareAU/NEAT-AI-Discovery         # optional: Discovery examples
@@ -61,12 +63,15 @@ cd NEAT-AI-Examples
 ./getting_started/run.sh
 ```
 
+The NEAT-AI clone is required only to build NEAT-AI's Rust library, `libneat_ai`; the TypeScript
+your program imports still comes from JSR. Without that library `evolveDir`, `evolveDataSet`,
+`evolveRL`, `scoreDir` and discovery stop with "NEAT-AI needs its Rust library".
 NEAT-AI-Backpropagation is required because every `evolveDir` run trains some of its networks with
-backpropagation, and NEAT-AI does that only in Rust. If it is missing, the runners stop and say how
-to fix it, and NEAT-AI itself refuses to start an `evolveDir` run. The other two are optional:
-without NEAT-AI-scorer, NEAT-AI scores networks with its built-in WebAssembly engine; without
-NEAT-AI-Discovery, the Discovery examples cannot run. The Ockham Pruning example needs both
-NEAT-AI-Ockham and NEAT-AI-scorer.
+backpropagation, and NEAT-AI does that only in Rust. If either clone is missing, the runners stop
+and say how to fix it. The other three are optional: without NEAT-AI-scorer, NEAT-AI scores networks
+with its built-in WebAssembly engine; without NEAT-AI-Discovery, the Discovery examples cannot run;
+NEAT-AI-Ockham is used only by the Ockham Pruning example, which needs both NEAT-AI-Ockham and
+NEAT-AI-scorer.
 
 ### A suggested order
 
@@ -573,6 +578,10 @@ flowchart BT
 
 - [Deno](https://deno.land/) 2.x.
 - [Rust](https://rustup.rs/) (stable), to build the native libraries below.
+- [NEAT-AI](https://github.com/stSoftwareAU/NEAT-AI) cloned next to this repository, for its Rust
+  library. The runners build and install `libneat_ai` into `~/.cargo/lib` through NEAT-AI's
+  `scripts/runlib.sh`; set `NEAT_AI_LIB_PATH` to use a library you built elsewhere (the file, or the
+  folder it is in).
 - [NEAT-AI-Backpropagation](https://github.com/stSoftwareAU/NEAT-AI-Backpropagation) cloned next to
   this repository. The runners build and install `libneat_ai_backpropagation` into `~/.cargo/lib`
   the first time; set `NEAT_AI_BACKPROP_LIB_PATH` to use a library you built elsewhere.
@@ -830,12 +839,13 @@ finished. You only need the ones a given example uses: [👋 Start here](#-start
 
 ### Rust code that NEAT-AI runs for you
 
-| Repository                                                                         | What it is                                                                                                                                         |
-| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [NEAT-AI-core](https://github.com/stSoftwareAU/NEAT-AI-core)                       | Shared Rust code (activation, scoring, topology). It ships inside NEAT-AI as WebAssembly, so you never install it yourself.                        |
-| [NEAT-AI-Backpropagation](https://github.com/stSoftwareAU/NEAT-AI-Backpropagation) | The gradient trainer. NEAT-AI loads it as a native library to fine-tune the weights of evolved networks. **Required** by the `evolveDir` examples. |
-| [NEAT-AI-scorer](https://github.com/stSoftwareAU/NEAT-AI-scorer)                   | `rust_scorer`, a fast native program that scores a whole population. Optional: without it NEAT-AI uses its built-in WebAssembly scorer.            |
-| [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery)             | A native library that studies how each neuron behaves on the training data and suggests structural changes. Used by the Discovery examples.        |
+| Repository                                                                         | What it is                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [NEAT-AI-core](https://github.com/stSoftwareAU/NEAT-AI-core)                       | Shared Rust code (activation, scoring, topology). It ships inside NEAT-AI as WebAssembly, so you never install it yourself.                                                                  |
+| [NEAT-AI](https://github.com/stSoftwareAU/NEAT-AI)                                 | `libneat_ai`, NEAT-AI's own Rust library, which reads the options of evolution. JSR does not carry it, so it is built from a clone. **Required** to evolve, score a folder or run discovery. |
+| [NEAT-AI-Backpropagation](https://github.com/stSoftwareAU/NEAT-AI-Backpropagation) | The gradient trainer. NEAT-AI loads it as a native library to fine-tune the weights of evolved networks. **Required** by the `evolveDir` examples.                                           |
+| [NEAT-AI-scorer](https://github.com/stSoftwareAU/NEAT-AI-scorer)                   | `rust_scorer`, a fast native program that scores a whole population. Optional: without it NEAT-AI uses its built-in WebAssembly scorer.                                                      |
+| [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery)             | A native library that studies how each neuron behaves on the training data and suggests structural changes. Used by the Discovery examples.                                                  |
 
 ### Tools that improve a finished network
 
@@ -863,7 +873,7 @@ scorer confirms the network got better or no worse.
 ```mermaid
 graph TD
     Examples[NEAT-AI-Examples<br/>tutorials]
-    Main[NEAT-AI<br/>TypeScript library on JSR]
+    Main[NEAT-AI<br/>TypeScript library on JSR<br/>plus its own Rust library]
     Core[NEAT-AI-core<br/>Rust, shipped as WASM]
     Backprop[NEAT-AI-Backpropagation<br/>Rust trainer, via FFI]
     Scorer[NEAT-AI-scorer<br/>rust_scorer program]

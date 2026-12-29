@@ -40,8 +40,8 @@ If you have not run any example yet, start with [Getting Started](../getting_sta
 
 ## Run it
 
-You need everything from [Start here](../README.md#-start-here) (Deno, Rust and a
-NEAT-AI-Backpropagation clone), plus two more clones next to this repository:
+You need everything from [Start here](../README.md#-start-here) (Deno, Rust, and the NEAT-AI and
+NEAT-AI-Backpropagation clones), plus two more clones next to this repository:
 
 ```bash
 cd ..   # the folder that holds NEAT-AI-Examples

@@ -20,6 +20,14 @@ After installation, ensure `deno` is on your `PATH`:
 deno --version
 ```
 
+### 🦀 NEAT-AI Rust Libraries (required)
+
+Two Rust libraries are required: `libneat_ai` (from
+[NEAT-AI](https://github.com/stSoftwareAU/NEAT-AI)) and `libneat_ai_backpropagation` (from
+[NEAT-AI-Backpropagation](https://github.com/stSoftwareAU/NEAT-AI-Backpropagation)). Clone both
+repositories beside this one; the example runners and `quality.sh` build the libraries from those
+clones. See [Prerequisites](README.md#-prerequisites) for details.
+
 ### 🦀 NEAT-AI-Discovery Rust Library (optional)
 
 The Discovery example requires a native Rust FFI library. Build it from the
