@@ -55,7 +55,8 @@ traditional first test of any NEAT implementation.
 
 ## 🚀 Run it
 
-You need [Deno](https://deno.land/) 2.x, [Rust](https://rustup.rs/), and a clone of
+You need [Deno](https://deno.land/) 2.x, [Rust](https://rustup.rs/), and clones of
+[NEAT-AI](https://github.com/stSoftwareAU/NEAT-AI) and
 [NEAT-AI-Backpropagation](https://github.com/stSoftwareAU/NEAT-AI-Backpropagation) next to this
 repository; [👋 Start here](../README.md#-start-here) gives the exact commands. Then, from this
 repository's root folder, run:
@@ -67,10 +68,10 @@ repository's root folder, run:
 The first run downloads NEAT-AI from [JSR](https://jsr.io/@stsoftware/neat-ai), so it takes a little
 longer; after that a run usually takes between a few seconds and half a minute.
 
-The first lines are set-up messages: the runner checks that NEAT-AI's Rust training library is
-installed (and builds it the first time), and Deno reports what it downloads. NEAT-AI may also print
-a line or two of its own while it works. The program's summary comes at the end, and looks like this
-real run:
+The first lines are set-up messages: the runner checks that NEAT-AI's two Rust libraries (its own
+and the training one) are installed (and builds them the first time), and Deno reports what it
+downloads. NEAT-AI may also print a line or two of its own while it works. The program's summary
+comes at the end, and looks like this real run:
 
 ```text
 Generations run:  156

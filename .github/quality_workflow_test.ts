@@ -14,7 +14,7 @@
 // workflow at once (Issue #744). The tests below pin the parts of
 // quality.yml that are specific to this workflow.
 
-import { assert, assertEquals } from "@std/assert";
+import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { loadWorkflow, type Workflow } from "./workflow_test_utils.ts";
 
 const WORKFLOW = "quality.yml";
@@ -119,8 +119,12 @@ Deno.test("quality workflow — Suggest Improvements example runs in quick mode 
 //
 // A sixth job, `changes` (Issue #888), classifies the changed paths so a
 // docs-only pull request skips the examples job and the rust_scorer
-// build. It is the only job a work job may `needs:`; the work jobs still
-// never depend on each other.
+// build.
+//
+// `training-library` (Issue #921) and `neat-ai-library` (Issue #944) each
+// build a Rust library once; `neat-ai-release` reads the release the latter
+// is built from. A work job may `needs:` the classifier and the two library
+// builds; the work jobs still never depend on each other.
 
 // The three real work jobs that run in parallel.
 const WORK_JOBS = ["static-checks", "unit-tests", "examples"] as const;
@@ -132,6 +136,8 @@ const GATE_JOB = "quality";
 // The path-classification job the gated work jobs depend on (Issue #888).
 const CHANGES_JOB = "changes";
 const TRAINING_LIBRARY_JOB = "training-library";
+const NEAT_AI_LIBRARY_JOB = "neat-ai-library";
+const NEAT_AI_RELEASE_JOB = "neat-ai-release";
 
 // deno-lint-ignore no-explicit-any
 function stepNames(job: any): string[] {
@@ -149,22 +155,26 @@ Deno.test("quality workflow — three parallel work jobs that never wait on each
       "changes",
       "coverage-upload",
       "examples",
+      "neat-ai-library",
+      "neat-ai-release",
       "quality",
       "static-checks",
       "training-library",
       "unit-tests",
     ],
-    "quality workflow must define the static-checks, unit-tests, and examples work jobs, the aggregate 'quality' gate, the secret-bearing coverage-upload job, the 'changes' classifier, and the training-library build (Issues #582, PR #585, Issue #747, Issue #888, PR #908)",
+    "quality workflow must define the static-checks, unit-tests, and examples work jobs, the aggregate 'quality' gate, the secret-bearing coverage-upload job, the 'changes' classifier, the training-library and neat-ai-library builds, and the neat-ai-release reader (Issues #582, PR #585, Issue #747, Issue #888, PR #908, Issue #944)",
   );
   // No work job depends on another — they run in parallel so the
   // critical path is the slowest job, not the sum of all steps. The only
   // permitted dependencies are the fast 'changes' classifier (Issue #888)
-  // and, for the two jobs that train, the training-library build: it is
-  // built once and arrives as an artefact (PR #908, Issue #921).
+  // and, for the two jobs that train, the two library builds: each library
+  // is built once and arrives as an artefact (PR #908, Issues #921, #944).
   for (const key of WORK_JOBS) {
     const raw = (jobs[key] as { needs?: string | string[] }).needs;
     const needs = raw === undefined ? [] : [raw].flat();
-    const allowed = key === "static-checks" ? [] : [CHANGES_JOB, TRAINING_LIBRARY_JOB];
+    const allowed = key === "static-checks"
+      ? []
+      : [CHANGES_JOB, TRAINING_LIBRARY_JOB, NEAT_AI_LIBRARY_JOB];
     for (const dep of needs) {
       assert(
         allowed.includes(dep),
@@ -180,6 +190,17 @@ Deno.test("quality workflow — three parallel work jobs that never wait on each
     (jobs[TRAINING_LIBRARY_JOB] as { needs?: unknown }).needs,
     undefined,
     "training-library must not 'needs:' anything",
+  );
+  // neat-ai-library waits only for the release to be read, which starts at once.
+  assertEquals(
+    [(jobs[NEAT_AI_LIBRARY_JOB] as { needs?: string | string[] }).needs].flat(),
+    [NEAT_AI_RELEASE_JOB],
+    "neat-ai-library must 'needs:' only neat-ai-release",
+  );
+  assertEquals(
+    (jobs[NEAT_AI_RELEASE_JOB] as { needs?: unknown }).needs,
+    undefined,
+    "neat-ai-release must not 'needs:' anything",
   );
   // static-checks is deliberately ungated (Issue #888): it is fast and
   // `deno fmt --check` covers Markdown, so it runs on every pull request.
@@ -207,41 +228,180 @@ Deno.test("quality workflow — examples job is skipped only on a positive docs-
   );
 });
 
+type Step = {
+  id?: string;
+  name?: string;
+  uses?: string;
+  run?: string;
+  env?: Record<string, string>;
+  with?: Record<string, string>;
+};
+type Job = {
+  needs?: string | string[];
+  env?: Record<string, string>;
+  steps?: Step[];
+  outputs?: Record<string, string>;
+};
+
+async function loadJobs(): Promise<Record<string, Job>> {
+  return (await loadWorkflow(WORKFLOW)).jobs as Record<string, Job>;
+}
+
+// One job builds the library from `repository`; both jobs that train download
+// it and point `envVar` at the downloaded file.
+async function assertLibraryBuiltOnceAndShared(
+  builder: string,
+  repository: string,
+  envVar: string,
+) {
+  const jobs = await loadJobs();
+  const builders = Object.entries(jobs).filter(([, job]) =>
+    (job.steps ?? []).some((step) => step.with?.repository === repository)
+  ).map(([key]) => key);
+  assertEquals(builders, [builder], `only ${builder} may check out the source`);
+
+  const upload = (jobs[builder].steps ?? [])
+    .find((step) => step.uses?.startsWith("actions/upload-artifact@"))?.with;
+  assert(upload, `job '${builder}' must upload the library`);
+  const file = upload.path.split("/").at(-1);
+
+  for (const key of ["unit-tests", "examples"]) {
+    assert(
+      [jobs[key].needs].flat().includes(builder),
+      `job '${key}' must wait for ${builder}`,
+    );
+    const steps = jobs[key].steps ?? [];
+    const download = steps.findIndex((step) =>
+      !!step.uses?.startsWith("actions/download-artifact@") && step.with?.name === upload.name
+    );
+    assert(download !== -1, `job '${key}' must download the '${upload.name}' artefact`);
+
+    // A job-level env reaches every step, so the first `run:` step may use it.
+    const ownStep = steps.findIndex((step) => step.env?.[envVar] !== undefined);
+    const value = jobs[key].env?.[envVar] ?? steps[ownStep]?.env?.[envVar];
+    assert(value, `job '${key}' must point ${envVar} at the download`);
+    const user = jobs[key].env?.[envVar] ? steps.findIndex((step) => step.run) : ownStep;
+    assert(download < user, `job '${key}' must download the library before using ${envVar}`);
+
+    const path = steps[download].with?.path ?? "";
+    const folder = path.startsWith("${{") || path.startsWith("/")
+      ? path
+      : `\${{ github.workspace }}/${path}`;
+    assertEquals(value, `${folder}/${file}`, `job '${key}' ${envVar} must name the download`);
+  }
+}
+
 // Both jobs that train need libneat_ai_backpropagation. Each once built it,
 // so every code pull request paid for the same release build twice
 // (Issue #921).
 Deno.test("quality workflow — the Rust training library is built once and shared", async () => {
-  const wf = await loadWorkflow(WORKFLOW);
-  const jobs = wf.jobs as Record<string, Record<string, unknown>>;
-  const builders = Object.entries(jobs).filter(([, job]) =>
-    ((job.steps ?? []) as Array<{ with?: { repository?: string } }>).some((step) =>
-      step.with?.repository === "stSoftwareAU/NEAT-AI-Backpropagation"
-    )
-  ).map(([key]) => key);
-  assertEquals(builders, [TRAINING_LIBRARY_JOB], "only training-library may check out the source");
+  await assertLibraryBuiltOnceAndShared(
+    TRAINING_LIBRARY_JOB,
+    "stSoftwareAU/NEAT-AI-Backpropagation",
+    "NEAT_AI_BACKPROP_LIB_PATH",
+  );
+});
 
-  const trainingSteps = jobs[TRAINING_LIBRARY_JOB].steps as Array<Record<string, unknown>>;
-  const artefact =
-    (trainingSteps.find((step) => String(step.uses ?? "").startsWith("actions/upload-artifact@"))
-      ?.with as { name: string }).name;
-  for (const key of ["unit-tests", "examples"]) {
-    assert(
-      [jobs[key].needs].flat().includes(TRAINING_LIBRARY_JOB),
-      `job '${key}' must wait for ${TRAINING_LIBRARY_JOB}`,
-    );
-    const steps = jobs[key].steps as Array<Record<string, unknown>>;
-    assert(
-      steps.some((step) =>
-        String(step.uses ?? "").startsWith("actions/download-artifact@") &&
-        (step.with as { name?: string }).name === artefact
-      ),
-      `job '${key}' must download the '${artefact}' artefact`,
-    );
-    assert(
-      JSON.stringify(jobs[key]).includes('"NEAT_AI_BACKPROP_LIB_PATH":'),
-      `job '${key}' must point NEAT_AI_BACKPROP_LIB_PATH at the download`,
-    );
+// evolveDir and friends stop without libneat_ai, which JSR does not carry
+// (Issue #944).
+Deno.test("quality workflow — NEAT-AI's own Rust library is built once and shared", async () => {
+  await assertLibraryBuiltOnceAndShared(
+    NEAT_AI_LIBRARY_JOB,
+    "stSoftwareAU/NEAT-AI",
+    "NEAT_AI_LIB_PATH",
+  );
+});
+
+Deno.test("quality workflow — libneat_ai is built from the release deno.json names", async () => {
+  const jobs = await loadJobs();
+  const steps = jobs[NEAT_AI_LIBRARY_JOB].steps ?? [];
+  const checkouts = steps.filter((step) => step.uses?.startsWith("actions/checkout@"));
+  assertEquals(
+    checkouts.map((step) => [step.with?.repository, step.with?.ref]),
+    [[
+      "stSoftwareAU/NEAT-AI",
+      "refs/tags/v${{ needs.neat-ai-release.outputs.version }}",
+    ]],
+    "neat-ai-library must check out only NEAT-AI, at the release tag",
+  );
+  assert(
+    !steps.some((step) => step.uses?.startsWith("actions/cache")),
+    "neat-ai-library must have no cache",
+  );
+  assertEquals(
+    jobs[NEAT_AI_RELEASE_JOB].outputs?.version,
+    "${{ steps.pin.outputs.version }}",
+  );
+});
+
+// Runs the workflow's own `pin` script against a deno.json.
+async function runPinStep(denoJson: string) {
+  const jobs = await loadJobs();
+  const script = jobs[NEAT_AI_RELEASE_JOB].steps?.find((step) => step.id === "pin")?.run;
+  assert(script, "neat-ai-release must have a 'pin' step with a script");
+  const dir = await Deno.makeTempDir();
+  try {
+    await Deno.writeTextFile(`${dir}/deno.json`, denoJson);
+    const outputFile = `${dir}/github_output`;
+    await Deno.writeTextFile(outputFile, "");
+    const result = await new Deno.Command("bash", {
+      args: ["-c", script],
+      cwd: dir,
+      env: { GITHUB_OUTPUT: outputFile },
+    }).output();
+    return {
+      code: result.code,
+      stderr: new TextDecoder().decode(result.stderr),
+      output: await Deno.readTextFile(outputFile),
+    };
+  } finally {
+    await Deno.remove(dir, { recursive: true });
   }
+}
+
+function denoJsonPinning(specifier: string): string {
+  return JSON.stringify({ imports: { "@stsoftware/neat-ai": specifier } });
+}
+
+Deno.test("quality workflow — the pin step reads the NEAT-AI release from deno.json", async () => {
+  const real = await Deno.readTextFile(new URL("../deno.json", import.meta.url));
+  const version = String(JSON.parse(real).imports["@stsoftware/neat-ai"]).split("@").at(-1);
+  assert(/^\d+\.\d+\.\d+$/.test(version ?? ""), `unexpected pin version '${version}'`);
+
+  for (
+    const [denoJson, expected] of [
+      [real, version],
+      [denoJsonPinning("jsr:@stsoftware/neat-ai@1.2.3"), "1.2.3"],
+    ]
+  ) {
+    const result = await runPinStep(denoJson!);
+    assertEquals(result.code, 0, result.stderr);
+    assertEquals(result.output, `version=${expected}\n`);
+  }
+});
+
+Deno.test("quality workflow — the pin step refuses anything but one exact release", async () => {
+  for (
+    const specifier of [
+      "jsr:@stsoftware/neat-ai@^1.2.3",
+      "jsr:@stsoftware/neat-ai@1",
+      "jsr:@stsoftware/neat-ai",
+      "jsr:@stsoftware/neat-ai@1.2.3-rc.1",
+      "jsr:@stsoftware/neat-ai@1.2.3\nevil=1",
+      "jsr:@stsoftware/other@1.2.3",
+    ]
+  ) {
+    const result = await runPinStep(denoJsonPinning(specifier));
+    assert(result.code !== 0, `'${specifier}' must be refused`);
+    assertStringIncludes(result.stderr, "one exact release", specifier);
+    assertEquals(result.output, "", `'${specifier}' must write no output`);
+  }
+});
+
+Deno.test("quality workflow — the pin step fails when deno.json does not import NEAT-AI", async () => {
+  const result = await runPinStep(JSON.stringify({ imports: {} }));
+  assert(result.code !== 0, "a missing import must fail the step");
+  assertEquals(result.output, "");
 });
 
 Deno.test("quality workflow — aggregate 'quality' gate fans in on the three work jobs", async () => {

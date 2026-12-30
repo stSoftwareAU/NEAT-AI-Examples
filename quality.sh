@@ -165,6 +165,9 @@ echo "----------------------------------------"
 # shellcheck source=common/ensure_neat_ai_backpropagation.sh
 source "${SCRIPT_DIR}/common/ensure_neat_ai_backpropagation.sh"
 ensure_neat_ai_backpropagation
+# shellcheck source=common/ensure_neat_ai_library.sh
+source "${SCRIPT_DIR}/common/ensure_neat_ai_library.sh"
+ensure_neat_ai_library
 # shellcheck source=common/ensure_neat_ai_native_scorer.sh
 source "${SCRIPT_DIR}/common/ensure_neat_ai_native_scorer.sh"
 ensure_neat_ai_native_scorer

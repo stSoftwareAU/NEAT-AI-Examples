@@ -11,6 +11,10 @@ full rationale is one click away.
 
 ### Added
 
+- `common/ensure_neat_ai_library.sh` — every runner now finds or builds NEAT-AI's own Rust library,
+  `libneat_ai`, and stops with instructions when it is missing (#944).
+- A CI job in `quality.yml` that builds `libneat_ai` once, from the NEAT-AI release `deno.json`
+  names (#944).
 - **The Deno pin is refreshed from NEAT-AI-core on every PR (NEAT-AI-core#1059).**
   `.github/workflows/deno-pin-sync.yml` calls core's reusable Deno pin sync workflow, which copies
   `.deno-version` and `scripts/check-deno-pin.sh` from core `Develop`, commits any change onto the
@@ -30,6 +34,8 @@ full rationale is one click away.
 
 ### Changed
 
+- `@stsoftware/neat-ai` is pinned to `9.1.154`, which needs its Rust library `libneat_ai` to evolve,
+  score a folder or run discovery (#944).
 - **The dependency bump is pushed by NEAT-AI-core's shared action (NEAT-AI-core#1105).**
   `deno-outdated.yml` hands its two files to `bot-push`, pinned to a commit. It rebases onto a
   branch that moved on while the job ran, and a refused push fails the job. (#940)
