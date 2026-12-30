@@ -112,6 +112,9 @@ full rationale is one click away.
 
 ### Fixed
 
+- The CRISPR injection example no longer stops at random with "hidden neuron gene-hidden-0 has no
+  outward connections"; the gene is now wired to the output of every phase 1 champion (#946).
+
 - CI builds the Backpropagation training library for the baseline x86-64 CPU instead of the build
   runner's own (`target-cpu=native`), so unit tests on a runner with an older CPU no longer crash
   with an illegal instruction (#913).

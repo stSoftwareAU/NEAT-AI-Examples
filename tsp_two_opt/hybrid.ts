@@ -31,8 +31,8 @@ import { type TspInstance } from "../common/tsp_instances.ts";
 import {
   asCreatureExport,
   type LegacyCreatureJSON,
+  legacyJSONFromCreature,
   type LegacyNeuron,
-  type LegacySynapse,
 } from "../common/legacy_types.ts";
 import { type InjectedGene, injectGene } from "../crispr_injection/crispr_injection.ts";
 import { type EvolveResult, evolveTwoOptController } from "./tsp_two_opt.ts";
@@ -131,7 +131,7 @@ export interface HybridResult {
  * Build the tsp_two_opt-specific edit gene. The gene's two TANH hidden
  * neurons wire into the host's first two input columns and feed back
  * into the host's first two output neurons (by UUID — the host's output
- * UUIDs are auto-generated, so we resolve them at splice time). Weights
+ * UUIDs are read from the host at splice time). Weights
  * and biases are deliberately mid-range so the spliced creature still
  * validates after the new edges are added.
  */
@@ -178,33 +178,6 @@ export function buildTspEditGene(
       },
     ],
     internalSynapses: [],
-  };
-}
-
-/**
- * Project a live {@link Creature} into the index-based
- * {@link LegacyCreatureJSON} shape consumed by `injectGene`. Mirrors
- * the private helper of the same name in `crispr_injection/`.
- */
-export function legacyJSONFromCreature(creature: Creature): LegacyCreatureJSON {
-  const neurons: LegacyNeuron[] = creature.neurons.map((n, i) => ({
-    type: n.type as LegacyNeuron["type"],
-    squash: n.squash,
-    index: i,
-    bias: n.bias,
-    uuid: n.uuid ?? `auto-${i}`,
-  }));
-  const synapses: LegacySynapse[] = creature.synapses.map((s) => ({
-    from: s.from,
-    to: s.to,
-    weight: s.weight,
-    ...(s.type ? { type: s.type as LegacySynapse["type"] } : {}),
-  }));
-  return {
-    neurons,
-    synapses,
-    input: creature.input,
-    output: creature.output,
   };
 }
 
