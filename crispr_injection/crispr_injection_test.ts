@@ -24,6 +24,7 @@ import {
   DEFAULT_CRISPR_CONFIG,
   DEFAULT_CRISPR_EVOLUTION_CONFIG,
   GENE_NEURON_UUIDS,
+  type InjectedGene,
   injectGene,
   INPUT_COUNT,
   mutateMember,
@@ -35,7 +36,8 @@ import {
 } from "./crispr_injection.ts";
 import type { EvolveDirSummary } from "../common/evolve_dir_summary.ts";
 import { generateSyntheticData } from "../common/synthetic_data.ts";
-import { asCreatureExport } from "../common/legacy_types.ts";
+import { asCreatureExport, legacyJSONFromCreature } from "../common/legacy_types.ts";
+import { makeCreatureExport } from "../common/creature_export_fixture.ts";
 import { GENE_TOPOLOGY_CLASS, MILESTONE_PANEL_CLASS, renderCrisprInjectionSvg } from "./svg.ts";
 
 Deno.test("createTargetCreature builds a 2→2-hidden-TANH→1 creature", () => {
@@ -120,6 +122,97 @@ Deno.test("injectGene does not mutate the host JSON", () => {
   assertEquals(host.synapses.length, beforeSynapseCount);
 });
 
+/** Two constants, one supplying a hidden neuron's only inward connection. */
+function createConstantChampion(): Creature {
+  const champion = Creature.fromJSON(asCreatureExport({
+    input: INPUT_COUNT,
+    output: OUTPUT_COUNT,
+    neurons: [
+      { type: "input", index: 0, uuid: "input-0" },
+      { type: "input", index: 1, uuid: "input-1" },
+      { type: "constant", index: 2, uuid: "host-constant-0", bias: 1.25 },
+      { type: "constant", index: 3, uuid: "host-constant-1", bias: -0.75 },
+      { type: "hidden", index: 4, uuid: "host-hidden-0", bias: 0.125, squash: "IDENTITY" },
+      { type: "hidden", index: 5, uuid: "host-hidden-1", bias: 0.25, squash: "IDENTITY" },
+      { type: "output", index: 6, uuid: "output-0", bias: -0.125, squash: "IDENTITY" },
+    ],
+    synapses: [
+      { from: 0, to: 4, weight: 0.5 },
+      { from: 1, to: 4, weight: -0.25 },
+      { from: 2, to: 5, weight: 2 },
+      { from: 3, to: 6, weight: -3 },
+      { from: 4, to: 6, weight: 0.75 },
+      { from: 5, to: 6, weight: -0.5 },
+    ],
+  }));
+  champion.validate();
+  return champion;
+}
+
+const EMPTY_GENE: InjectedGene = {
+  hidden: [],
+  inputSynapses: [],
+  internalSynapses: [],
+  outputSynapses: [],
+};
+
+Deno.test("injectGene preserves constants, host order and connections through reindexing", () => {
+  const champion = createConstantChampion();
+  const before = champion.exportJSON();
+  for (const interleaved of [false, true]) {
+    const host = legacyJSONFromCreature(champion);
+    if (interleaved) {
+      // The library normalises constants first; the JSON splicer also accepts interleaving.
+      const order = [0, 1, 4, 2, 5, 3, 6];
+      const newIndices = new Map(order.map((oldIndex, newIndex) => [oldIndex, newIndex]));
+      host.neurons = order.map((oldIndex, index) => ({ ...host.neurons[oldIndex], index }));
+      host.synapses = host.synapses.map((s) => ({
+        ...s,
+        from: newIndices.get(s.from)!,
+        to: newIndices.get(s.to)!,
+      }));
+    }
+    Creature.fromJSON(asCreatureExport(host)).validate();
+    const snapshot = structuredClone(host);
+    for (const gene of [EMPTY_GENE, createGene()]) {
+      const merged = injectGene(host, gene);
+      const restored = Creature.fromJSON(asCreatureExport(merged));
+      restored.validate();
+      assertEquals(merged.input, INPUT_COUNT);
+      assertEquals(merged.output, OUTPUT_COUNT);
+      assertEquals(merged.neurons.map((n) => n.uuid), [
+        ...host.neurons.slice(0, -OUTPUT_COUNT).map((n) => n.uuid),
+        ...gene.hidden.map((n) => n.uuid),
+        "output-0",
+      ]);
+      assertEquals(merged.neurons.map((n) => n.index), merged.neurons.map((_, i) => i));
+      assertEquals(
+        restored.exportJSON().neurons.filter((n) => !n.uuid?.startsWith("gene-")),
+        before.neurons,
+      );
+      const restoredEdges = nameSynapses(restored.exportJSON().synapses);
+      for (const edge of nameSynapses(before.synapses)) {
+        assert(
+          restoredEdges.some((s) =>
+            s.from === edge.from && s.to === edge.to && s.weight === edge.weight
+          ),
+          `host edge must survive: ${JSON.stringify(edge)}`,
+        );
+      }
+      for (const input of [[0, 0], [1, -1], [-0.25, 0.75]]) {
+        const output = restored.activate(new Float32Array(input));
+        assertEquals(output.length, OUTPUT_COUNT);
+        assert(output.every(Number.isFinite));
+        if (gene.hidden.length === 0) {
+          assertEquals(Array.from(output), Array.from(champion.activate(new Float32Array(input))));
+        }
+      }
+      assertEquals(host, snapshot, "injection must leave the host JSON unchanged");
+      assertEquals(champion.exportJSON(), before, "injection must leave the live host unchanged");
+    }
+  }
+});
+
 /** A synapse reduced to the fields the splice contract is stated in. */
 interface NamedEdge {
   from: string;
@@ -193,6 +286,89 @@ Deno.test("spliceGeneIntoChampion wires the gene into a round-tripped champion (
   const champion = Creature.fromJSON(new Creature(INPUT_COUNT, OUTPUT_COUNT).exportJSON());
   assertSpliceWiresGene(champion);
 });
+
+Deno.test("spliceGeneIntoChampion preserves a champion's constants and their contributions", () => {
+  const champion = createConstantChampion();
+  assertSpliceWiresGene(champion);
+  const before = champion.exportJSON();
+  const unchanged = spliceGeneIntoChampion(champion, EMPTY_GENE);
+  unchanged.validate();
+  assertEquals(unchanged.exportJSON().neurons, before.neurons);
+  assertEquals(unchanged.exportJSON().synapses, before.synapses);
+  for (
+    const [input, expected] of [
+      [[0, 0], 0.84375],
+      [[1, -1], 1.40625],
+      [[-0.25, 0.75], 0.609375],
+    ] as const
+  ) {
+    assertEquals(Array.from(unchanged.activate(new Float32Array(input))), [expected]);
+  }
+  assertEquals(champion.exportJSON(), before);
+});
+
+for (const internalEdges of [false, true]) {
+  Deno.test(
+    `spliceGeneIntoChampion preserves compacted gene constants with ${
+      internalEdges ? "internal" : "input"
+    } gene edges during repeated injection`,
+    () => {
+      for (const constantUUID of GENE_NEURON_UUIDS) {
+        const fixture = makeCreatureExport({ input: INPUT_COUNT, output: OUTPUT_COUNT, hidden: 1 });
+        const constant = { ...fixture.neurons[0], type: "constant" as const };
+        const previousUUID = constant.uuid;
+        constant.uuid = constantUUID;
+        constant.bias = 1.25;
+        delete constant.squash;
+        fixture.neurons[0] = constant;
+        fixture.synapses = fixture.synapses.filter((s) => s.toUUID !== previousUUID);
+        for (const synapse of fixture.synapses) {
+          if (synapse.fromUUID === previousUUID) {
+            synapse.fromUUID = constantUUID;
+            synapse.weight = 2;
+          }
+        }
+        const champion = Creature.fromJSON(fixture);
+        champion.validate();
+        const before = champion.exportJSON();
+        const gene = createGene();
+        const otherUUID = GENE_NEURON_UUIDS.find((uuid) => uuid !== constantUUID)!;
+        if (internalEdges) {
+          gene.internalSynapses = [
+            { fromUUID: otherUUID, toUUID: constantUUID, weight: 0.75 },
+            { fromUUID: constantUUID, toUUID: otherUUID, weight: -0.5 },
+          ];
+        }
+        let current = champion;
+        for (let injection = 0; injection < 2; injection++) {
+          current = spliceGeneIntoChampion(current, gene);
+          current.validate();
+          const after = current.exportJSON();
+          assertEquals(after.neurons.find((n) => n.uuid === constantUUID), constant);
+          assert(!after.synapses.some((s) => s.toUUID === constantUUID));
+          for (const edge of nameSynapses(before.synapses)) {
+            assert(
+              nameSynapses(after.synapses).some((s) =>
+                s.from === edge.from && s.to === edge.to && s.weight === edge.weight
+              ),
+            );
+          }
+          if (internalEdges) {
+            assert(
+              after.synapses.some((s) =>
+                s.fromUUID === constantUUID && s.toUUID === otherUUID && s.weight === -0.5
+              ),
+            );
+          }
+          const output = current.activate(new Float32Array(INPUT_COUNT));
+          assertEquals(output.length, OUTPUT_COUNT);
+          assert(output.every(Number.isFinite));
+        }
+        assertEquals(champion.exportJSON(), before, "splicing must leave the champion unchanged");
+      }
+    },
+  );
+}
 
 Deno.test("mutateMember perturbs synapse weights without altering structure", () => {
   let count = 0;

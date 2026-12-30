@@ -34,6 +34,7 @@ import {
   type TspInstance,
 } from "../common/tsp_instances.ts";
 import { makeCreatureExport } from "../common/creature_export_fixture.ts";
+import { asCreatureExport } from "../common/legacy_types.ts";
 
 /* ------------------------------------------------------------------ */
 /*  CRISPR splice tests                                                */
@@ -65,6 +66,66 @@ Deno.test("spliceCrisprGene — leaves the input host unmutated", () => {
   assertEquals(host.neurons.length, before);
 });
 
+Deno.test("spliceCrisprGene — preserves host constants and their outgoing connections", () => {
+  const constantIndex = INPUT_COUNT;
+  const hiddenIndex = constantIndex + 1;
+  const outputIndex = hiddenIndex + 1;
+  const host = Creature.fromJSON(asCreatureExport({
+    input: INPUT_COUNT,
+    output: OUTPUT_COUNT,
+    neurons: [
+      ...Array.from({ length: INPUT_COUNT }, (_, index) => ({
+        type: "input" as const,
+        uuid: `input-${index}`,
+        index,
+      })),
+      { type: "constant", index: constantIndex, uuid: "host-constant", bias: 1.5 },
+      { type: "hidden", index: hiddenIndex, uuid: "host-hidden", bias: 0.25, squash: "IDENTITY" },
+      ...Array.from({ length: OUTPUT_COUNT }, (_, i) => ({
+        type: "output" as const,
+        index: outputIndex + i,
+        uuid: `output-${i}`,
+        bias: -0.125 * (i + 1),
+        squash: "IDENTITY",
+      })),
+    ],
+    synapses: [
+      { from: constantIndex, to: hiddenIndex, weight: -0.5 },
+      ...Array.from({ length: OUTPUT_COUNT }, (_, i) => [
+        { from: 0, to: outputIndex + i, weight: 0.25 },
+        { from: hiddenIndex, to: outputIndex + i, weight: 0.75 },
+      ]).flat(),
+    ],
+  }));
+  host.validate();
+  const before = host.exportJSON();
+  const { spliced, spliceJSON } = spliceCrisprGene(host);
+  spliced.validate();
+  const isGene = (uuid?: string) =>
+    (TSP_GENE_NEURON_UUIDS as readonly string[]).includes(uuid ?? "");
+  const after = spliced.exportJSON();
+  assertEquals(after.neurons.filter((n) => !isGene(n.uuid)), before.neurons);
+  assertEquals(
+    after.synapses.filter((s) => !isGene(s.fromUUID) && !isGene(s.toUUID)),
+    before.synapses,
+  );
+  assertEquals(spliceJSON.neurons.map((n) => n.uuid), [
+    ...Array.from({ length: INPUT_COUNT }, (_, i) => `input-${i}`),
+    "host-constant",
+    "host-hidden",
+    ...TSP_GENE_NEURON_UUIDS,
+    ...Array.from({ length: OUTPUT_COUNT }, (_, i) => `output-${i}`),
+  ]);
+  assertEquals(spliced.input, INPUT_COUNT);
+  assertEquals(spliced.output, OUTPUT_COUNT);
+  for (const value of [0, -0.25, 1]) {
+    const output = spliced.activate(new Float32Array(INPUT_COUNT).fill(value));
+    assertEquals(output.length, OUTPUT_COUNT);
+    assert(output.every(Number.isFinite));
+  }
+  assertEquals(host.exportJSON(), before, "splicing must leave the host unchanged");
+});
+
 Deno.test("buildTspEditGene — rejects a host with fewer than 2 outputs", () => {
   let threw = false;
   try {
@@ -73,6 +134,48 @@ Deno.test("buildTspEditGene — rejects a host with fewer than 2 outputs", () =>
     threw = true;
   }
   assert(threw, "buildTspEditGene must reject hosts with < 2 outputs");
+});
+
+Deno.test("spliceCrisprGene — preserves compacted gene constants during repeated injection", () => {
+  for (const constantUUID of TSP_GENE_NEURON_UUIDS) {
+    const fixture = makeCreatureExport({ input: INPUT_COUNT, output: OUTPUT_COUNT, hidden: 1 });
+    const constant = { ...fixture.neurons[0], type: "constant" as const };
+    const previousUUID = constant.uuid;
+    constant.uuid = constantUUID;
+    constant.bias = 1.25;
+    delete constant.squash;
+    fixture.neurons[0] = constant;
+    fixture.synapses = fixture.synapses.filter((s) => s.toUUID !== previousUUID);
+    for (const synapse of fixture.synapses) {
+      if (synapse.fromUUID === previousUUID) {
+        synapse.fromUUID = constantUUID;
+        synapse.weight = 2;
+      }
+    }
+    const host = Creature.fromJSON(fixture);
+    host.validate();
+    const before = host.exportJSON();
+    let current = host;
+    for (let injection = 0; injection < 2; injection++) {
+      const { spliced } = spliceCrisprGene(current);
+      spliced.validate();
+      const after = spliced.exportJSON();
+      assertEquals(after.neurons.find((n) => n.uuid === constantUUID), constant);
+      assert(!after.synapses.some((s) => s.toUUID === constantUUID));
+      for (const edge of before.synapses) {
+        assert(
+          after.synapses.some((s) =>
+            s.fromUUID === edge.fromUUID && s.toUUID === edge.toUUID && s.weight === edge.weight
+          ),
+        );
+      }
+      const output = spliced.activate(new Float32Array(INPUT_COUNT));
+      assertEquals(output.length, OUTPUT_COUNT);
+      assert(output.every(Number.isFinite));
+      current = spliced;
+    }
+    assertEquals(host.exportJSON(), before, "splicing must leave the host unchanged");
+  }
 });
 
 /* ------------------------------------------------------------------ */
