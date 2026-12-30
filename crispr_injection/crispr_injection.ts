@@ -303,6 +303,9 @@ export function createGene(): InjectedGene {
 /**
  * Splices the gene's hidden neurons and synapses into the host JSON.
  *
+ * Host hidden and constant neurons retain their relative order before the
+ * new gene neurons. Host biases and synapses survive reindexing.
+ *
  * Returns a new {@link LegacyCreatureJSON} — the input is not mutated.
  */
 export function injectGene(host: LegacyCreatureJSON, gene: InjectedGene): LegacyCreatureJSON {
@@ -310,12 +313,12 @@ export function injectGene(host: LegacyCreatureJSON, gene: InjectedGene): Legacy
 
   const inputs = host.neurons.filter((n) => n.type === "input");
   const outputs = host.neurons.filter((n) => n.type === "output");
-  const hiddenHost = host.neurons.filter((n) => n.type === "hidden");
+  const internalHost = host.neurons.filter((n) => n.type !== "input" && n.type !== "output");
   const newGeneNeurons = gene.hidden.filter((n) => !existingUUIDs.has(n.uuid));
 
   const merged: LegacyNeuron[] = [
     ...inputs.map((n) => ({ ...n })),
-    ...hiddenHost.map((n) => ({ ...n })),
+    ...internalHost.map((n) => ({ ...n })),
     ...newGeneNeurons.map((n) => ({ ...n })),
     ...outputs.map((n) => ({ ...n })),
   ];

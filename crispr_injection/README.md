@@ -89,7 +89,11 @@ changing the champion. The projection uses the creature export's neuron names, i
 when the live output has no UUID. This keeps both gene-to-output edges connected for
 constructor-built champions, with or without existing hidden neurons, as well as champions loaded
 from an export. The host's existing connections, weights, biases and activation functions survive
-the splice.
+the splice. `injectGene` retains both hidden and constant host neurons in their original relative
+order, before the new gene neurons and the outputs. A constant's bias and outgoing weights are
+preserved even when it supplies a hidden neuron's only incoming connection. An empty gene preserves
+the host's outputs; an injected gene may intentionally change them. The TSP hybrid's
+`spliceCrisprGene` uses the same splicer and preserves the host's constants too.
 
 This audit replaces the **runner** with a two-phase `evolveDir` flow — but the gene + the splicer
 are still here, and the test suite still verifies that `injectGene` adds the gene's hidden neurons,
