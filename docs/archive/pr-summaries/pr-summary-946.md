@@ -36,7 +36,8 @@ Closes #946
   are symbols, not root files; the pinned library's serialisation and validation code were read.
   `INTENT.md` is absent on Develop (API returned 404).
 - Evolution checks used `libneat_ai` built from the pinned `v9.1.154` tag. The existing sibling
-  checkout was older and could not serve the runtime's `options.seed` call.
+  checkout was older and could not serve the runtime's `options.seed` call. `NEAT_AI_LIB_PATH`
+  pointed at the matching installed library for the focused tests, quick example and full gate.
 
 ## Evidence
 
