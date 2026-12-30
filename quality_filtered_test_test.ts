@@ -21,7 +21,7 @@ const SERIAL_FILES = [
   "mnist_classification/evolve_integration_test.ts",
   "mnist_classification/exploration_campaign_driver_test.ts",
 ];
-// Both gates define the same flags; the serial section reads them.
+// Stands in for the flags each gate builds earlier; enough for the fixture tests.
 const SERIAL_FLAGS = "DENO_TEST_FLAGS=(--no-check --allow-read --allow-write --reporter=dot)";
 const SECTION_START = "EVOLVE_INTEGRATION_FILTERS=(";
 const SECTION_END = "# --- Example Programs ---";
@@ -163,9 +163,7 @@ function sectionScript(source: Source): string {
     .map((step: any) => step.run)
     .filter((r: unknown): r is string => typeof r === "string" && r.includes(SECTION_START));
   assertEquals(runs.length, 1, `exactly one workflow step should contain ${SECTION_START}`);
-  const at = runs[0].indexOf(SECTION_START);
-  assert(at >= 0, `workflow step must contain ${SECTION_START}`);
-  return `set -euo pipefail\n${SERIAL_FLAGS}\n${runs[0].slice(at)}`;
+  return `set -euo pipefail\n${SERIAL_FLAGS}\n${runs[0].slice(runs[0].indexOf(SECTION_START))}`;
 }
 
 function runSection(source: Source, dir: string): Run {
@@ -248,6 +246,20 @@ Deno.test("wrapper: a missing or empty filter exits 2 with usage", () => {
     assertEquals(missing.code, 2, all(missing));
     assertStringIncludes(missing.stderr, "Usage");
     assertEquals(wrapper(dir, ["dash_test.ts", ""]).code, 2);
+  });
+});
+
+Deno.test("wrapper: a run that writes no JUnit report fails", () => {
+  withTempDir((dir) => {
+    Deno.writeTextFileSync(
+      join(dir, "passing_test.ts"),
+      `Deno.test("alpha passes", () => {});\n`,
+    );
+    // --help makes deno print its usage and exit 0 without writing a report.
+    const helped = wrapper(dir, ["passing_test.ts", "alpha", "--help"]);
+    assertEquals(helped.code, 1, all(helped));
+    assertStringIncludes(helped.stderr, "wrote no JUnit report");
+    assertEquals(wrapper(dir, ["passing_test.ts", "alpha"]).code, 0);
   });
 });
 
