@@ -119,6 +119,9 @@ full rationale is one click away.
   runner's own (`target-cpu=native`), so unit tests on a runner with an older CPU no longer crash
   with an illegal instruction (#913).
 
+- CI now does the same for NEAT-AI's own `libneat_ai`, so the unit-test and example jobs no longer
+  stop with an illegal instruction on a runner that lacks the build runner's CPU features (#946).
+
 ### Removed
 
 - The `CATEGORICAL_ERROR` scorer probe call, the `MNIST_REQUIRE_NATIVE_SCORER` switch, and the

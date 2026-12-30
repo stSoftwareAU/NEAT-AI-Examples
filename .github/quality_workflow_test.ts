@@ -312,6 +312,26 @@ Deno.test("quality workflow — NEAT-AI's own Rust library is built once and sha
   );
 });
 
+// Both source repositories tune for the building host (target-cpu=native) in
+// .cargo/config.toml, and the artefact runs on a different runner. Cargo drops
+// those flags only when RUSTFLAGS is exported, so run each build script with a
+// stub cargo and read what it was given (Issue #946).
+Deno.test("quality workflow — shared Rust libraries are not tuned to the building runner", async () => {
+  const jobs = await loadJobs();
+  for (const builder of [TRAINING_LIBRARY_JOB, NEAT_AI_LIBRARY_JOB]) {
+    const script = jobs[builder].steps?.find((step) => step.run?.includes("cargo build"))?.run;
+    assert(script, `job '${builder}' must have a 'cargo build' step`);
+    const stubs = `rustup() { :; }\ncargo() { echo "RUSTFLAGS=\${RUSTFLAGS-unset}"; }\n`;
+    const result = await new Deno.Command("bash", {
+      args: ["-c", stubs + script],
+      clearEnv: true,
+    }).output();
+    const stdout = new TextDecoder().decode(result.stdout);
+    assertEquals(result.code, 0, new TextDecoder().decode(result.stderr));
+    assertEquals(stdout, "RUSTFLAGS=-D warnings\n", `job '${builder}' build flags`);
+  }
+});
+
 Deno.test("quality workflow — libneat_ai is built from the release deno.json names", async () => {
   const jobs = await loadJobs();
   const steps = jobs[NEAT_AI_LIBRARY_JOB].steps ?? [];
