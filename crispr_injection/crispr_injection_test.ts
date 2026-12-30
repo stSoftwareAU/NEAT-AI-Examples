@@ -150,39 +150,48 @@ function sortEdges(edges: readonly NamedEdge[]): NamedEdge[] {
 }
 
 /**
- * Asserts the spliced creature carries exactly the gene's six synapses
- * and that every other synapse is the champion's own.
+ * Checks the splice's wiring, activation and preservation of the champion.
  */
-function assertSpliceWiresGene(champion: Creature, spliced: Creature): void {
+function assertSpliceWiresGene(champion: Creature): void {
+  champion.validate();
+  const before = champion.exportJSON();
+  const spliced = spliceGeneIntoChampion(champion, createGene());
+  spliced.validate();
+  assertEquals(spliced.input, champion.input);
+  assertEquals(spliced.output, champion.output);
+
   const isGene = (uuid: string) => (GENE_NEURON_UUIDS as readonly string[]).includes(uuid);
   const touchesGene = (e: NamedEdge) => isGene(e.from) || isGene(e.to);
-  const splicedEdges = nameSynapses(spliced.exportJSON().synapses);
+  const after = spliced.exportJSON();
+  const splicedEdges = nameSynapses(after.synapses);
   assertEquals(sortEdges(splicedEdges.filter(touchesGene)), sortEdges(EXPECTED_GENE_EDGES));
   assertEquals(
     sortEdges(splicedEdges.filter((e) => !touchesGene(e))),
-    sortEdges(nameSynapses(champion.exportJSON().synapses)),
+    sortEdges(nameSynapses(before.synapses)),
   );
+  assertEquals(after.neurons.filter((n) => !isGene(n.uuid!)), before.neurons);
+
+  for (const input of [[0, 0], [1, -1], [-0.25, 0.75]]) {
+    const output = spliced.activate(new Float32Array(input));
+    assertEquals(output.length, OUTPUT_COUNT);
+    assert(output.every(Number.isFinite), "spliced activation must be finite");
+  }
+  assertEquals(champion.exportJSON(), before, "splicing must leave the champion unchanged");
 }
 
 Deno.test("spliceGeneIntoChampion wires the gene into a minimal constructor-built champion", () => {
   const champion = new Creature(INPUT_COUNT, OUTPUT_COUNT);
-  // The shape that failed: the output neuron carries no uuid.
-  assertEquals(champion.neurons.at(-1)?.uuid, undefined);
-  assertSpliceWiresGene(champion, spliceGeneIntoChampion(champion, createGene()));
+  assertSpliceWiresGene(champion);
 });
 
 Deno.test("spliceGeneIntoChampion wires the gene into a champion with a hidden layer", () => {
   const champion = new Creature(INPUT_COUNT, OUTPUT_COUNT, { layers: [{ count: 2 }] });
-  // The shape that failed: the output neuron carries no uuid.
-  assertEquals(champion.neurons.at(-1)?.uuid, undefined);
-  assertSpliceWiresGene(champion, spliceGeneIntoChampion(champion, createGene()));
+  assertSpliceWiresGene(champion);
 });
 
 Deno.test("spliceGeneIntoChampion wires the gene into a round-tripped champion (control)", () => {
   const champion = Creature.fromJSON(new Creature(INPUT_COUNT, OUTPUT_COUNT).exportJSON());
-  // Control: an exported-then-imported champion already names its output.
-  assertEquals(champion.neurons.at(-1)?.uuid, "output-0");
-  assertSpliceWiresGene(champion, spliceGeneIntoChampion(champion, createGene()));
+  assertSpliceWiresGene(champion);
 });
 
 Deno.test("mutateMember perturbs synapse weights without altering structure", () => {
