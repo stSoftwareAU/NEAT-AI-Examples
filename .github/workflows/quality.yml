@@ -412,6 +412,8 @@ jobs:
           # deno_config_exclude_test.ts enforces that this list stays in sync.
           deno test --parallel "${DENO_TEST_FLAGS[@]}" \
             --ignore=mnist_classification/evolve_integration_test.ts,mnist_classification/exploration_campaign_driver_test.ts,NEAT-AI-scorer,NEAT-AI-core,NEAT-AI-Backpropagation,.coverage
+          # Each filter runs through quality/run_filtered_test.sh: `deno test --filter`
+          # exits 0 when nothing matches, so a stale filter would silently run no test (#948).
           EVOLVE_INTEGRATION_FILTERS=(
             "evolveResultToMultiRunSample carries"
             "evolveMnistClassifier returns finite"
@@ -419,13 +421,13 @@ jobs:
             "--fresh wipes"
             "rejects --target-error"
             "DEFAULT_MULTI_RUN_TARGET_ERROR"
-            "--timeout override"
+            "reports argv --timeout"
           )
           for filter in "${EVOLVE_INTEGRATION_FILTERS[@]}"; do
-            deno test "${DENO_TEST_FLAGS[@]}" \
-              mnist_classification/evolve_integration_test.ts \
-              --filter "${filter}"
+            ./quality/run_filtered_test.sh mnist_classification/evolve_integration_test.ts \
+              "${filter}" "${DENO_TEST_FLAGS[@]}"
           done
+          # Same wrapper as above: a filter that runs no test fails instead of passing (#948).
           EXPLORATION_CAMPAIGN_FILTERS=(
             "records one phase per schedule entry"
             "resumes from the persisted champion"
@@ -434,9 +436,8 @@ jobs:
             "derives a four-rung ladder"
           )
           for filter in "${EXPLORATION_CAMPAIGN_FILTERS[@]}"; do
-            deno test "${DENO_TEST_FLAGS[@]}" \
-              mnist_classification/exploration_campaign_driver_test.ts \
-              --filter "${filter}"
+            ./quality/run_filtered_test.sh mnist_classification/exploration_campaign_driver_test.ts \
+              "${filter}" "${DENO_TEST_FLAGS[@]}"
           done
 
       - name: Generate lcov coverage report

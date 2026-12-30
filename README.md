@@ -651,6 +651,19 @@ gates are needed. The script takes an optional root directory argument and fails
 is missing or the scan finds no scripts at all, so a broken discovery pattern can never report a
 vacuous pass.
 
+### Serial MNIST tests
+
+The two MNIST evolveDir test files,
+[`mnist_classification/evolve_integration_test.ts`](mnist_classification/evolve_integration_test.ts)
+and
+[`exploration_campaign_driver_test.ts`](mnist_classification/exploration_campaign_driver_test.ts),
+share global WASM state, so `quality.sh` and the quality workflow run them one test per process
+through [`quality/run_filtered_test.sh`](quality/run_filtered_test.sh). `deno test` exits 0 when a
+`--filter` matches nothing, so the script reads deno's JUnit report and fails when no test ran. When
+you rename or add a test in either file, update the filter lists in both `quality.sh` and
+`quality.yml`. [`quality_filtered_test_test.ts`](quality_filtered_test_test.ts) fails when a test in
+either file is run by no filter.
+
 ### Deno pin
 
 The whole NEAT-AI family installs one Deno release, pinned in NEAT-AI-core's `.deno-version`. This

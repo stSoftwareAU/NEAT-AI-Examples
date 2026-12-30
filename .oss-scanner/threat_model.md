@@ -37,10 +37,11 @@ a separate repository; report library bugs only through how these examples call 
 
 From `/src`: `deno test --frozen --no-check -A --reporter=dot` runs the unit suite (quality.sh runs
 `mnist_classification/evolve_integration_test.ts` and `exploration_campaign_driver_test.ts`
-separately, one `--filter` per process). `deno check .` type-checks everything. Each example has a
-quick mode, for example `XOR_QUICK=1 ./xor_classification/run.sh`; `quality.sh` lists them all. The
-image caches the NEAT-AI WASM bundle in `NEAT_AI_WASM_CACHE_DIR` and pre-downloads the datasets, but
-the `run.sh` wrappers do not allowlist that variable, so offline you should start an example with
+separately, one `--filter` per process through `quality/run_filtered_test.sh`). `deno check .`
+type-checks everything. Each example has a quick mode, for example
+`XOR_QUICK=1 ./xor_classification/run.sh`; `quality.sh` lists them all. The image caches the NEAT-AI
+WASM bundle in `NEAT_AI_WASM_CACHE_DIR` and pre-downloads the datasets, but the `run.sh` wrappers do
+not allowlist that variable, so offline you should start an example with
 `deno run -A <dir>/<example>.ts` instead. The optional NEAT-AI-Discovery library and NEAT-AI-scorer
 binary are not in the image; those paths skip or fall back to WASM.
 
