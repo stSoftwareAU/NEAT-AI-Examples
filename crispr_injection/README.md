@@ -52,7 +52,8 @@ flowchart LR
    `timeoutMinutes: 15` backstop fires (bumped from 5 → 15 for the Refresh-2026-05 re-evolution
    under [#373](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/373); both phases still exit
    via `targetError` well before the cap).
-3. Splice the hand-crafted edit gene into a JSON snapshot of the pre-injection champion.
+3. Splice the hand-crafted edit gene into a JSON snapshot of the pre-injection champion, using the
+   export's canonical neuron names to connect the gene to `output-0`.
 4. Phase 2 — evolve the spliced creature with a second `Creature.evolveDir(...)` call.
 5. Render a single SVG with the gene topology on top and a before-vs-after milestone summary panel
    below, sourced from the two phases' `EvolveDirSummary` records.
@@ -81,6 +82,14 @@ The hand-crafted **edit gene** (`createGene()`) is preserved verbatim from the o
 remains exported. It captures the topological insight that pure weight mutation alone cannot reach:
 two TANH hidden neurons plus the saturating input/output synapses that wire them. The `injectGene`
 helper still splices that gene into a host JSON in a deterministic, idempotent way.
+
+`spliceGeneIntoChampion` takes a live champion, projects it with the shared
+`common/legacy_types.ts::legacyJSONFromCreature` helper, and returns a validated creature without
+changing the champion. The projection uses the creature export's neuron names, including `output-0`
+when the live output has no UUID. This keeps both gene-to-output edges connected for
+constructor-built champions, with or without existing hidden neurons, as well as champions loaded
+from an export. The host's existing connections, weights, biases and activation functions survive
+the splice.
 
 This audit replaces the **runner** with a two-phase `evolveDir` flow — but the gene + the splicer
 are still here, and the test suite still verifies that `injectGene` adds the gene's hidden neurons,

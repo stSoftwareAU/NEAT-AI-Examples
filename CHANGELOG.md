@@ -112,9 +112,15 @@ full rationale is one click away.
 
 ### Fixed
 
+- The CRISPR injection example uses exported neuron names when projecting live champions, so an
+  output without a UUID no longer leaves `gene-hidden-0` with no outward connections (#946).
+
 - CI builds the Backpropagation training library for the baseline x86-64 CPU instead of the build
   runner's own (`target-cpu=native`), so unit tests on a runner with an older CPU no longer crash
   with an illegal instruction (#913).
+
+- CI now does the same for NEAT-AI's own `libneat_ai`, so the unit-test and example jobs no longer
+  stop with an illegal instruction on a runner that lacks the build runner's CPU features (#946).
 
 ### Removed
 

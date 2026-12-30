@@ -265,6 +265,7 @@ reinventing equivalent logic in a new example.
 | `common/chart_axis.ts`                 | Shared axis renderers (`renderXAxis` / `renderLeftAxis` / `renderRightAxis`, with label, group class and integer-tick mode as parameters) (from [#776](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/776)).                                                                                                                                                                                                                                                                        |
 | `common/chart_run_boundaries.ts`       | Shared run-boundary detection (`detectRunBoundaries`), run segmentation (`segmentSamplesByRun`) and `<g class="run-boundaries">` emission (`renderRunBoundaries`) for both multi-run renderers (from [#780](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/780)).                                                                                                                                                                                                                   |
 | `common/svg_text.ts`                   | Shared XML escaping (`escapeText` / `escapeAttr`) and deterministic number formatting (`fmt` two decimals, `formatScore` three) for every SVG emitter under `common/` (from [#778](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/778)).                                                                                                                                                                                                                                            |
+| `common/legacy_types.ts`               | Index-based creature JSON types, plus `legacyJSONFromCreature`, which projects a live creature with the neuron names its export uses (from [#946](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/946)).                                                                                                                                                                                                                                                                             |
 
 ### `common/data_cache.ts`
 
@@ -380,6 +381,8 @@ common/
   chart_run_boundaries_test.ts     — Unit tests for the shared run-boundary helpers
   svg_text.ts                      — Shared XML escaping + deterministic SVG number formatting
   svg_text_test.ts                 — Unit tests for the shared SVG text/number helpers
+  legacy_types.ts                  — Index-based creature JSON types and live-creature projection
+  legacy_types_test.ts             — Unit tests for the legacy creature JSON helpers
 
 crossover/
   crossover_example.ts             — Example: breed two creatures (crossover)

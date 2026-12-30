@@ -43,6 +43,7 @@ import { createDeterministicRandom } from "../common/deterministic_random.ts";
 import {
   asCreatureExport,
   type LegacyCreatureJSON,
+  legacyJSONFromCreature,
   type LegacyNeuron,
   type LegacySynapse,
 } from "../common/legacy_types.ts";
@@ -613,6 +614,19 @@ async function runEvolveDirPhase(
 }
 
 /**
+ * Splice `gene` into a live `champion` and return the result as a fresh
+ * {@link Creature}. The champion is projected to its JSON form, the gene
+ * is injected there, and the spliced JSON is validated. The champion is
+ * not mutated.
+ */
+export function spliceGeneIntoChampion(champion: Creature, gene: InjectedGene): Creature {
+  const hostJSON = legacyJSONFromCreature(champion);
+  const spliced = Creature.fromJSON(asCreatureExport(injectGene(hostJSON, gene)));
+  spliced.validate();
+  return spliced;
+}
+
+/**
  * Run the CRISPR injection demo end-to-end:
  *
  *   1. Phase 1 — evolve a minimal `new Creature(INPUT_COUNT, OUTPUT_COUNT)`
@@ -632,45 +646,13 @@ export async function runCrisprInjectionEvolution(
   const preSeed = new Creature(INPUT_COUNT, OUTPUT_COUNT);
   const pre = await runEvolveDirPhase(preSeed, dataDir, config, 0);
 
-  // Splice the gene into the pre-injection champion (via its JSON form
-  // so the gene's UUID-keyed primitives keep their contract) and feed
-  // the result back into a fresh `Creature` for the second phase.
-  const preChampionJSON = legacyJSONFromCreature(pre.champion);
-  const injectedJSON = injectGene(preChampionJSON, createGene());
-  const injectedCreature = Creature.fromJSON(asCreatureExport(injectedJSON));
-  injectedCreature.validate();
+  // Splice the gene into the pre-injection champion (see
+  // spliceGeneIntoChampion) and feed the result into the second phase.
+  const injectedCreature = spliceGeneIntoChampion(pre.champion, createGene());
 
   const post = await runEvolveDirPhase(injectedCreature, dataDir, config, 1);
 
   return { pre, post, champion: post.champion };
-}
-
-/**
- * Best-effort projection of a live {@link Creature} into the
- * {@link LegacyCreatureJSON} shape consumed by {@link injectGene}.
- * Uses the creature's neuron/synapse arrays so weights / squashes /
- * biases / UUIDs survive the round-trip.
- */
-function legacyJSONFromCreature(creature: Creature): LegacyCreatureJSON {
-  const neurons: LegacyNeuron[] = creature.neurons.map((n, i) => ({
-    type: n.type as LegacyNeuron["type"],
-    squash: n.squash,
-    index: i,
-    bias: n.bias,
-    uuid: n.uuid ?? `auto-${i}`,
-  }));
-  const synapses: LegacySynapse[] = creature.synapses.map((s) => ({
-    from: s.from,
-    to: s.to,
-    weight: s.weight,
-    ...(s.type ? { type: s.type as LegacySynapse["type"] } : {}),
-  }));
-  return {
-    neurons,
-    synapses,
-    input: creature.input,
-    output: creature.output,
-  };
 }
 
 /* ------------------------------------------------------------------ */

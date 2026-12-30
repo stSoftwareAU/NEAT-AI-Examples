@@ -30,6 +30,7 @@ import {
   OUTPUT_COUNT,
   runCrisprExperiment,
   runCrisprInjectionEvolution,
+  spliceGeneIntoChampion,
   SYNTHETIC_CONFIG,
 } from "./crispr_injection.ts";
 import type { EvolveDirSummary } from "../common/evolve_dir_summary.ts";
@@ -117,6 +118,80 @@ Deno.test("injectGene does not mutate the host JSON", () => {
   injectGene(host, createGene());
   assertEquals(host.neurons.length, beforeNeuronCount);
   assertEquals(host.synapses.length, beforeSynapseCount);
+});
+
+/** A synapse reduced to the fields the splice contract is stated in. */
+interface NamedEdge {
+  from: string;
+  to: string;
+  weight: number;
+}
+
+/** The six synapses the gene adds around its two hidden neurons. */
+const EXPECTED_GENE_EDGES: readonly NamedEdge[] = [
+  { from: "input-0", to: "gene-hidden-0", weight: 4 },
+  { from: "input-1", to: "gene-hidden-0", weight: -3.5 },
+  { from: "input-0", to: "gene-hidden-1", weight: -3 },
+  { from: "input-1", to: "gene-hidden-1", weight: 3.5 },
+  { from: "gene-hidden-0", to: "output-0", weight: 5 },
+  { from: "gene-hidden-1", to: "output-0", weight: 5 },
+];
+
+/** Names each exported synapse by its neuron UUIDs. */
+function nameSynapses(
+  synapses: readonly { fromUUID?: string; toUUID?: string; weight: number }[],
+): NamedEdge[] {
+  return synapses.map((s) => ({ from: s.fromUUID ?? "", to: s.toUUID ?? "", weight: s.weight }));
+}
+
+function sortEdges(edges: readonly NamedEdge[]): NamedEdge[] {
+  const key = (e: NamedEdge) => `${e.from}->${e.to}`;
+  return [...edges].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+}
+
+/**
+ * Checks the splice's wiring, activation and preservation of the champion.
+ */
+function assertSpliceWiresGene(champion: Creature): void {
+  champion.validate();
+  const before = champion.exportJSON();
+  const spliced = spliceGeneIntoChampion(champion, createGene());
+  spliced.validate();
+  assertEquals(spliced.input, champion.input);
+  assertEquals(spliced.output, champion.output);
+
+  const isGene = (uuid: string) => (GENE_NEURON_UUIDS as readonly string[]).includes(uuid);
+  const touchesGene = (e: NamedEdge) => isGene(e.from) || isGene(e.to);
+  const after = spliced.exportJSON();
+  const splicedEdges = nameSynapses(after.synapses);
+  assertEquals(sortEdges(splicedEdges.filter(touchesGene)), sortEdges(EXPECTED_GENE_EDGES));
+  assertEquals(
+    sortEdges(splicedEdges.filter((e) => !touchesGene(e))),
+    sortEdges(nameSynapses(before.synapses)),
+  );
+  assertEquals(after.neurons.filter((n) => !isGene(n.uuid!)), before.neurons);
+
+  for (const input of [[0, 0], [1, -1], [-0.25, 0.75]]) {
+    const output = spliced.activate(new Float32Array(input));
+    assertEquals(output.length, OUTPUT_COUNT);
+    assert(output.every(Number.isFinite), "spliced activation must be finite");
+  }
+  assertEquals(champion.exportJSON(), before, "splicing must leave the champion unchanged");
+}
+
+Deno.test("spliceGeneIntoChampion wires the gene into a minimal constructor-built champion", () => {
+  const champion = new Creature(INPUT_COUNT, OUTPUT_COUNT);
+  assertSpliceWiresGene(champion);
+});
+
+Deno.test("spliceGeneIntoChampion wires the gene into a champion with a hidden layer", () => {
+  const champion = new Creature(INPUT_COUNT, OUTPUT_COUNT, { layers: [{ count: 2 }] });
+  assertSpliceWiresGene(champion);
+});
+
+Deno.test("spliceGeneIntoChampion wires the gene into a round-tripped champion (control)", () => {
+  const champion = Creature.fromJSON(new Creature(INPUT_COUNT, OUTPUT_COUNT).exportJSON());
+  assertSpliceWiresGene(champion);
 });
 
 Deno.test("mutateMember perturbs synapse weights without altering structure", () => {
