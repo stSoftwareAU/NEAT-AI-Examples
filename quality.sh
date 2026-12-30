@@ -214,6 +214,8 @@ echo "GitHub Actions runners are CPU-only; tests use timeoutMinutes: 0"
 echo "and discoverySampleRate: -1 so evolveDir never schedules Discovery."
 echo "----------------------------------------"
 
+# Each filter runs through quality/run_filtered_test.sh: `deno test --filter`
+# exits 0 when nothing matches, so a stale filter would silently run no test (#948).
 EVOLVE_INTEGRATION_FILTERS=(
   "evolveResultToMultiRunSample carries"
   "evolveMnistClassifier returns finite"
@@ -221,14 +223,13 @@ EVOLVE_INTEGRATION_FILTERS=(
   "--fresh wipes"
   "rejects --target-error"
   "DEFAULT_MULTI_RUN_TARGET_ERROR"
-  "--timeout override"
+  "reports argv --timeout"
 )
 
 EVOLVE_INTEGRATION_FAILED=0
 for filter in "${EVOLVE_INTEGRATION_FILTERS[@]}"; do
-  if ! deno test "${DENO_TEST_FLAGS[@]}" \
-    mnist_classification/evolve_integration_test.ts \
-    --filter "${filter}"; then
+  if ! ./quality/run_filtered_test.sh mnist_classification/evolve_integration_test.ts \
+    "${filter}" "${DENO_TEST_FLAGS[@]}"; then
     EVOLVE_INTEGRATION_FAILED=1
   fi
 done
@@ -250,6 +251,7 @@ echo "Same evolveDir constraints as above; both the working root and the"
 echo "recorded-artefact base dir are temp directories (issue #727)."
 echo "----------------------------------------"
 
+# Same wrapper as above: a filter that runs no test fails instead of passing (#948).
 EXPLORATION_CAMPAIGN_FILTERS=(
   "records one phase per schedule entry"
   "resumes from the persisted champion"
@@ -260,9 +262,8 @@ EXPLORATION_CAMPAIGN_FILTERS=(
 
 EXPLORATION_CAMPAIGN_FAILED=0
 for filter in "${EXPLORATION_CAMPAIGN_FILTERS[@]}"; do
-  if ! deno test "${DENO_TEST_FLAGS[@]}" \
-    mnist_classification/exploration_campaign_driver_test.ts \
-    --filter "${filter}"; then
+  if ! ./quality/run_filtered_test.sh mnist_classification/exploration_campaign_driver_test.ts \
+    "${filter}" "${DENO_TEST_FLAGS[@]}"; then
     EXPLORATION_CAMPAIGN_FAILED=1
   fi
 done

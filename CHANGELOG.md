@@ -112,6 +112,9 @@ full rationale is one click away.
 
 ### Fixed
 
+- The MNIST `--timeout` integration test runs again in CI and `quality.sh`: its filter matched no
+  test name. A filtered test run that runs no test now fails (#948).
+
 - The CRISPR injection example uses exported neuron names when projecting live champions, so an
   output without a UUID no longer leaves `gene-hidden-0` with no outward connections (#946).
 
