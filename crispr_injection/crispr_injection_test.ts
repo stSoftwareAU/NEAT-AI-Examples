@@ -37,6 +37,7 @@ import {
 import type { EvolveDirSummary } from "../common/evolve_dir_summary.ts";
 import { generateSyntheticData } from "../common/synthetic_data.ts";
 import { asCreatureExport, legacyJSONFromCreature } from "../common/legacy_types.ts";
+import { makeCreatureExport } from "../common/creature_export_fixture.ts";
 import { GENE_TOPOLOGY_CLASS, MILESTONE_PANEL_CLASS, renderCrisprInjectionSvg } from "./svg.ts";
 
 Deno.test("createTargetCreature builds a 2→2-hidden-TANH→1 creature", () => {
@@ -305,6 +306,69 @@ Deno.test("spliceGeneIntoChampion preserves a champion's constants and their con
   }
   assertEquals(champion.exportJSON(), before);
 });
+
+for (const internalEdges of [false, true]) {
+  Deno.test(
+    `spliceGeneIntoChampion preserves compacted gene constants with ${
+      internalEdges ? "internal" : "input"
+    } gene edges during repeated injection`,
+    () => {
+      for (const constantUUID of GENE_NEURON_UUIDS) {
+        const fixture = makeCreatureExport({ input: INPUT_COUNT, output: OUTPUT_COUNT, hidden: 1 });
+        const constant = { ...fixture.neurons[0], type: "constant" as const };
+        const previousUUID = constant.uuid;
+        constant.uuid = constantUUID;
+        constant.bias = 1.25;
+        delete constant.squash;
+        fixture.neurons[0] = constant;
+        fixture.synapses = fixture.synapses.filter((s) => s.toUUID !== previousUUID);
+        for (const synapse of fixture.synapses) {
+          if (synapse.fromUUID === previousUUID) {
+            synapse.fromUUID = constantUUID;
+            synapse.weight = 2;
+          }
+        }
+        const champion = Creature.fromJSON(fixture);
+        champion.validate();
+        const before = champion.exportJSON();
+        const gene = createGene();
+        const otherUUID = GENE_NEURON_UUIDS.find((uuid) => uuid !== constantUUID)!;
+        if (internalEdges) {
+          gene.internalSynapses = [
+            { fromUUID: otherUUID, toUUID: constantUUID, weight: 0.75 },
+            { fromUUID: constantUUID, toUUID: otherUUID, weight: -0.5 },
+          ];
+        }
+        let current = champion;
+        for (let injection = 0; injection < 2; injection++) {
+          current = spliceGeneIntoChampion(current, gene);
+          current.validate();
+          const after = current.exportJSON();
+          assertEquals(after.neurons.find((n) => n.uuid === constantUUID), constant);
+          assert(!after.synapses.some((s) => s.toUUID === constantUUID));
+          for (const edge of nameSynapses(before.synapses)) {
+            assert(
+              nameSynapses(after.synapses).some((s) =>
+                s.from === edge.from && s.to === edge.to && s.weight === edge.weight
+              ),
+            );
+          }
+          if (internalEdges) {
+            assert(
+              after.synapses.some((s) =>
+                s.fromUUID === constantUUID && s.toUUID === otherUUID && s.weight === -0.5
+              ),
+            );
+          }
+          const output = current.activate(new Float32Array(INPUT_COUNT));
+          assertEquals(output.length, OUTPUT_COUNT);
+          assert(output.every(Number.isFinite));
+        }
+        assertEquals(champion.exportJSON(), before, "splicing must leave the champion unchanged");
+      }
+    },
+  );
+}
 
 Deno.test("mutateMember perturbs synapse weights without altering structure", () => {
   let count = 0;

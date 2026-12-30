@@ -1,7 +1,9 @@
 ## Summary
 
 Retain host constant neurons during gene injection, preserving their biases, outgoing weights and
-downstream connectivity. Add regressions for the JSON splicer and both live-champion callers.
+downstream connectivity. Skip new gene edges targeting retained constants, including gene neurons
+converted to constants by compaction. Add regressions for the JSON splicer and both live-champion
+callers, including repeated injection after compaction.
 
 Closes #950
 
@@ -21,6 +23,9 @@ Closes #950
   live host first, then exercise both its canonical projection and interleaved legacy JSON.
 - Empty-gene splicing preserves outputs. Real genes may intentionally change outputs; their tests
   check preserved host structure, gene connections, validation and finite activation.
+- All new gene-edge insertion rejects constant destinations, including internal-gene edges. A
+  retained constant with a gene UUID keeps its bias and existing outgoing connections; it may still
+  supply new outgoing gene edges. Both live callers support repeated injection in this case.
 
 ### Undiscoverable Facts
 
@@ -55,21 +60,33 @@ Closes #950
   wiring.
 - Added `spliceCrisprGene — preserves host constants and their outgoing connections` in
   `tsp_two_opt/hybrid_test.ts`, covering the controller's real arity and live splice path.
-- Before the production fix, all three new tests failed against the unchanged default-branch code
-  with `ValidationError: hidden neuron host-hidden-1 has no inward connections` (CRISPR) or
+- Added three regressions for compacted gene constants through both live callers. Each gene UUID is
+  exercised as a constant with bias 1.25 and outgoing weight 2, with two successive injections,
+  preserved host edges and constant properties, no inward constant edges, validation and finite
+  activation. The CRISPR tests cover both input edges and internal-gene edges, including an allowed
+  outgoing internal edge from the constant. Fixtures start from `makeCreatureExport`.
+- All three follow-up regressions failed against the original branch head with
+  `TopologyError: 'constant' neuron … has inward connections`. They pass with the constant-target
+  guard, closing all three pre-PR verifier findings in required item 1.
+- Before the initial production fix, the three original constant-preservation tests failed against
+  the unchanged default-branch code with
+  `ValidationError: hidden neuron host-hidden-1 has no inward connections` (CRISPR) or
   `ValidationError: hidden neuron host-hidden has no inward connections` (TSP). They pass after the
   fix. Existing tests and assertions were retained.
 - Deno formatting, linting and type checking passed for the changed files and the TSP caller.
-- The focused suite passed **75 tests**: `common/legacy_types_test.ts`,
+- The focused suite passed **78 tests** after the verifier fix: `common/legacy_types_test.ts`,
   `crispr_injection/crispr_injection_test.ts`, `tsp_two_opt/hybrid_test.ts`,
   `tsp_two_opt/agent_test.ts`, `tsp_two_opt/environment_test.ts` and
   `tsp_two_opt/tsp_two_opt_test.ts`. It used
   `deno test --frozen --allow-read --allow-write
   --allow-env --allow-net --allow-ffi --allow-run=df,bash,git,deno`
-  with stdin from `/dev/null`.
-- `timeout 900 ./quality.sh < /dev/null` **exited 124** during Adaptive Mutation. Formatting, Bash
-  syntax, Deno pin, lint, type checking, **1,559 parallel tests (75 steps)** and both isolated MNIST
-  test groups passed. The CRISPR example and both TSP Two-Opt examples passed.
+  with stdin from `/dev/null`, `NEAT_AI_LIB_PATH` pointing at the pinned native build and
+  `NEAT_AI_BACKPROP_LIB_PATH` pointing at the installed backpropagation library. Earlier attempts
+  without these paths failed because the libraries could not be found.
+- Before this follow-up, `timeout 900 ./quality.sh < /dev/null` **exited 124** during Adaptive
+  Mutation. Formatting, Bash syntax, Deno pin, lint, type checking, **1,559 parallel tests (75
+  steps)** and both isolated MNIST test groups passed. The CRISPR example and both TSP Two-Opt
+  examples passed.
 - The MNIST example failed downloading `t10k-images-idx3-ubyte.gz` from Google Storage. A direct
   Deno fetch confirmed the cause: `client error (Connect): unsuccessful tunnel`. Generated chart
   changes were restored.

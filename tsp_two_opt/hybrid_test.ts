@@ -136,6 +136,48 @@ Deno.test("buildTspEditGene — rejects a host with fewer than 2 outputs", () =>
   assert(threw, "buildTspEditGene must reject hosts with < 2 outputs");
 });
 
+Deno.test("spliceCrisprGene — preserves compacted gene constants during repeated injection", () => {
+  for (const constantUUID of TSP_GENE_NEURON_UUIDS) {
+    const fixture = makeCreatureExport({ input: INPUT_COUNT, output: OUTPUT_COUNT, hidden: 1 });
+    const constant = { ...fixture.neurons[0], type: "constant" as const };
+    const previousUUID = constant.uuid;
+    constant.uuid = constantUUID;
+    constant.bias = 1.25;
+    delete constant.squash;
+    fixture.neurons[0] = constant;
+    fixture.synapses = fixture.synapses.filter((s) => s.toUUID !== previousUUID);
+    for (const synapse of fixture.synapses) {
+      if (synapse.fromUUID === previousUUID) {
+        synapse.fromUUID = constantUUID;
+        synapse.weight = 2;
+      }
+    }
+    const host = Creature.fromJSON(fixture);
+    host.validate();
+    const before = host.exportJSON();
+    let current = host;
+    for (let injection = 0; injection < 2; injection++) {
+      const { spliced } = spliceCrisprGene(current);
+      spliced.validate();
+      const after = spliced.exportJSON();
+      assertEquals(after.neurons.find((n) => n.uuid === constantUUID), constant);
+      assert(!after.synapses.some((s) => s.toUUID === constantUUID));
+      for (const edge of before.synapses) {
+        assert(
+          after.synapses.some((s) =>
+            s.fromUUID === edge.fromUUID && s.toUUID === edge.toUUID && s.weight === edge.weight
+          ),
+        );
+      }
+      const output = spliced.activate(new Float32Array(INPUT_COUNT));
+      assertEquals(output.length, OUTPUT_COUNT);
+      assert(output.every(Number.isFinite));
+      current = spliced;
+    }
+    assertEquals(host.exportJSON(), before, "splicing must leave the host unchanged");
+  }
+});
+
 /* ------------------------------------------------------------------ */
 /*  MH acceptance tests                                                */
 /* ------------------------------------------------------------------ */

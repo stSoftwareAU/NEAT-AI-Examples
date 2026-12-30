@@ -304,7 +304,8 @@ export function createGene(): InjectedGene {
  * Splices the gene's hidden neurons and synapses into the host JSON.
  *
  * Host hidden and constant neurons retain their relative order before the
- * new gene neurons. Host biases and synapses survive reindexing.
+ * new gene neurons. Host biases and synapses survive reindexing. Gene edges
+ * targeting retained constants are skipped, including compacted gene neurons.
  *
  * Returns a new {@link LegacyCreatureJSON} — the input is not mutated.
  */
@@ -354,6 +355,8 @@ export function injectGene(host: LegacyCreatureJSON, gene: InjectedGene): Legacy
   // Add gene synapses, deduplicating against any host edges already present.
   const seen = new Set(synapses.map((s) => `${s.from}->${s.to}`));
   const addEdge = (from: number, to: number, weight: number) => {
+    // Compaction can retain a gene UUID on a constant, which cannot accept inward edges.
+    if (merged[to].type === "constant") return;
     const key = `${from}->${to}`;
     if (seen.has(key)) return;
     seen.add(key);
