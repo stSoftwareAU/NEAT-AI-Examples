@@ -42,6 +42,18 @@ error, generations) in a few minutes, using the smallest complete program in thi
 
 ### What you need
 
+[Getting Started](getting_started/README.md) is in Rust, and needs only [Rust](https://rustup.rs/)
+and this repository:
+
+```bash
+git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
+cd NEAT-AI-Examples
+cargo run --release --example getting_started
+```
+
+The other examples are still in TypeScript, and move to Rust one by one
+([#930](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/930)). They need more:
+
 1. **[Deno](https://deno.land/) 2.x**, which runs the TypeScript examples. NEAT-AI's TypeScript is
    downloaded automatically from [JSR](https://jsr.io/@stsoftware/neat-ai) the first time you run an
    example.
@@ -60,7 +72,7 @@ git clone https://github.com/stSoftwareAU/NEAT-AI-scorer            # optional: 
 git clone https://github.com/stSoftwareAU/NEAT-AI-Discovery         # optional: Discovery examples
 git clone https://github.com/stSoftwareAU/NEAT-AI-Ockham            # optional: Ockham Pruning example
 cd NEAT-AI-Examples
-./getting_started/run.sh
+./xor_classification/run.sh
 ```
 
 The NEAT-AI clone is required only to build NEAT-AI's Rust library, `libneat_ai`; the TypeScript
@@ -274,7 +286,7 @@ flowchart TB
 
 | Example                                                               | Paradigm      | What it shows                                                                                                                                                                                                                                             | How to run                      |
 | --------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| [👋 Getting Started](getting_started/README.md)                       | 📊 supervised | The smallest complete program: create a random network, evolve it on XOR with `evolveDataSet`, ask it for answers, then save and reload it. Start here.                                                                                                   | `./getting_started/run.sh`      |
+| [👋 Getting Started](getting_started/README.md)                       | 📊 supervised | The smallest complete program, and the first in Rust: make a random network, evolve it on XOR, ask it for answers, then save it and load it again. Start here.                                                                                            | one `cargo` command             |
 | [🧠 XOR](xor_classification/README.md)                                | 📊 supervised | The "Hello World" of neuroevolution — evolve a tiny network that learns the XOR truth table, plus a milestone-stats chart of best score and topology growth at the milestone generations returned by `evolveDir`.                                         | `./xor_classification/run.sh`   |
 | [🎢 Cart-Pole](cart_pole/README.md)                                   | 🎮 agent      | Evolve a controller that balances an inverted pole on a moving cart, render the run as an SVG strip, and chart the `evolverl_milestone` stats (best score, neuron / synapse counts) at each milestone generation.                                         | `./cart_pole/run.sh`            |
 | [🚀 Lunar Lander](lunar_lander/README.md)                             | 🎮 agent      | Evolve a controller that lands a 2D lunar lander softly on a marked pad with limited fuel, plus a milestone-stats chart of best score and topology growth at the `evolverl_milestone` generations emitted by `evolveRL`.                                  | `./lunar_lander/run.sh`         |

@@ -125,6 +125,18 @@ else
   FAILED=1
 fi
 
+# --- Rust ---
+# The examples that are in Rust already (Issue #930): their format, lints and
+# tests, then a run of each program.
+# shellcheck disable=SC2329 # run_example calls it.
+rust_examples() {
+  cargo fmt --check &&
+    cargo clippy --locked --release --all-targets -- -D warnings &&
+    cargo test --locked --release --all-targets &&
+    cargo run --locked --release --example getting_started
+}
+run_example "Rust examples" rust_examples
+
 # --- Linting ---
 echo "----------------------------------------"
 echo "Running: Deno Lint"
@@ -312,9 +324,6 @@ exec "${DENO_BIN}" "\$@"
 EOF
 chmod +x "${DENO_WRAPPER_DIR}/deno"
 export PATH="${DENO_WRAPPER_DIR}:${PATH}"
-
-# Run the Getting Started example (the beginner's first program)
-run_example "Getting Started Example" "./getting_started/run.sh"
 
 # Run the Ockham Pruning example (NEAT-AI-Ockham trims an evolved champion)
 run_example "Ockham Pruning Example" "./ockham_pruning/run.sh"

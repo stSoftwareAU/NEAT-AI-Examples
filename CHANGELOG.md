@@ -11,6 +11,11 @@ full rationale is one click away.
 
 ### Added
 
+- `getting_started/` is a Rust program, the first of the examples to move. Run it with
+  `cargo run --release --example getting_started`. It needs only Rust and this repository; its
+  `run.sh` is gone (#931).
+- A Cargo workspace pinned to a NEAT-AI release, and a CI job in `quality.yml` that checks, tests
+  and runs the Rust examples (#931).
 - `common/ensure_neat_ai_library.sh` — every runner now finds or builds NEAT-AI's own Rust library,
   `libneat_ai`, and stops with instructions when it is missing (#944).
 - A CI job in `quality.yml` that builds `libneat_ai` once, from the NEAT-AI release `deno.json`
