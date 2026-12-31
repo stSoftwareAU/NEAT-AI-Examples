@@ -132,6 +132,8 @@ full rationale is one click away.
 
 ### Removed
 
+- `getting_started/hello_neat.ts` and its four tests. The Rust program and its two tests replace
+  them (#931).
 - The `CATEGORICAL_ERROR` scorer probe call, the `MNIST_REQUIRE_NATIVE_SCORER` switch, and the
   options NEAT-AI no longer reads: `addNeuronRate` and the evolve-level `trialSeed` (#906).
 
