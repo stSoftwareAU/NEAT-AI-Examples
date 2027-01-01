@@ -526,8 +526,6 @@ The [`common/`](common/) module provides the building blocks every example reuse
 
 - 🎲 **`deterministic_random.ts`** — splitmix32-style seeded PRNG (pseudorandom number generator) so
   runs are reproducible across machines.
-- 📊 **`synthetic_data.ts`** — `generateSyntheticData` and `scoreCreature`. Each example picks its
-  own seed so data sets are independent but deterministic.
 - 📁 **`working_dirs.ts`** — `setupWorkingDirs` creates `data/`, `creatures/`, and `output/`
   subdirectories under a per-example hidden root and clears `output/` on each run.
 - 🐘 **`large_creature.ts`** — `buildLargeCreature(opts)` constructs a deterministic creature with
@@ -538,7 +536,6 @@ The [`common/`](common/) module provides the building blocks every example reuse
 flowchart BT
     subgraph common ["📦 common/"]
         RNG["🎲 deterministic_random.ts<br/>Seeded PRNG"]
-        DATA["📊 synthetic_data.ts<br/>Data generation & scoring"]
         DIRS["📁 working_dirs.ts<br/>Directory setup"]
     end
 
@@ -558,7 +555,6 @@ flowchart BT
         MEME["🧠 memetic_evolution/"]
     end
 
-    RNG --> DATA
     common --> XOR
     common --> CART
     common --> LUNAR
@@ -576,7 +572,6 @@ flowchart BT
     style common fill:#fff3cd,stroke:#f5a623,color:#333
     style examples fill:#d4edda,stroke:#28a745,color:#333
     style RNG fill:#f5a623,stroke:#333,color:#fff
-    style DATA fill:#f5a623,stroke:#333,color:#fff
     style DIRS fill:#f5a623,stroke:#333,color:#fff
 ```
 
@@ -831,7 +826,7 @@ deno check **/*.ts
 
 # Benchmarks (run in isolation, not part of quality.sh)
 deno bench --allow-read --allow-write --allow-env
-deno bench --allow-read --allow-write --allow-env discovery_at_scale/
+deno bench --allow-read --allow-write --allow-env lunar_lander/
 ```
 
 The formatter (configured in [`deno.json`](deno.json)) uses 2-space indentation, 100-character line

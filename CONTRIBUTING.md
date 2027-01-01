@@ -115,7 +115,7 @@ mkdir my_example
 Create `my_example/my_example.ts` with the core logic. Import shared utilities from `common/`:
 
 ```ts
-import { generateSyntheticData, scoreCreature } from "../common/synthetic_data.ts";
+import { createDeterministicRandom } from "../common/deterministic_random.ts";
 import { setupWorkingDirs } from "../common/working_dirs.ts";
 ```
 

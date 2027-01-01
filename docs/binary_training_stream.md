@@ -20,21 +20,22 @@ creature with `I` inputs and `O` outputs, every record is:
 ```
 
 - **Stride** is `(I + O) * 4` bytes, fixed.
-- **Records per file** is configurable (`recordsPerFile` in `SyntheticConfig`); a dataset can be
-  split across `synthetic_0000.bin`, `synthetic_0001.bin`, …
+- **Records per file** is free: a dataset can be one file, or be split across as many `.bin` files
+  as you like.
 - **No headers, no padding, no separators.** The file size is exactly `records × (I + O) × 4` bytes.
 
-The writer side is `common/synthetic_data.ts::generateSyntheticData(...)`:
+The writer side is `training_data::write` in `common/training_data.rs`:
 
-```ts
-const buffer = new Uint8Array(bytesPerRecord * batchSize);
-const view = new Float32Array(buffer.buffer);
-// fill view[...] with inputs and target outputs
-Deno.writeFileSync(filePath, buffer);
+```rust
+let inputs: Vec<f32> = inputs.collect();
+let answers = teacher.activate(&inputs)?;
+bytes.extend(inputs.iter().chain(&answers).flat_map(|n| n.to_le_bytes()));
+// … and after the last record:
+fs::write(file, bytes)?;
 ```
 
 `xor_classification` and `mnist_classification` use the same shape directly — each writes its own
-file without going through `generateSyntheticData` — and the rest of the examples below delegate to
+file without going through `training_data::write` — and the rest of the examples below delegate to
 the shared helper.
 
 ## 🚀 Why binary is fast
@@ -70,8 +71,8 @@ benchmark on synthetic data would only re-derive it.
 ```mermaid
 flowchart LR
     A[🧬 Dataset]
-    B[📝 .bin writer<br/>generateSyntheticData]
-    C[💾 chunked .bin files<br/>synthetic_0000.bin …]
+    B[📝 .bin writer<br/>training_data::write]
+    C[💾 .bin file<br/>training.bin]
     D[🚀 creature.evolveDir<br/>WASM evaluator]
     E[🎯 fitness score]
 
@@ -85,9 +86,9 @@ Reading direction:
 
 1. The example produces a deterministic `Float32` record stream (inputs + targets) using a seeded
    PRNG.
-2. `generateSyntheticData` (or the example's own writer, as in `xor_classification` and
-   `mnist_classification`) packs the records into one or more `.bin` files in the example's hidden
-   working directory.
+2. `training_data::write` (or the example's own writer, as in `xor_classification` and
+   `mnist_classification`) packs the records into a `.bin` file in the example's hidden working
+   directory.
 3. `creature.evolveDir(dataDir, …)` (or `creature.scoreDir(dataDir, …)`) walks every `.bin` file in
    the directory and streams the bytes straight into the WASM evaluator. No JSON, no CSV, no parsing
    — just `Float32Array` views over the file bytes.
@@ -95,9 +96,8 @@ Reading direction:
 
 ## 📚 Examples that emit a `.bin` file
 
-These examples produce `.bin` chunks at runtime via the shared writer (`common/synthetic_data.ts`,
-or `common/training_data.rs` in Rust) or, in the XOR case, an inline writer that emits the identical
-format:
+These examples produce a `.bin` file at runtime via the shared writer (`common/training_data.rs`)
+or, in the XOR case, an inline writer that emits the identical format:
 
 | Example              | Writer                                     | Working directory                                                          |
 | -------------------- | ------------------------------------------ | -------------------------------------------------------------------------- |
@@ -145,7 +145,6 @@ to them.
 
 ## 🔗 See also
 
-- [`common/synthetic_data.ts`](../common/synthetic_data.ts) — the shared Float32-record writer.
 - [`common/training_data.rs`](../common/training_data.rs) — the writer that the Rust examples share.
 - [`xor_classification/xor_classification.rs`](../xor_classification/xor_classification.rs) — writes
   four records in the identical format, in a few lines of Rust.

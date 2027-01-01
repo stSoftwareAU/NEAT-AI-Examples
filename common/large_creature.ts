@@ -1,7 +1,7 @@
 /**
  * Shared builder for large, deterministic NEAT creatures.
  *
- * Discovery at scale and some tests need realistically-sized creatures with
+ * Some tests need realistically-sized creatures with
  * hundreds of hidden neurons and thousands of synapses (see issue #75).
  * `buildLargeCreature(opts)` returns such a creature
  * deterministically — the same seed and options produce a byte-identical

@@ -182,6 +182,9 @@ full rationale is one click away.
 
 ### Removed
 
+- `discovery_at_scale/discovery_at_scale.ts`, its `svg.ts`, its benchmark and its 27 tests. The Rust
+  program's four tests replace them. Nothing else used `common/synthetic_data.ts`, so it is gone
+  too, with its 8 tests (#933).
 - `synthetic_synapse/synthetic_synapse_example.ts`, its `svg.ts`, its benchmark and its 20 tests.
   The Rust program's two tests, and the tests of NEAT-AI and NEAT-AI-core, replace them. Nothing
   else used `common/feed_forward_network.ts`, or `writeBinaryDataset` and `generateNetworkDataset`
