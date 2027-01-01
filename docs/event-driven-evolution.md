@@ -17,7 +17,7 @@ is the difference between calling `evolveDir()` and calling `evolveRL()`.
 | [`mnist_classification`](../mnist_classification/README.md) | 📊 Supervised batch             | `Creature.evolveDir()` / `evolveDataSet()` |
 | [`xor_classification`](../xor_classification/README.md)     | 📊 Supervised batch             | `neat_ai::evolve` (Rust)                   |
 | [`stock_market`](../stock_market/README.md)                 | 📊 Supervised batch             | `Creature.evolveDir()` / `evolveDataSet()` |
-| [`cart_pole`](../cart_pole/README.md)                       | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
+| [`cart_pole`](../cart_pole/README.md)                       | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
 | [`mountain_car`](../mountain_car/README.md)                 | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
 | [`snake_game`](../snake_game/README.md)                     | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
 | [`maze_navigation`](../maze_navigation/README.md)           | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
@@ -93,7 +93,11 @@ creature's fitness is its mean episode return over `episodesPerCreature` rollout
 that rotates per generation, and the return maps onto NEAT-AI's non-negative error as
 `error = max(0, -reward)`: shape rewards so a perfect episode returns `0` and `targetError` reads
 naturally (`cart_pole` and `tsp_two_opt` both normalise the error into `[0, 1]`). It is the one
-event-driven API, and every event-driven example in this repository calls it.
+event-driven API of the TypeScript package.
+
+**In Rust** the adapter is a `neat_ai::episodes::Environment`: `reset(seed, observation)` and
+`step(output, observation)`, with the same optional caps. `Judge::Episodes` hands it to the same
+`evolve` that learns from data, with the same options. See [`cart_pole`](../cart_pole/README.md).
 
 **Telemetry is milestone-only.** With `statistics: true`, `evolveRL()` emits an `evolverl_milestone`
 event at each milestone generation (1, 2, 5, 10, 20, 50, 100, … then powers of ten) carrying the
@@ -105,14 +109,15 @@ record on why every-generation telemetry was retired in favour of milestone-only
 
 ## ✅ Migration status
 
-**All five reinforcement / event-driven examples are migrated.** Each drives `Creature.evolveRL()`
-with milestone-only telemetry (`evolverl_milestone` events plus the milestone sequence returned by
-the call); see [#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298) for the decision
-record. The per-example hand-rolled generation loops are gone.
+**All five reinforcement / event-driven examples are migrated.** Each drives `Creature.evolveRL()`,
+or in Rust `evolve` with `Judge::Episodes`, with milestone-only telemetry (`evolverl_milestone`
+events plus the milestone sequence returned by the call); see
+[#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298) for the decision record. The
+per-example hand-rolled generation loops are gone.
 
 | Example                                                    | Migration issue                                                                       |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [`cart_pole`](../cart_pole/cart_pole.ts)                   | [#236](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/236)                   |
+| [`cart_pole`](../cart_pole/cart_pole.rs)                   | [#236](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/236)                   |
 | [`mountain_car`](../mountain_car/mountain_car.ts)          | [#290](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/290) (supersedes #237) |
 | [`snake_game`](../snake_game/snake_game.ts)                | [#238](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/238)                   |
 | [`maze_navigation`](../maze_navigation/maze_navigation.ts) | [#239](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/239)                   |

@@ -48,9 +48,9 @@ error, generations) in a few minutes, using the smallest complete program in thi
 [Crossover](crossover/README.md), [MCMC Acceptance](mcmc_acceptance/README.md),
 [Memetic Evolution](memetic_evolution/README.md), [CRISPR Injection](crispr_injection/README.md),
 [Neuron Pruning](neuron_pruning/README.md), [Adaptive Mutation](adaptive_mutation/README.md),
-[Synthetic Synapse](synthetic_synapse/README.md) and
-[Discovery at Scale](discovery_at_scale/README.md) are in Rust, and need only
-[Rust](https://rustup.rs/) and this repository:
+[Synthetic Synapse](synthetic_synapse/README.md), [Discovery at Scale](discovery_at_scale/README.md)
+and [Cart-Pole](cart_pole/README.md) are in Rust, and need only [Rust](https://rustup.rs/) and this
+repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
@@ -69,6 +69,7 @@ cargo run --release --example neuron_pruning
 cargo run --release --example adaptive_mutation
 cargo run --release --example synthetic_synapse
 cargo run --release --example discovery_at_scale
+cargo run --release --example cart_pole
 ```
 
 The other examples are still in TypeScript, and move to Rust one by one
@@ -91,7 +92,7 @@ git clone https://github.com/stSoftwareAU/NEAT-AI-Backpropagation   # required: 
 git clone https://github.com/stSoftwareAU/NEAT-AI-scorer            # optional: fast native scoring
 git clone https://github.com/stSoftwareAU/NEAT-AI-Discovery         # optional: structural suggestions
 cd NEAT-AI-Examples
-./cart_pole/run.sh
+./stock_market/run.sh
 ```
 
 The NEAT-AI clone is required only to build NEAT-AI's Rust library, `libneat_ai`; the TypeScript
@@ -305,7 +306,7 @@ flowchart TB
 | ----------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
 | [👋 Getting Started](getting_started/README.md)       | 📊 supervised | The smallest complete program, and the first in Rust: make a random network, evolve it on XOR, ask it for answers, then save it and load it again. Start here.                                                           | one `cargo` command                                |
 | [🧠 XOR](xor_classification/README.md)                | 📊 supervised | The same problem with its data in a file. Every run carries on from the champion of the last one, and draws what the network answers between the four rows.                                                              | `cargo run --release --example xor_classification` |
-| [🎢 Cart-Pole](cart_pole/README.md)                   | 🎮 agent      | Evolve a controller that balances an inverted pole on a moving cart, render the run as an SVG strip, and chart the `evolverl_milestone` stats (best score, neuron / synapse counts) at each milestone generation.        | `./cart_pole/run.sh`                               |
+| [🎢 Cart-Pole](cart_pole/README.md)                   | 🎮 agent      | Evolve a network that keeps a pole upright on a moving cart, in a gusty wind, and hears only how long it went well. Then see what it does in a thousand new episodes.                                                    | `cargo run --release --example cart_pole`          |
 | [🚀 Lunar Lander](lunar_lander/README.md)             | 🎮 agent      | Evolve a controller that lands a 2D lunar lander softly on a marked pad with limited fuel, plus a milestone-stats chart of best score and topology growth at the `evolverl_milestone` generations emitted by `evolveRL`. | `./lunar_lander/run.sh`                            |
 | [🚗 Mountain Car](mountain_car/README.md)             | 🎮 agent      | Evolve a swing-up controller that drives an under-powered car up a sinusoidal hill to the goal flag.                                                                                                                     | `./mountain_car/run.sh`                            |
 | [🐍 Snake](snake_game/README.md)                      | 🎮 agent      | Evolve a controller that plays the classic Snake grid game and render the playthrough as an animated SVG.                                                                                                                | `./snake_game/run.sh`                              |
@@ -356,12 +357,12 @@ What the champion answers to every input from 0 to 1, after five runs that each 
 last one. It learned only the four corners; the rest is its own guess. See
 [xor_classification/README.md](xor_classification/README.md).
 
-### 🎢 Cart-Pole — balancing run
+### 🎢 Cart-Pole — the champion at work
 
-![Cart-Pole champion run — a horizontal strip of frames showing the cart sliding under a balanced inverted pole](docs/screenshots/cart_pole.svg)
+![The champion pushes a cart to the left and to the right so that the pole on it stays up](docs/screenshots/cart_pole.svg)
 
-A horizontal strip of simulation frames from the champion's run. Each frame shows the cart's
-position and the pole angle at that timestep.
+An episode that the champion had not played before, in a wind that is nearly twice as strong as its
+own pushes. Evolution took seven generations. See [cart_pole/README.md](cart_pole/README.md).
 
 ### 🚀 Lunar Lander — descent trajectory
 
@@ -817,7 +818,7 @@ contain both a step that executes workspace code (a local `./` composite action,
 deno test --no-check --allow-read --allow-write --allow-env
 
 # A single test file
-deno test --no-check --allow-read --allow-write --allow-env cart_pole/cart_pole_test.ts
+deno test --no-check --allow-read --allow-write --allow-env stock_market/stock_market_test.ts
 
 # Lint, format check, and type check
 deno lint

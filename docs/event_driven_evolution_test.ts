@@ -23,9 +23,12 @@ const RL_EXAMPLES = [
   { name: "lunar_lander", issue: 292 },
 ] as const;
 
+/** The event-driven examples that are in Rust already. Their API is `neat_ai::episodes`. */
+const RUST_EXAMPLES = ["cart_pole"];
+
 /** Every example the paradigm table must list as calling `evolveRL()`. */
 const EVOLVE_RL_EXAMPLES = [
-  ...RL_EXAMPLES.map(({ name }) => name),
+  ...RL_EXAMPLES.map(({ name }) => name).filter((name) => !RUST_EXAMPLES.includes(name)),
   "tsp_constructive",
   "tsp_two_opt",
 ];
@@ -79,6 +82,14 @@ Deno.test("paradigm table names evolveRL() for every reinforcement example", () 
         `Expected the ${name} row to name evolveRL() as its API, got: ${row}`,
       );
     }
+  }
+});
+
+Deno.test("paradigm table names neat_ai::episodes for the examples in Rust", () => {
+  for (const name of RUST_EXAMPLES) {
+    const rows = paradigmRowsFor(readDoc(), name);
+    assert(rows.length > 0, `Expected a paradigm-table row for ${name}`);
+    assert(rows.every((row) => row.includes("neat_ai::episodes")), rows.join("\n"));
   }
 });
 

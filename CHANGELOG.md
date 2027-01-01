@@ -56,6 +56,11 @@ full rationale is one click away.
   `cargo run --release --example discovery_at_scale`. It now copies six networks of growing size in
   place of one, and shows how much smaller its own are and where 500 generations stop being enough.
   Its `run.sh` is gone (#933).
+- `cart_pole/` is a Rust program. Run it with `cargo run --release --example cart_pole`. It reaches
+  its target in less than a second, where the saved runs of the TypeScript had not in 30,000
+  generations, and then plays a thousand new episodes. Every run starts afresh, all its files are in
+  its own working folder, and its `run.sh` is gone, with the `--fresh`, `--timeout` and
+  `--target-error` flags (#933).
 - `xor_classification/` is a Rust program. Run it with
   `cargo run --release --example xor_classification`. Every run carries on from the last one and
   makes the error at least ten times smaller, all its files are in its own working folder, and its

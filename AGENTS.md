@@ -81,7 +81,7 @@ These examples exist to demonstrate evolution from noise → competent and must 
 - `xor_classification` (Rust) — its first run starts from `Creature::for_dataset` with
   `BINARY_CROSS_ENTROPY` (issue #520): random weights, a LOGISTIC output. Every later run carries on
   from the champion of the one before, which is what the example shows.
-- `cart_pole`
+- `cart_pole` (Rust) — starts from `Creature::new(4, 1, …)`, with random weights.
 - `snake_game`
 - `mnist_classification` — **exception (issue #518, factory-adoption tracker #517):** the fresh-run
   seed is built via the data-derived `Creature.forDataset(records, { cost: "CROSS_ENTROPY" })`

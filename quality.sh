@@ -146,7 +146,8 @@ rust_examples() {
     cargo run --locked --release --example neuron_pruning &&
     cargo run --locked --release --example adaptive_mutation &&
     cargo run --locked --release --example synthetic_synapse &&
-    cargo run --locked --release --example discovery_at_scale
+    cargo run --locked --release --example discovery_at_scale &&
+    cargo run --locked --release --example cart_pole
 }
 run_example "Rust examples" rust_examples
 
@@ -307,7 +308,7 @@ fi
 # --- Example Programs ---
 # Clean up any previous synthetic data
 echo "Cleaning up previous runs..."
-rm -rf .intelligent-design .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-stock .synthetic-mnist .synthetic-tsp-constructive
+rm -rf .intelligent-design .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-stock .synthetic-mnist .synthetic-tsp-constructive
 echo ""
 
 # The NEAT-AI runtime checks disk space with `df` during some discovery
@@ -337,14 +338,6 @@ exec "${DENO_BIN}" "\$@"
 EOF
 chmod +x "${DENO_WRAPPER_DIR}/deno"
 export PATH="${DENO_WRAPPER_DIR}:${PATH}"
-
-# Run the Cart-Pole Balancing example. The CI/quality budget caps the
-# section via `CART_POLE_QUICK=1` (issue #321): the runner forces an
-# `iterations: 3` cap, writes its artefacts under a temp directory, and
-# never overwrites the canonical docs creature/milestones/charts. A
-# direct `./cart_pole/run.sh` invocation still uses the realistic
-# 5-minute / target-error=0.04 defaults.
-run_example_with_env "Cart-Pole Balancing Example" "./cart_pole/run.sh" "CART_POLE_QUICK=1"
 
 # Run the Lunar Lander Descent example in quick mode (issue #201): the
 # CI/quality budget caps the section at ~6 seconds, exits via timeout,

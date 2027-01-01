@@ -4,7 +4,7 @@
 
 [package]
 name = "neat-ai-examples"
-version = "0.1.28"
+version = "0.1.29"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -94,4 +94,9 @@ test = true
 [[example]]
 name = "discovery_at_scale"
 path = "discovery_at_scale/discovery_at_scale.rs"
+test = true
+
+[[example]]
+name = "cart_pole"
+path = "cart_pole/cart_pole.rs"
 test = true

@@ -109,7 +109,7 @@ The other examples each add one idea. Most are still in TypeScript, and
 1. [🧠 XOR Classification](../xor_classification/README.md): the same problem, with its data in a
    file, and runs that each carry on where the last one stopped.
 2. [🎢 Cart-Pole](../cart_pole/README.md): learning by playing. There is no table of right answers;
-   the network controls a cart and is scored on how long it keeps a pole upright (`evolveRL`).
+   the network controls a cart and is scored on how long it keeps a pole upright.
 3. [📈 Stock Market](../stock_market/README.md) and [🔢 MNIST](../mnist_classification/README.md):
    bigger supervised problems, with gradient training (backpropagation) mixed into evolution.
 4. The technique examples, such as [🔀 Crossover](../crossover/README.md),
