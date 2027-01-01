@@ -1,7 +1,7 @@
 /**
  * Shared dataset cache helper for NEAT-AI examples.
  *
- * Examples that train on real-world data (e.g. MNIST, stock prices) should
+ * Examples that train on real-world data (e.g. MNIST) should
  * not bloat the repository with raw datasets. Instead, they call
  * `fetchDataset` to download the file into a hidden working directory the
  * first time it is needed, and reuse it on subsequent runs.
