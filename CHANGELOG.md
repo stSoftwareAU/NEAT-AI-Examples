@@ -21,6 +21,12 @@ full rationale is one click away.
 - `ockham_pruning/` is a Rust program. Run it with `cargo run --release --example ockham_pruning`.
   It calls NEAT-AI-Ockham as a library, so it no longer needs clones of NEAT-AI-Ockham and
   NEAT-AI-scorer, and its `run.sh` is gone (#933).
+- `intelligent_design/` is a Rust program. Run it with
+  `cargo run --release --example intelligent_design`. It writes its chart to its own working folder,
+  so a run no longer changes a file that git tracks, and its `run.sh` is gone (#933).
+- `common/` has its first code in Rust, which the examples share: `run_chart.rs`, the chart that
+  sums up an evolution, and `training_data.rs`, which writes the data that a network made by hand
+  answers (#933).
 - A Cargo workspace pinned to a NEAT-AI release, and a CI job in `quality.yml` that checks, tests
   and runs the Rust examples (#931).
 - `common/ensure_neat_ai_library.sh` — every runner now finds or builds NEAT-AI's own Rust library,

@@ -127,10 +127,10 @@ entire point of the demo, so the no-warm-start policy does not apply:
   weights and biases stay random and structural growth beyond the seed still comes purely from
   `evolveDir`'s unchanged mutation operators; the bare-constructor baseline is retained as
   `buildRandomSeedCreature` for test / resume fixtures.
-- `intelligent_design` — evolves a creature from a minimal seed via `evolveDir`, then systematically
+- `intelligent_design` (Rust) — evolves a creature from a minimal seed, then systematically
   optimises activation functions on the evolved champion (audited under #214); listed here because
   the squash improvement scan operates on a hand-curated creature, even though the seed itself is
-  `new Creature(input, output)`.
+  `Creature::new(4, 1, …)`.
 - `crossover` — breeds two parent creatures into an offspring. The two hand-crafted parents (and the
   offspring bred from them) are the demo's hand-crafted state and live **outside** the NEAT seed, so
   the no-warm-start exemption still holds. The `evolveDir` seed for the second stage is a
@@ -254,6 +254,8 @@ reinventing equivalent logic in a new example.
 | `common/working_dirs.ts`               | Standard hidden working-directory layout for examples.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `common/data_cache.ts`                 | Download datasets into hidden directories with on-disk cache.                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `common/evolve_dir_summary.ts`         | Summarise the milestone stats returned by `evolveDir` (from [#284](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/284)).                                                                                                                                                                                                                                                                                                                                                            |
+| `common/run_chart.rs`                  | The same summary chart for the examples in Rust, byte for byte (#933).                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `common/training_data.rs`              | Random inputs and a teacher network's answers as a `.bin` file, for the examples in Rust (#933).                                                                                                                                                                                                                                                                                                                                                                                             |
 | `common/large_creature.ts`             | Deterministic large creatures (~10k synapses) for size demos.                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `common/episode_runner.ts`             | Shared per-episode rollout loop for agent examples.                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `common/outcome_bar_chart.ts`          | Per-scenario outcome bar chart (count panel + cell strip).                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -402,10 +404,10 @@ discovery/
   run.sh                           — Runner script for the example
 
 intelligent_design/
-  improve_squash_example.ts        — Example: optimise activation functions
+  intelligent_design.rs            — Example: optimise activation functions, with its tests
+  improve_squash_example.ts        — The same in TypeScript, until its tests have moved
   improve_squash_example_test.ts   — Unit tests for the above
   improve_squash_example_bench.ts  — Benchmarks for the above
-  run.sh                           — Runner script for the example
 
 suggest_improvements/
   suggest_improvements.ts          — Analyse project and suggest improvements
