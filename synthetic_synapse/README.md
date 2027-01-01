@@ -1,217 +1,138 @@
-# 🧬 Synthetic Synapse Training — Densify Then Prune
+# 🧬 Synthetic Synapses: let training try the connections that a network lacks
 
-**Acronyms.** _NEAT_ = NeuroEvolution of Augmenting Topologies. _SGD_ = stochastic gradient descent
-(backpropagation that updates weights from a small mini-batch each step). _WASM_ = WebAssembly (the
-sandboxed binary instruction format NEAT-AI uses to run activation functions natively in the browser
-or Deno). _CSV_ = comma-separated values.
+NEAT-AI improves a network in two ways. Evolution changes its structure: it adds and removes neurons
+and synapses. Training only changes the weights of the synapses that are there. So training can
+never find out that a synapse is missing, and evolution may take long to try the right one.
 
-`synthetic_synapse_example.ts` demonstrates one of NEAT-AI's most distinctive techniques for keeping
-large creatures trainable: **synthetic-synapse training**. The example temporarily densifies the
-inter-layer connectivity of an evolved sparse creature, refines every weight (existing and
-synthetic) together, and then prunes the synthetic synapses whose magnitude stayed close to zero —
-leaving a sparse, deployable creature that has been refined as if it were dense.
+NEAT-AI's trainer can help with that. Before it starts, it adds every synapse that is missing
+between two neighbouring layers, with weight 0. A synapse like that is called _synthetic_. It
+changes no answer, because whatever it carries is multiplied by 0. But the trainer now sees what
+would happen if its weight were a little more or a little less, and changes it if that helps.
 
-Per the audit in [issue #206](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/206), the seed
-passed to NEAT-AI is **minimal** — only `new Creature(INPUT_COUNT, OUTPUT_COUNT)` with no
-hidden-layer hint, no pre-built `network.json`, no hand-tuned topology. NEAT-AI random-initialises
-the rest, and `Creature.evolveDir(...)` over a binary `.bin` training set learns the structure.
-Under telemetry rewire [issue #303](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/303) the
-per-generation `onTrainingEvent` hook was removed; both `evolveDir` phases now return milestone
-summaries from their return values (the canonical milestone-only telemetry surface — see #298).
+If you have not run any example yet, start with [Getting Started](../getting_started/README.md).
 
-![Synthetic synapse training — sparse, densified, pruned](../docs/screenshots/synthetic_synapse.svg)
+## What happens
 
-The headline topology before/after panel above is unchanged in shape. Its held-out score callouts
-are now sourced from the milestone summary path below.
+1. **Make the data.** A network with random weights, the teacher, answers 256 random questions, each
+   with five numbers from -1 to 1. Another 1,000 questions are kept apart, to check the result with.
+2. **Make ten sparse networks** to learn the same answers. Each has twelve hidden neurons. Every one
+   of those listens to only two of the five inputs, and speaks to only one of the two outputs. That
+   makes 36 synapses. With all that fit between the layers it would have 84, so 48 are missing.
+3. **Train** each network twice, for twenty rounds. In the first training, NEAT-AI has only the 36
+   synapses. In the second one, it also tries the missing ones in every round. Everything else is
+   the same.
+4. **Save** the trained networks, and a chart.
 
-![evolveDir refine-phase milestone summary](../docs/screenshots/synthetic_synapse/evolution_summary.svg)
+There is no evolution here, so you see what the trainer does by itself.
 
-## 🚀 How to Run
+## Run it
+
+You need [Rust](https://rustup.rs/) and a clone of this repository, nothing else. From the
+repository's root folder, run:
 
 ```bash
-./synthetic_synapse/run.sh
+cargo run --release --example synthetic_synapse
 ```
 
-The runner prints per-phase statistics, writes the topology / bar-chart SVG to
-`docs/screenshots/synthetic_synapse.svg`, and writes the refine-phase milestone summary SVG to
-`docs/screenshots/synthetic_synapse/evolution_summary.svg`.
+The first time, Cargo downloads and builds NEAT-AI, which takes a few minutes. After that a run
+takes about half a minute.
 
-## 🧠 Why does NEAT-AI need this?
+## What you will see
 
-Textbook NEAT (Stanley & Miikkulainen 2002) struggles at scale because evolutionary search is
-unlikely to stumble on every useful inter-layer edge once a network grows wide. Backprop, by
-contrast, can fit any topology you give it — but it cannot fit edges that do not exist.
-Synthetic-synapse training closes the loop: NEAT finds the topology, weight optimisation fills in
-the missing edges, then pruning removes the ones the gradient signal decided were not useful.
+```text
+🧬 Synthetic synapses: let training try the connections that a network lacks
 
-> **NEAT-AI is not textbook NEAT.** The "evolution-cannot-find-every-useful-edge" failure mode is
-> recognised, and synthetic-synapse training is only one of several NEAT-AI techniques aimed at it.
-> Other mitigations shipped in NEAT-AI — each linked to its description in upstream
-> [`COMPARISON.md`](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md) — include:
->
-> - **[GPU-accelerated Discovery](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#2--error-guided-structural-evolution)**
->   — error-guided structural mutation that targets saturated, dead, dormant, or bottleneck neurons
->   instead of relying on lucky random edge insertions, with cached candidates
->   ([`COMPARISON.md` feature 8](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#8--discovery-caching-and-disk-space-management))
->   so the GPU search amortises across generations.
-> - **[Memetic evolution](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#1--memetic-evolution-hybrid-evolution--backpropagation)**
->   — hybrid evolution + backpropagation that lets every generation refine its weights with gradient
->   descent rather than waiting for evolution alone to find them.
-> - **[MCMC mutation acceptance](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#9--mcmc-mutation-acceptance)**
->   — an option that keeps a change that makes weights and biases larger only by chance, and less
->   often as the run cools.
-> - **[Adaptive mutation policy](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#what-weve-implemented)**
->   — hyperparameter self-adaptation rebalances structural-vs-weight mutation rates per generation
->   based on how the population is actually progressing.
-> - **[Advanced breeding strategies](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#10--advanced-breeding-strategies)**
->   — historical-marking-aware crossover combines useful sub-structures from different parents
->   instead of relying on a single line of descent.
-> - **[Synthetic Synapse Training](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#12--synthetic-synapse-training)**
->   — the densify-train-prune technique this example demonstrates.
+Errors on 1,000 new questions, and how many synapses the network has then:
 
-| Aspect              | Textbook NEAT                                | Synthetic-synapse training                                |
-| ------------------- | -------------------------------------------- | --------------------------------------------------------- |
-| Inter-layer edges   | Only those evolution discovered              | Every adjacent-layer pair, then pruned by gradient signal |
-| Cost at deployment  | Whatever evolution produced                  | Same — synthetic edges are removed before deployment      |
-| Cost while training | Sparse — fast forward pass, slow convergence | Dense temporarily — slower forward pass, faster fitting   |
-| Failure mode        | Backprop bottlenecks at missing edges        | Pruned creature is at most as expressive as the dense one |
+  network  untrained        only its own     also the missing
+        1  0.2781, 36       0.0013, 36       0.0006, 84
+        2  0.2218, 36       0.0598, 36       0.0004, 84
+        3  0.1975, 36       0.1316, 36       0.0496, 84
+        4  0.1847, 36       0.0010, 36       0.0004, 84
+        5  0.2709, 36       0.0013, 36       0.0004, 84
+        6  0.2623, 36       0.0593, 36       0.0007, 84
+        7  0.2275, 36       0.0498, 36       0.0080, 84
+        8  0.2133, 36       0.0012, 36       0.0005, 84
+        9  0.1537, 36       0.0292, 36       0.0010, 63
+       10  0.1849, 36       0.0731, 36       0.0091, 84
 
-## 🔧 How It Works
+The average of the ten:
+  only its own synapses: 0.0408
+  also the missing ones: 0.0071
 
-```mermaid
-flowchart TD
-    SEED["🌱 Minimal seed<br/>new Creature(INPUT, OUTPUT)<br/>no hidden hint"]
-    EVOLVE_SPARSE["🧬 evolveDir on .bin training set<br/>(NEAT learns sparse structure)"]
-    SCORE1["📏 Score on held-out set"]
-    DENSIFY["➕ Add zero-weight synthetic synapses<br/>(every missing inter-layer edge)"]
-    EVOLVE_REFINE["🎓 evolveDir again to refine weights<br/>(synthetic edges can grow if useful)"]
-    SCORE2["📏 Score on held-out set"]
-    PRUNE["✂️ Drop synthetic synapses<br/>with |w| < threshold"]
-    SCORE3["📏 Score on held-out set"]
-
-    SEED --> EVOLVE_SPARSE
-    EVOLVE_SPARSE --> SCORE1
-    SCORE1 --> DENSIFY
-    DENSIFY --> EVOLVE_REFINE
-    EVOLVE_REFINE --> SCORE2
-    SCORE2 --> PRUNE
-    PRUNE --> SCORE3
+The networks and the chart are in .synthetic-synapse.
 ```
 
-### The synthetic task
+Read it like this:
 
-The "ground truth" is a small fully-connected target network the demo synthesises deterministically
-(reusing `buildLargeCreature` with density 1.0). The held-out dataset is generated by feeding random
-inputs through the target so the truth function is reachable in principle by an evolved network of
-this scale.
+- In each column, the first number is the mean squared error on the 1,000 new questions, and the
+  second is how many synapses the network has.
+- All ten networks learn more when the missing synapses are tried. On average, the error that is
+  left is about six times smaller.
+- Some networks, such as 1 and 4, do well with their own 36 synapses already. Others, such as 2 and
+  10, are still far from it after all twenty rounds.
+- Every run gives the same numbers, because all the random numbers come from a seed.
 
-The student creature passed to NEAT-AI is built from `new Creature(INPUT_COUNT, OUTPUT_COUNT)`
-**only**. NEAT random-initialises the rest of the structure: every hidden neuron and every
-inter-layer synapse the final creature owns is discovered during evolution.
+The chart shows the average error of the ten networks after each round:
 
-### Phases
+![Two lines of the error as training goes on: the one that also tries the missing synapses falls lower](../docs/screenshots/synthetic_synapse.svg)
 
-1. **sparse** — `Creature.evolveDir(...)` runs over the binary `.bin` training set from the minimal
-   seed until either `targetError` is met or `timeoutMinutes` elapses. NEAT mutates structure as it
-   sees fit; the resulting champion is the "evolved sparse" creature.
-2. **densified** — every missing `input → hidden`, `hidden → output`, and `input → output` edge is
-   added as a zero-weight synthetic synapse. Synthetic edges start at zero so the creature's
-   behaviour is unchanged at insertion time; only their gradients are non-zero, so the next phase's
-   weight optimisation can move them if doing so reduces the loss.
-3. **refined** — `Creature.evolveDir(...)` runs again with the same stop conditions on the densified
-   creature. NEAT-AI's training pipeline tunes the weights (memetic evolution + Discovery), and any
-   synthetic synapse the gradient signal finds useful migrates away from zero.
-4. **pruned** — every synthetic synapse whose absolute weight stayed below `pruneThreshold` is
-   removed. Original (non-synthetic) edges are kept regardless. The remaining synapses are the ones
-   the gradient said were useful.
+## It costs synapses
 
-### Stop conditions
+NEAT-AI takes a synthetic synapse out again after the training, but only if its weight is still 0.
+And the trainer usually changes all the weights at least a little. So nine of the ten networks end
+up with all 84 synapses.
 
-Each evolveDir phase stops when **either** `targetError` is reached **or** the `timeoutMinutes`
-backstop expires. Issue #206 originally capped the run at 5 wall-clock minutes; issue #389
-(Refresh-2026-05) lifted the backstop to 20 wall-clock minutes (= the original 5 + an additional 15
-minutes mandated by parent milestone #369) so the runner can actually consume the extra evolution
-budget on newer NEAT-AI builds. `maxIterationsPerPhase` was lifted from 250 to 10 000 alongside so
-wall-clock remains the genuine limiter. The example's defaults are `targetError: 0.005` and
-`timeoutMinutes: 20` — the per-phase wall-clock budget is half this so the two-phase total respects
-the safety net. `targetError` was tightened from 0.005 to 0.0005 under issue #389 alongside the
-budget bump so the sparse phase doesn't converge in seconds and leave the densify-train-prune cycle
-nothing to do.
+Network 9 is different. In about one round of four, NEAT-AI's trainer works in another way, and then
+it often changes only some of the weights, which it draws at random. The other synthetic synapses
+stay at 0, and go again. For network 9, only such rounds made the error smaller.
 
-### Analytical evaluation helpers
+So this is a good way to find out what a sparse network lacks, but the network does not stay sparse.
+In a real project, take out what it doesn't need afterwards:
+[✂️ Ockham Pruning](../ockham_pruning/README.md) removes synapses as long as that makes the score
+better.
 
-The creature → network conversion, the deterministic forward pass, and the held-out scorer used by
-the demo's helper utilities live in
-[`common/feed_forward_network.ts`](../common/feed_forward_network.ts) and are shared with
-[`common/synthetic_data.ts`](../common/synthetic_data.ts), so the activation-ordering rule (each
-neuron finalises its sum before any downstream neuron reads it — essential for hidden→hidden
-cascades) is stated in exactly one place
-([#775](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/775)). Only the synthetic-synapse
-bookkeeping — the `synthetic` flag and `originalSynapseKeys` — stays in this example.
+Why not begin with every synapse, then? For a new network you can. With these ten, it works about as
+well. But when you have a network that evolved for hours and answers well, you want to keep what it
+has learned. Synthetic synapses add to it without changing a single answer first.
 
-## 📊 Milestone Telemetry
+## In your own program
 
-Each `evolveDir` phase's return value is captured as an `EvolveDirSummary` and exposed on the demo's
-result (`sparseSummary`, `refineSummary`). The headline summary panel quotes:
+The program calls `neat_ai::training::run::train_and_finish`. One field decides whether it tries the
+missing synapses:
 
-- `finalError` / `finalScore` reached by NEAT-AI in the refine phase.
-- `generations` completed across the phase.
-- `wallClockMs` — total time the refine `evolveDir` call took.
-- `seedNeurons`/`seedSynapses` vs `finalNeurons`/`finalSynapses` — the bar pair on the topology side
-  of the milestone SVG.
+```rust
+let how = Finish {
+    try_connections: true,
+    plank_constant: 1e-7, // a weight closer to 0 than this counts as 0
+    feedback_loop: false,
+};
+```
 
-Held-out score callouts on the three-panel topology chart (sparse / densified / pruned) are computed
-locally against the held-out dataset and surfaced alongside the milestone summary so the
-densify-train-prune narrative remains visible at a glance.
+In the TypeScript package, the same is the option `syntheticSynapses: true` of `train`. Evolution
+trains some of its networks too, but it never tries missing synapses in those trainings. It finds
+new synapses with its mutations, and with [Discovery](../discovery/README.md).
 
-## 📤 Output
+At most 50 synapses are tried for each neuron, so that a large network doesn't grow without limit.
 
-- `docs/screenshots/synthetic_synapse.svg` — three topology panels (one per phase) plus a bar chart
-  of synapse count per phase with the held-out score overlaid as a line. A mirror copy is also
-  written to `.synthetic-synapse/output/synthetic_synapse.svg`.
-- `docs/screenshots/synthetic_synapse/evolution_summary.svg` — refine-phase milestone summary SVG
-  sourced from the `evolveDir` return value.
-- `.synthetic-synapse/creatures/champion.json` — the final pruned champion creature.
+## The files
 
-## 🧪 Tests
+Everything is in `.synthetic-synapse`, which git ignores:
 
-`synthetic_synapse_example_test.ts` verifies:
+- `own-1.json` to `own-10.json`: the networks that were trained with their own synapses.
+- `also-1.json` to `also-10.json`: the same networks, trained with the missing ones too.
+- `training.svg`: the chart.
+- `data/training.bin`: the 256 questions and their answers, in the
+  [binary format](../docs/binary_training_stream.md) that every NEAT-AI tool reads.
+- `new/records.bin`: the other 1,000.
 
-- The forward pass returns finite outputs of the correct shape and rejects mismatched input length.
-- The forward pass reads the upstream activation of a hidden→hidden cascade rather than a stale zero
-  ([#775](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/775)).
-- The synthetic dataset is deterministic for a given seed.
-- `writeBinaryDataset` emits a Float32 `.bin` of the expected size.
-- `densifyCreature` adds a zero-weight synthetic synapse for every missing forward edge and is
-  idempotent on a second call.
-- `pruneCreature` removes only synthetic synapses below the threshold and rejects negative
-  thresholds.
-- The end-to-end `runSyntheticSynapseDemo` produces three phases in the right order with
-  `densified >= sparse` synapse counts and a finite held-out score per phase.
-- `runSyntheticSynapseDemo` returns milestone summaries from both `evolveDir` phases — seed counts
-  match the minimal `new Creature(INPUT_COUNT, OUTPUT_COUNT)`, and `refineSummary.finalSynapses` is
-  at least `sparseSummary.finalSynapses` (densification only adds).
-- `renderSyntheticSynapseSVG` is well-formed, embeds all three phase labels, and rejects malformed
-  phase ordering.
-- `renderEvolveDirSummarySvg` renders the refine-phase milestone summary derived from
-  `runSyntheticSynapseDemo`, carrying the four callout labels and the topology counts.
+## Things to try
 
-## 🧰 NEAT-AI Features Used
+These are in [`synthetic_synapse.rs`](synthetic_synapse.rs):
 
-Synthetic Synapse Training is a NEAT-AI extension: densify-train-prune on an evolved sparse
-creature.
-
-Features exercised (links go to upstream
-[`COMPARISON.md`](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md)):
-
-- **[Synthetic Synapse Training](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#12--synthetic-synapse-training)**
-  — densify-train-prune step on an evolved sparse creature — the central technique this example
-  demonstrates.
-- **[Backpropagation](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#what-weve-implemented)**
-  — gradient-based weight tuning runs on the densified topology before pruning — concrete proof that
-  NEAT-AI is **not** evolution-only.
-- **[Neuron Pruning](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#what-weve-implemented)**
-  — the final pass removes the synthetic synapses that did not pull weight, keeping the creature
-  sparse.
-- **Milestone-only telemetry** — both phases' `EvolveDirSummary` records are captured from
-  `evolveDir`'s return value; no per-generation hook is used (#303).
+- Change `try_missing` to `try_missing && round == 0` in `train`, so that the missing synapses are
+  tried only once. What happens to network 9?
+- Replace `trainer: None` with `trainer: Some("ordinary")`. Then every round changes all the
+  weights. Do the networks still learn as much?
+- Let each hidden neuron of `sparse_network` listen to one input instead of two. How much can the
+  networks learn now with their own synapses?

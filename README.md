@@ -47,8 +47,9 @@ error, generations) in a few minutes, using the smallest complete program in thi
 [Evolution Showcase](evolution_showcase/README.md), [Discovery](discovery/README.md),
 [Crossover](crossover/README.md), [MCMC Acceptance](mcmc_acceptance/README.md),
 [Memetic Evolution](memetic_evolution/README.md), [CRISPR Injection](crispr_injection/README.md),
-[Neuron Pruning](neuron_pruning/README.md) and [Adaptive Mutation](adaptive_mutation/README.md) are
-in Rust, and need only [Rust](https://rustup.rs/) and this repository:
+[Neuron Pruning](neuron_pruning/README.md), [Adaptive Mutation](adaptive_mutation/README.md) and
+[Synthetic Synapse](synthetic_synapse/README.md) are in Rust, and need only
+[Rust](https://rustup.rs/) and this repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
@@ -65,6 +66,7 @@ cargo run --release --example memetic_evolution
 cargo run --release --example crispr_injection
 cargo run --release --example neuron_pruning
 cargo run --release --example adaptive_mutation
+cargo run --release --example synthetic_synapse
 ```
 
 The other examples are still in TypeScript, and move to Rust one by one
@@ -198,8 +200,8 @@ that exercises it (where one exists).
   to the structural changes_: detect saturated, dead, dormant, and bottleneck neurons and target
   mutations at them, with the heavy search loop running through a Rust FFI backed by GPU compute.
   [🔍 Discovery](discovery/README.md) explains it, and shows what evolution finds without it.
-- 🧬 **Synthetic synapse training** — densify an evolved sparse creature with zero-weight synapses,
-  train them, then prune the unused edges so behaviour is preserved at lower complexity.
+- 🧬 **Synthetic synapse training** — the trainer adds the synapses that a network lacks, with
+  weight 0, so that training can find out which would help. Those that it leaves at 0 go again.
   Demonstrated by [🧬 Synthetic Synapse](synthetic_synapse/README.md).
 - 🔀 **Advanced breeding** — crossover that gives two parents that grew up apart the same names for
   neurons with the same connections, so that a child can have the best of both, plus
@@ -317,7 +319,7 @@ flowchart TB
 | [🔢 MNIST](mnist_classification/README.md)            | 📊 supervised | Evolve a 784 → 10 logistic classifier on the full 28×28 MNIST training set (60 000 images) and render an animated grid of predictions.                                                                                                                    | `./mnist_classification/run.sh`                    |
 | [🌡️ MCMC Acceptance](mcmc_acceptance/README.md)       | 🛠 technique   | See when a search should take a step down, in a walk that finds the best share by itself and in a real run of NEAT-AI.                                                                                                                                    | `cargo run --release --example mcmc_acceptance`    |
 | [🧠 Memetic Evolution](memetic_evolution/README.md)   | 🛠 technique   | See how much sooner a search is done when it remembers what made its best network better, by itself and in a real run of NEAT-AI.                                                                                                                         | `cargo run --release --example memetic_evolution`  |
-| [🧬 Synthetic Synapse](synthetic_synapse/README.md)   | 🛠 technique   | Densify an evolved sparse creature with zero-weight synthetic synapses, train, then prune the unused edges.                                                                                                                                               | `./synthetic_synapse/run.sh`                       |
+| [🧬 Synthetic Synapse](synthetic_synapse/README.md)   | 🛠 technique   | Train ten sparse networks with and without the synapses that they lack, and compare what is left of the error.                                                                                                                                            | `cargo run --release --example synthetic_synapse`  |
 | [✂️ Neuron Pruning](neuron_pruning/README.md)         | 🛠 technique   | Take neurons out of an evolved network, and see how many more can go when others stand in for them.                                                                                                                                                       | `cargo run --release --example neuron_pruning`     |
 | [✂️ Ockham Pruning](ockham_pruning/README.md)         | 🛠 technique   | Evolve a parity network, then hand it to NEAT-AI-Ockham, which removes synapses and neurons only when the score improves.                                                                                                                                 | one `cargo` command                                |
 | [🧬 Adaptive Mutation](adaptive_mutation/README.md)   | 🛠 technique   | See how NEAT-AI changes a large network in other ways than a small one, and what happens when it does so too early.                                                                                                                                       | `cargo run --release --example adaptive_mutation`  |
@@ -332,7 +334,7 @@ Follow the link in each row for the full walkthrough.
 | Feature                         | Demo                                                  | What it shows                                                                                                                                                                                                                                                 | Screenshot                                                                                                                                                                                                 |
 | ------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Minimal-seed evolution at scale | [🔬 Discovery at Scale](discovery_at_scale/README.md) | Evolve a `new Creature(6, 3)` minimal seed until it reproduces the labels of a moderately-large hand-crafted reference creature; the milestone summary's seed-vs-final topology bars show how much hidden structure NEAT-AI added on top of the minimal seed. | ![Discovery at Scale — milestone summary with seed-vs-final topology bars showing hidden neurons and synapses added on top of the minimal seed](docs/screenshots/discovery_at_scale/evolution_summary.svg) |
-| Densify-then-prune training     | [🧬 Synthetic Synapse](synthetic_synapse/README.md)   | Add zero-weight synthetic synapses to an evolved sparse creature, train them, then prune the unused edges so behaviour is preserved at lower complexity.                                                                                                      | ![Synthetic Synapse — densify-then-prune render showing added zero-weight synapses, post-train weights, and the final pruned topology](docs/screenshots/synthetic_synapse.svg)                             |
+| Trying the missing synapses     | [🧬 Synthetic Synapse](synthetic_synapse/README.md)   | Training that also tries the synapses a network lacks leaves an error that is about six times smaller, averaged over ten networks.                                                                                                                            | ![Two lines of the error as training goes on: the one that also tries the missing synapses falls lower](docs/screenshots/synthetic_synapse.svg)                                                            |
 | Size-driven mutation policy     | [🧬 Adaptive Mutation](adaptive_mutation/README.md)   | A small network may grow, and a large one only gets better weights. When the rule starts too early, the networks stay too small for the task.                                                                                                                 | ![Three lines of the size of networks: the earlier the rule starts, the sooner they stop growing](docs/screenshots/adaptive_mutation.svg)                                                                  |
 | Neuron pruning                  | [✂️ Neuron Pruning](neuron_pruning/README.md)         | Take neurons out of an evolved network, and see how many more can go when others stand in for them.                                                                                                                                                           | ![Three lines of the error as neurons go: it stays low the longest with a stand-in](docs/screenshots/neuron_pruning.svg)                                                                                   |
 | Hand-crafted gene injection     | [🧬 CRISPR Injection](crispr_injection/README.md)     | With neurons that somebody designed for the problem, ten of ten evolutions reach the target error. Without them none does in the same time.                                                                                                                   | ![The error falls faster with a good idea](docs/screenshots/crispr_injection.svg)                                                                                                                          |

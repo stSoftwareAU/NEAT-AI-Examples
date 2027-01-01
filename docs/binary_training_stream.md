@@ -129,21 +129,19 @@ describes.
 
 ## 📦 Examples that emit a single `training.bin`
 
-Three examples generate one dataset up front rather than a chunked stream. The Rust ones call the
-shared `training_data::write(&teacher, count, seed, file)`, and the TypeScript one calls
-`common/synthetic_data.ts::writeBinaryDataset(dataset, dataDir, inputCount, outputCount)`. Both
-write exactly the record layout described above into `<dataDir>/training.bin`
+Three examples generate one dataset up front rather than a chunked stream. They call the shared
+`training_data::write(&teacher, count, seed, file)`, which writes exactly the record layout
+described above into `<dataDir>/training.bin`
 ([#777](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/777)):
 
-| Example             | Record shape                                  | Working directory                      |
-| ------------------- | --------------------------------------------- | -------------------------------------- |
-| `memetic_evolution` | 2 inputs → 1 output (fixed arity)             | `.memetic-evolution/data/training.bin` |
-| `neuron_pruning`    | 4 inputs → 2 outputs (fixed arity)            | `.neuron-pruning/data/training.bin`    |
-| `synthetic_synapse` | arbitrary arity, labelled by a target network | `.synthetic-synapse/data/training.bin` |
+| Example             | Record shape                       | Working directory                      |
+| ------------------- | ---------------------------------- | -------------------------------------- |
+| `memetic_evolution` | 2 inputs → 1 output (fixed arity)  | `.memetic-evolution/data/training.bin` |
+| `neuron_pruning`    | 4 inputs → 2 outputs (fixed arity) | `.neuron-pruning/data/training.bin`    |
+| `synthetic_synapse` | 5 inputs → 2 outputs (fixed arity) | `.synthetic-synapse/data/training.bin` |
 
-`synthetic_synapse` builds its dataset with the shared
-`generateNetworkDataset(targetNetwork, size, seed)` — uniform `[-1, 1]` inputs fed through the
-target network, whose outputs become the labels.
+The inputs are random numbers from -1 to 1, and the outputs are what the teacher, a network, answers
+to them.
 
 ## 🔗 See also
 

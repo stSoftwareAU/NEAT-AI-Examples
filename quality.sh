@@ -144,7 +144,8 @@ rust_examples() {
     cargo run --locked --release --example memetic_evolution &&
     cargo run --locked --release --example crispr_injection &&
     cargo run --locked --release --example neuron_pruning &&
-    cargo run --locked --release --example adaptive_mutation
+    cargo run --locked --release --example adaptive_mutation &&
+    cargo run --locked --release --example synthetic_synapse
 }
 run_example "Rust examples" rust_examples
 
@@ -305,7 +306,7 @@ fi
 # --- Example Programs ---
 # Clean up any previous synthetic data
 echo "Cleaning up previous runs..."
-rm -rf .intelligent-design .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-stock .synthetic-mnist .synthetic-synapse .synthetic-tsp-constructive .discovery-at-scale
+rm -rf .intelligent-design .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-stock .synthetic-mnist .synthetic-tsp-constructive .discovery-at-scale
 echo ""
 
 # The NEAT-AI runtime checks disk space with `df` during some discovery
@@ -423,16 +424,6 @@ run_example_with_env "TSP Two-Opt Local Search Example" "./tsp_two_opt/run.sh" "
 run_example_with_env "TSP Two-Opt pcb442 Smoke" \
   "./tsp_two_opt/run.sh --instance=pcb442 --time-seconds=60" \
   "TSP_TWO_OPT_QUICK=1"
-
-# Run the Synthetic Synapse Training demo. The CI/quality budget caps
-# the section via `SYNAPSE_QUICK=1` (issue #389): the runner forces a
-# tiny iterations cap, writes its artefacts under a temp directory, and
-# never overwrites the canonical docs/screenshots SVGs or
-# .synthetic-synapse/creatures/champion.json. A direct
-# `./synthetic_synapse/run.sh` invocation still uses the realistic
-# 20-minute / target-error=0.005 defaults from
-# DEFAULT_SYNTHETIC_SYNAPSE_CONFIG.
-run_example_with_env "Synthetic Synapse Training Demo" "./synthetic_synapse/run.sh" "SYNAPSE_QUICK=1"
 
 # Summary
 echo "================================================"

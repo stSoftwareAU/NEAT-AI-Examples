@@ -48,6 +48,10 @@ full rationale is one click away.
   `cargo run --release --example adaptive_mutation`. It now measures NEAT-AI's own rule in place of
   drawing a formula, and compares runs in which the rule starts at different sizes. Its `run.sh` is
   gone (#933).
+- `synthetic_synapse/` is a Rust program. Run it with
+  `cargo run --release --example synthetic_synapse`. It now uses NEAT-AI's own trainer to try the
+  synapses that a network lacks, and compares ten networks with and without it. Its `run.sh` is gone
+  (#933).
 - `xor_classification/` is a Rust program. Run it with
   `cargo run --release --example xor_classification`. Every run carries on from the last one and
   makes the error at least ten times smaller, all its files are in its own working folder, and its

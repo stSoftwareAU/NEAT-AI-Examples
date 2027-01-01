@@ -27,7 +27,7 @@
 #   - unit-tests     — full test suite + coverage, with the rust_scorer
 #                      build (the only consumer of the
 #                      NEAT_AI_RUST_SCORER_* env vars)
-#   - examples       — Synthetic Synapse (quick)
+#   - examples       — TSP Constructive (quick)
 #   - coverage-upload — Codecov upload, split out of unit-tests (#747) so
 #                      the CODECOV_TOKEN never shares a runner environment
 #                      with the pull request's own test suite
@@ -193,6 +193,9 @@ jobs:
 
       - name: Run Adaptive Mutation
         run: cargo run --locked --release --example adaptive_mutation
+
+      - name: Run Synthetic Synapse
+        run: cargo run --locked --release --example synthetic_synapse
 
   # NEAT-AI 9 refuses to start an evolveDir run that trains
   # (trainPerGen > 0) when libneat_ai_backpropagation cannot be loaded
@@ -621,13 +624,14 @@ jobs:
           name: neat-ai-lib
           path: neat-ai-library
 
-      - name: Run Synthetic Synapse example
-        # SYNAPSE_QUICK forces a tiny budget (matching quality.sh,
-        # issue #389) so this blocking step finishes quickly in CI
-        # (issue #581).
+      # One of the examples that are still in TypeScript, so that a change which
+      # breaks the way they start is noticed here.
+      - name: Run TSP Constructive example
+        # TSP_CONSTRUCTIVE_QUICK forces a tiny budget (matching quality.sh) so
+        # this blocking step finishes quickly in CI (issue #581).
         env:
-          SYNAPSE_QUICK: "1"
-        run: ./synthetic_synapse/run.sh
+          TSP_CONSTRUCTIVE_QUICK: "1"
+        run: ./tsp_constructive/run.sh
 
   # Classify the changed paths (Issue #888), through the job every gated
   # workflow shares (Issue #924).

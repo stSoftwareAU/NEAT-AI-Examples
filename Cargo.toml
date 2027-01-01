@@ -4,7 +4,7 @@
 
 [package]
 name = "neat-ai-examples"
-version = "0.1.24"
+version = "0.1.25"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -84,4 +84,9 @@ test = true
 [[example]]
 name = "adaptive_mutation"
 path = "adaptive_mutation/adaptive_mutation.rs"
+test = true
+
+[[example]]
+name = "synthetic_synapse"
+path = "synthetic_synapse/synthetic_synapse.rs"
 test = true

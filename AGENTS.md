@@ -139,7 +139,8 @@ entire point of the demo, so the no-warm-start policy does not apply:
   `BINARY_CROSS_ENTROPY`, so the output is a LOGISTIC, as the teacher's is. Its weights are random.
 - `mcmc_acceptance` (Rust) — the walk of its first step runs outside any NEAT-AI evolution loop. Its
   evolution step starts from `Creature::new(3, 1, …)`: random weights and no hidden neurons.
-- `synthetic_synapse` — densify-train-prune on an evolved sparse creature.
+- `synthetic_synapse` (Rust) — trains networks that are sparse on purpose, with random weights.
+  There is no evolution in it.
 - `evolution_showcase` (Rust) — a long run. **Factory-adoption exception (issue #534,
   factory-adoption tracker #517):** the first network comes from `Creature::for_dataset`, with the
   cost `MSE`: an `IDENTITY` output that starts at the average answer, a small hidden layer, and
