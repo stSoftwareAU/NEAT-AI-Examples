@@ -40,7 +40,7 @@ run_example() {
 }
 
 # Like run_example but invokes the runner with environment overrides,
-# used for the "quick" CI budget of TSP Constructive so the section finishes
+# used for the "quick" CI budget of an example so the section finishes
 # in seconds without overwriting the canonical docs artefacts.
 #
 # The `script` argument may include positional arguments (e.g.
@@ -151,7 +151,8 @@ rust_examples() {
     cargo run --locked --release --example mountain_car &&
     cargo run --locked --release --example snake_game &&
     cargo run --locked --release --example maze_navigation &&
-    cargo run --locked --release --example lunar_lander
+    cargo run --locked --release --example lunar_lander &&
+    cargo run --locked --release --example tsp_constructive
 }
 run_example "Rust examples" rust_examples
 
@@ -312,7 +313,7 @@ fi
 # --- Example Programs ---
 # Clean up any previous synthetic data
 echo "Cleaning up previous runs..."
-rm -rf .intelligent-design .synthetic-stock .synthetic-mnist .synthetic-tsp-constructive
+rm -rf .intelligent-design .synthetic-stock .synthetic-mnist .tsp-constructive
 echo ""
 
 # The NEAT-AI runtime checks disk space with `df` during some discovery
@@ -342,14 +343,6 @@ exec "${DENO_BIN}" "\$@"
 EOF
 chmod +x "${DENO_WRAPPER_DIR}/deno"
 export PATH="${DENO_WRAPPER_DIR}:${PATH}"
-
-# Run the TSP Constructive example (issue #458). The CI/quality budget
-# caps the section via `TSP_CONSTRUCTIVE_QUICK=1`: the runner forces a
-# tiny iterations cap, writes its artefacts under a temp directory, and
-# never overwrites the canonical docs creature/milestones/screenshots.
-# A direct `./tsp_constructive/run.sh` invocation still uses the
-# realistic 5-minute / target-error=0.05 defaults on burma14.
-run_example_with_env "TSP Constructive Example" "./tsp_constructive/run.sh" "TSP_CONSTRUCTIVE_QUICK=1"
 
 # Run the Stock Market Direction Prediction example. The CI/quality
 # budget caps the section via `STOCK_QUICK=1` (issue #328): the runner

@@ -67,20 +67,20 @@ Deno.test("quality workflow — rust-toolchain is SHA-pinned and keeps toolchain
 
 // CI runs the example steps in quick mode so the per-PR job stays well
 // under its timeout cap (Issue #581).
-Deno.test("quality workflow — TSP Constructive example runs in quick mode and stays blocking", async () => {
+Deno.test("quality workflow — TSP 2-Opt example runs in quick mode and stays blocking", async () => {
   const wf = await loadWorkflow(WORKFLOW);
-  const step = findStepByName(wf, "Run TSP Constructive example");
-  assert(step, "quality workflow must run the TSP Constructive example");
+  const step = findStepByName(wf, "Run TSP 2-Opt example");
+  assert(step, "quality workflow must run the TSP 2-Opt example");
   const env = step.env as Record<string, string> | undefined;
   assertEquals(
-    env?.TSP_CONSTRUCTIVE_QUICK,
+    env?.TSP_TWO_OPT_QUICK,
     "1",
-    "TSP Constructive step must set TSP_CONSTRUCTIVE_QUICK: '1' to finish quickly in CI",
+    "TSP 2-Opt step must set TSP_TWO_OPT_QUICK: '1' to finish quickly in CI",
   );
   assert(
     step["continue-on-error"] === undefined ||
       step["continue-on-error"] === false,
-    "TSP Constructive step must remain blocking (no continue-on-error)",
+    "TSP 2-Opt step must remain blocking (no continue-on-error)",
   );
 });
 

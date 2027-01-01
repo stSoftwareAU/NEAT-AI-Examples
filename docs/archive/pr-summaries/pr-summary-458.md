@@ -10,10 +10,10 @@ score naturally lands in `(0, 1]`. Generation 1 starts from uniform-random noise
 
 ## Evidence
 
-- **Champion tour SVG** (deterministic, byte-identical across runs with the same champion):
-  ![burma14 champion tour](../../screenshots/tsp_constructive_burma14.svg)
-- **Milestone-stats chart** rendered by `common/milestone_chart.ts`:
-  ![burma14 milestone stats](../../screenshots/tsp_constructive_burma14/milestones.svg)
+- **Champion tour SVG** (deterministic, byte-identical across runs with the same champion): burma14
+  champion tour: `docs/screenshots/tsp_constructive_burma14.svg`
+- **Milestone-stats chart** rendered by `common/milestone_chart.ts`: burma14 milestone stats:
+  `docs/screenshots/tsp_constructive_burma14/milestones.svg`
 - **Achieved ratio** (from a single 2-minute run from random noise):
   - `burma14`: tour length 3,588 vs published optimum 3,323 → score `0.926` (within the 10%
     acceptance envelope of `>= 0.909`).

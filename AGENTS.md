@@ -99,6 +99,7 @@ These examples exist to demonstrate evolution from noise → competent and must 
   operators. The `evolveDir` configuration is unchanged.
 - `lunar_lander` (Rust) — starts from the best sixty of a thousand random networks, which it makes
   itself. Nothing in them comes from an earlier run.
+- `tsp_constructive` (Rust) — starts from `Creature::new(3, 1, …)`, with random weights.
 - `mountain_car` (Rust) — starts from `Creature::new(2, 3, …)`, with random weights.
 - `maze_navigation` (Rust) — starts from `Creature::new(5, 4, …)`, with random weights.
 - `adaptive_mutation` (Rust) — starts from `Creature::for_dataset`, with random weights. Measuring

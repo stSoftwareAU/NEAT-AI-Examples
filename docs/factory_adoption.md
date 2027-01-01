@@ -5,8 +5,8 @@ This page is the canonical decision record for tracking issue
 **creature factory** across the example suite.
 
 > **Status as at 2026-08-11:** Group A is **complete** — all eight supervised examples seed from
-> `Creature.forDataset(...)`. The open remainder is Group B (six Tier-0 `forProblem` swaps) and
-> Group C (three `forDataset` migrations); no follow-up issues are filed for them yet.
+> `Creature.forDataset(...)`. The open remainder is `tsp_two_opt` in Group B and three `forDataset`
+> migrations in Group C; no follow-up issues are filed for them yet.
 
 The factory landed upstream in `@stsoftware/neat-ai@5.1.0`
 ([stSoftwareAU/NEAT-AI#2794](https://github.com/stSoftwareAU/NEAT-AI/issues/2794)) with the
@@ -74,14 +74,11 @@ labelled dataset. The data-scan path does not apply; only the Tier-0 factory (`C
 | `mountain_car`     | Rust: `Creature::new(2, 3, …)`                                                                                 | **No change.** Random weights and no hidden neurons are the example's point, and thirteen generations are enough.                                                                                                                                                      |
 | `snake_game`       | Rust: `Creature::new(5, 3, …)`                                                                                 | **No change.** Random weights and no hidden neurons are the example's point: what the network sees makes it learn fast.                                                                                                                                                |
 | `maze_navigation`  | Rust: `Creature::new(5, 4, …)`                                                                                 | **No change.** Random weights and no hidden neurons are the example's point: the mazes that a network learns in decide what it learns.                                                                                                                                 |
-| `tsp_constructive` | `new Creature(INPUT_COUNT, OUTPUT_COUNT)`                                                                      | **Tier-0 candidate.** Bare seed; clean swap.                                                                                                                                                                                                                           |
+| `tsp_constructive` | Rust: `Creature::new(3, 1, …)`                                                                                 | **No change.** Random weights and no hidden neurons are the example's point: one small network judges every city.                                                                                                                                                      |
 | `tsp_two_opt`      | `new Creature(INPUT_COUNT, OUTPUT_COUNT, { layers: [{count:16,squash:"TANH"},{count:12,squash:"LOGISTIC"}] })` | **Out of scope (revisit).** The example deliberately hand-picks a two-layer 16/12 `TANH+LOGISTIC` stack as part of the demo. Tier-0 would discard that hand-tuning. Defer until the owner decides whether to keep the hand-layered seed or accept the topology change. |
 
-**Group B summary:** `cart_pole`, `lunar_lander`, `mountain_car`, `snake_game` and `maze_navigation`
-are in Rust and stay as they are. Of the others, `tsp_constructive` is eligible for Tier-0
-`Creature.forProblem(...)`. Migrations are not blocking the tracking issue acceptance criteria.
-Group A is complete, so this Tier-0 swap is one half of the open remainder, and no follow-up issue
-is filed for it yet.
+**Group B summary:** all but `tsp_two_opt` are in Rust and stay as they are. `tsp_two_opt` waits for
+the owner's decision. Group A is complete too.
 
 ### Group C — Mechanic demos
 
@@ -105,8 +102,8 @@ without breaking the demo's exempt rationale.
 network than the factory makes, `synthetic_synapse` has no evolution, and the other three NEAT seeds
 are `forDataset` candidates. The hand-crafted state each demo protects lives outside the seed in
 every case, so adopting the data-derived factory does not break the exemption listed in `AGENTS.md`.
-Group A is complete, so these three `forDataset` migrations are the other half of the open
-remainder; they will be opened as per-example issues, none of which are filed yet.
+Group A is complete, so these three `forDataset` migrations are what is left; they will be opened as
+per-example issues, none of which are filed yet.
 
 ## 🗺️ Adoption flow
 
@@ -119,7 +116,7 @@ flowchart LR
 
     A --> A_DONE["✅ Group A complete<br/>MNIST · Stock · XOR · adaptive_mutation · discovery_at_scale · memetic_evolution · crossover · evolution_showcase<br/>(merged into milestone/factory)"]
 
-    B --> B_TIER0["1 × Tier-0 swap<br/>(tsp_constructive)"]
+    B --> B_RUST["✅ In Rust, no change<br/>the other six"]
     B --> B_DEFER["tsp_two_opt<br/>(hand-tuned 16/12 layers —<br/>revisit)"]
 
     C --> C_FORDATASET["3 × forDataset<br/>(seed is downstream of<br/>the demo's hand-crafted state)"]
@@ -127,7 +124,7 @@ flowchart LR
     style BLOCK fill:#9c3030,stroke:#333,color:#fff
     style SHIP fill:#3c763d,stroke:#333,color:#fff
     style A_DONE fill:#3c763d,stroke:#333,color:#fff
-    style B_TIER0 fill:#d9a300,stroke:#333,color:#000
+    style B_RUST fill:#3c763d,stroke:#333,color:#fff
     style B_DEFER fill:#9b59b6,stroke:#333,color:#fff
     style C_FORDATASET fill:#d9a300,stroke:#333,color:#000
 ```

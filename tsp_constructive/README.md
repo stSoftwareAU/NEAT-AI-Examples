@@ -1,200 +1,141 @@
-# 📍 TSP Constructive — Evolved City-Picking Controller
+# 📍 TSP Constructive: one network that judges every city
 
-> 🌱 **Generation 1 starts from random noise** — the seed handed to evolution is a fresh
-> `new Creature(INPUT_COUNT, 5)` (`INPUT_COUNT = 13`), with **no hand-crafted topology and no tuned
-> weight init**. Structural mutation grows hidden neurons as evolution progresses; the captured
-> milestones show the controller climbing from a gen-1 random picker to a network that orders cities
-> sensibly along the tour.
+A salesperson has to get to every city of a map once and home again, on a short tour. Here a network
+plans the tour. It learns on small random maps in a few seconds, and then plans tours through places
+that it never saw, like these from the travels of Ulysses:
 
-**Acronyms.** _NEAT_ = NeuroEvolution of Augmenting Topologies. _TSP_ = Travelling-Salesperson
-Problem. _TSPLIB_ = the canonical TSP benchmark library.
+![Two tours through the same 22 places grow from city to city. The one that always goes to the nearest city has to come back for the ones it left out. The network's tour goes round once and is a third shorter](../docs/screenshots/tsp_constructive.svg)
 
-`tsp_constructive.ts` evolves a NEAT-AI controller that builds a complete TSP tour one city at a
-time. At every step the agent observes the `K_NEAREST = 5` unvisited cities relative to its current
-position, emits a softmax over those slots, and commits to the highest-scoring slot. When every city
-has been visited the closing edge back to the start is added and the fitness `optimum / tourLength`
-is reported back to evolution.
+This is the travelling salesperson problem, TSP for short. Nobody knows a quick way to the shortest
+tour through many cities, so people look for a quick way to a good one.
 
-The example covers two TSPLIB instances embedded in
-[`common/tsp_instances.ts`](../common/tsp_instances.ts):
+## Ask about one city at a time
 
-| Instance    | Cities | Published GEO optimum |
-| ----------- | -----: | --------------------: |
-| `burma14`   |     14 |                 3,323 |
-| `ulysses22` |     22 |                 7,013 |
+A network has a fixed number of inputs and outputs, but maps have any number of cities. With an
+input and an output for each city, a network would only ever fit maps of one size. It would also
+have to learn for the first city all over again what it knows about the second.
 
-![Champion tour](../docs/screenshots/tsp_constructive_burma14.svg)
+So the network here has only one output, and looks at **one city at a time**. It says how good this
+city would be as the next one. Every city that is left gets its turn, and the tour goes to the one
+with the highest number. Then it starts again from there. The same small network is asked again and
+again, so it plans a tour through 12 cities or through 100.
 
-## 🔧 How It Works
+This works wherever a choice is between things of the same kind: moves in a game, orders in a
+warehouse, or words that could come next.
 
-```mermaid
-flowchart LR
-    INSTANCE["📍 burma14 / ulysses22<br/>(common/tsp_instances.ts)"]
-    INIT["🎲 Uniform-Random NEAT<br/>new Creature(13, 5)"]
-    OBS["🛰️ k-nearest unvisited<br/>(agent.ts)"]
-    POLICY["🧠 Network → softmax over k slots"]
-    STEP["🚶 Pick next unvisited city"]
-    DONE{"All cities visited?"}
-    SCORE["📏 optimum / tourLength"]
-    SVG["🖼️ Tour SVG + milestone chart"]
+The network sees three numbers of a city:
 
-    INSTANCE --> OBS
-    INIT --> OBS --> POLICY --> STEP --> DONE
-    DONE -- no --> OBS
-    DONE -- yes --> SCORE --> SVG
+| Input | How far the city is                             |
+| ----- | ----------------------------------------------- |
+| 0     | from here                                       |
+| 1     | from where the tour began                       |
+| 2     | from the other cities that are left, on average |
 
-    style INSTANCE fill:#27ae60,stroke:#333,color:#fff
-    style INIT fill:#f5a623,stroke:#333,color:#fff
-    style OBS fill:#3498db,stroke:#333,color:#fff
-    style POLICY fill:#9b59b6,stroke:#333,color:#fff
-    style STEP fill:#f39c12,stroke:#333,color:#fff
-    style SCORE fill:#e67e22,stroke:#333,color:#fff
-    style SVG fill:#f1c40f,stroke:#333,color:#000
-```
+They are all measured in strides. A stride is about how far it is from a city to its neighbours, so
+that a map in kilometres with many cities looks like a small one without a unit.
 
-## 🎯 Inputs and Outputs
+## What happens
 
-`INPUT_COUNT = 13 = (K × 2) + 1 + 2`:
+1. **The game** is in [`trip.rs`](trip.rs). NEAT-AI plays anything that is an `Environment`, which
+   can start an episode, and take a step with what a network said.
+   [Cart-Pole](../cart_pole/README.md) explains that, and is the easiest one to start with. Here an
+   episode is a tour on a map, and a step is a look at a city. The maps are in
+   [`common/cities.rs`](../common/cities.rs).
+2. **Evolve.** In every generation each of the 60 networks plans a tour on twenty random maps of 10
+   to 16 cities. The next generation gets other maps. The first network has three inputs, one
+   output, no hidden neurons and random weights. Its error is the length of its tours, as a share of
+   the tours that always go to the nearest city. That never gets to 0, so there is no target, and it
+   is over after 200 generations.
+3. **Check** the champion on a thousand new maps, on larger ones, and on two real ones. Burma and
+   Ulysses come from TSPLIB, a collection of maps that people have compared their tours on since
+   1991, and their shortest tours are known.
+4. **Ask** it what it goes by.
+5. **Draw** a film of two tours.
 
-| Channel       | Type       | Meaning                                                         |
-| ------------- | ---------- | --------------------------------------------------------------- |
-| Inputs 0..9   | observable | `(dx, dy)` to each of the K=5 nearest unvisited cities,         |
-|               |            | normalised by the bounding-box diagonal (slot 0 is the nearest) |
-| Input 10      | observable | "Padded" flag — `1` when fewer than K unvisited cities remain   |
-| Inputs 11, 12 | observable | Heading-from-previous-step (`prevDx, prevDy` normalised)        |
-| Outputs 0..4  | action     | Softmax slot scores; argmax picks the candidate slot to visit   |
+## Run it
 
-Each tick the controller commits to a single slot; the corresponding city is appended to the tour
-and removed from the unvisited set. Padded slots (when fewer than K candidates remain near the end
-of a tour) are masked to `-Infinity` before the argmax so a sloppy network can never "pick" a
-non-existent city.
-
-## 📏 Scoring
-
-```text
-score = min(1.0, optimum / tourLength)
-```
-
-`tourLength` is the **TSPLIB GEO (great-circle) distance** (kilometres) of the closed tour. The
-published optima for `burma14` (3,323) and `ulysses22` (7,013) are GEO distances, so computing the
-tour in the same metric makes `score = 1.0` exactly match the published optimum and `score < 1.0`
-mean a longer (worse) tour. The agent's `(dx, dy)` observation channels use plain Euclidean space
-(see [`agent.ts`](agent.ts)) — the two metrics are interchangeable for normalisation purposes.
-
-### 🎯 Achieved Ratio
-
-| Instance    | Published optimum | Achieved tour length | Score (optimum / length) | Notes                                 |
-| ----------- | ----------------: | -------------------: | -----------------------: | ------------------------------------- |
-| `burma14`   |             3,323 |                3,588 |                    0.926 | 2-minute single-run from random noise |
-| `ulysses22` |             7,013 |                7,416 |                    0.946 | 5-minute single-run from random noise |
-
-The achieved ratio is well within the 10% acceptance envelope (`>= 0.909`) and improves further when
-multiple runs are stacked via the multi-run resume flow.
-
-### 🛑 Stop conditions
-
-The evolutionary loop uses NEAT-AI's two standard stop conditions, configured via `EvolveOptions`:
-
-- `targetError = 0.05` — evolution halts as soon as the champion's score reaches `1 - 0.05 = 0.95`
-  (within 5% of the published optimum).
-- `timeoutMinutes = 5` — wall-clock backstop. Whichever fires first wins.
-
-## 🚀 Running the Example
+You need [Rust](https://rustup.rs/) and a clone of this repository, nothing else. From the
+repository's root folder, run:
 
 ```bash
-# First run on burma14 (default): random seed, writes creature + tour log + SVGs.
-./tsp_constructive/run.sh --fresh
-
-# Resume from the saved champion and append milestones.
-./tsp_constructive/run.sh
-
-# Override the wall-clock budget and / or early-stop target error.
-./tsp_constructive/run.sh --timeout=10 --target-error=0.02
-
-# Evolve against the larger instance.
-./tsp_constructive/run.sh --instance=ulysses22 --fresh
+cargo run --release --example tsp_constructive
 ```
 
-| Flag                  | Default   | Meaning                                                         |
-| --------------------- | --------- | --------------------------------------------------------------- |
-| `--fresh`             | _absent_  | Wipe prior creature, milestones, and chart SVG before evolving. |
-| `--timeout=<minutes>` | 5         | Wall-clock budget, integer minutes ≥ 1.                         |
-| `--target-error=<v>`  | 0.05      | Stop when the champion's normalised error falls below `v`.      |
-| `--instance=<name>`   | `burma14` | Either `burma14` or `ulysses22`.                                |
+The first time, Cargo downloads and builds NEAT-AI, which takes a few minutes. After that a run
+takes a few seconds.
 
-## 📦 Artefacts
+## What you will see
 
-- `.synthetic-tsp-constructive/creatures/<instance>-champion.json` — fittest controller of this run
-- `.synthetic-tsp-constructive/output/<instance>-tour.json` — champion tour log (visit order +
-  length)
-- `docs/screenshots/tsp_constructive_<instance>.svg` — deterministic SVG of the champion tour
-- `docs/data/tsp_constructive_<instance>/creature.json` — persisted champion (next-run seed)
-- `docs/data/tsp_constructive_<instance>/milestones.json` — merged milestone history
-- `docs/screenshots/tsp_constructive_<instance>/milestones.svg` — milestone-stats chart
+```text
+📍 TSP Constructive: one network that judges every city
 
-## 📈 Milestone Stats
+Generation   1: the best tours have 1.74 times the length of those to the nearest city
+Generation   2: the best tours have 1.60 times the length of those to the nearest city
+Generation   5: the best tours have 0.93 times the length of those to the nearest city
+Generation  10: the best tours have 0.91 times the length of those to the nearest city
+Generation  20: the best tours have 0.90 times the length of those to the nearest city
+Generation  50: the best tours have 0.88 times the length of those to the nearest city
+Generation 100: the best tours have 0.87 times the length of those to the nearest city
+Generation 200: the best tours have 0.86 times the length of those to the nearest city
 
-Per issue [#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298) NEAT-AI surfaces only
-milestone-cadence telemetry (`evolverl_milestone` events at generations
-`1, 2, 5, 10, 20, 50, 100, 200, 500, 1000`, then powers of ten). The runner collects the milestone
-array returned by `Creature.evolveRL()` (the event-driven evolution API documented in
-[`docs/event-driven-evolution.md`](../docs/event-driven-evolution.md)) and renders it with
-[`common/milestone_chart.ts`](../common/milestone_chart.ts). The chart's `bestScore` curve climbs
-toward the published-optimum reference line as evolution progresses.
+The tours are longer than the shortest one by
+                         always the nearest   the network
+1000 new maps, 12 cities              12.5%          3.7%
+Burma, 14 cities                      21.8%          7.0%
+Ulysses, 22 cities                    50.9%          3.5%
+On maps of 30 cities, its tours are 8.8% shorter than those to the nearest.
+On maps of 100 cities, its tours are 7.6% shorter than those to the nearest.
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant CLI as run.sh
-    participant State as multi_run_state.ts
-    participant Driver as tsp_constructive.ts
-    participant Chart as milestone_chart.ts
-    CLI->>State: parseMultiRunFlags(argv)
-    alt --fresh
-        CLI->>State: wipeMultiRunState()
-    end
-    CLI->>State: loadMultiRunState()
-    alt prior champion exists
-        State-->>Driver: Creature.fromJSON(creatureExport)
-    else first run
-        State-->>Driver: new Creature(13, 5) — random noise
-    end
-    Driver->>Driver: Creature.evolveRL(TspConstructiveAdapter)
-    Driver->>State: appendMultiRunRun({champion, milestones})
-    State->>Chart: renderMilestoneChartSVG(milestones)
-    Chart-->>CLI: milestones.svg
+What it goes by: it takes a detour of
+0.55 for a city that is 1 further from the start, and
+0.44 for a city that is 1 further from the others that are left.
+
+The champion and a film of two tours are in .tsp-constructive.
 ```
 
-## 🧠 Tacit Knowledge
+Always going to the nearest city is not a bad plan, but it leaves some cities behind, and has to
+come back for them in the end. The network's tours are much closer to the shortest ones. It never
+saw Burma or Ulysses while it learned.
 
-A few things that are not obvious from the code alone:
+Look at **what it goes by**. Nobody told it a rule, and it found one that makes sense: take a city
+first when it is far from the start, and when it is far from all the others, because it will be out
+of the way later. We also wrote 81 rules like that by hand, with other numbers for the two detours.
+The best one was just as good, 3.7% above the shortest.
 
-- **No hand-crafted topology.** The first generation is built by `new Creature(13, 5)` — direct
-  input → output connections with random weights and biases. Hidden neurons only appear when the
-  add-neuron mutation operator splits an existing connection during evolution.
-- **K-nearest action envelope.** The agent picks from the five nearest unvisited cities each step.
-  For both `burma14` and `ulysses22` every "step" has at least 13 / 21 unvisited candidates
-  initially and the K-nearest window stays well above zero until the very end of the tour. We
-  verified empirically that the optimal tour on both instances sits inside this envelope: a
-  nearest-neighbour-only stub already finds a tour ratio above 0.75 on `burma14` with the same K=5
-  window, so the controller has room to improve on top of that. See `environment_test.ts` for the
-  regression that pins this behaviour.
-- **Padded slots.** When fewer than `K` unvisited cities remain (the last few steps of a tour) the
-  encoder zeroes the padded `(dx, dy)` channels and sets the padded flag to `1`. The decoder masks
-  padded slots out of the argmax so a noisy gen-1 network can never "pick" a non-existent city.
-- **Euclidean vs GEO.** Tour lengths are computed in Euclidean space; the published optima are GEO
-  distances. The score is `min(1.0, optimum / length)` so an Euclidean tour cannot ever look better
-  than the reference.
-- **Deterministic SVG.** `renderTourSVG` is pure string emission with fixed `.toFixed(2)` rounding
-  everywhere. Identical inputs always produce byte-identical SVGs — the canonical screenshot does
-  not drift across runs.
+On the same computer the runs are always the same. Another kind of processor rounds some numbers
+differently, and can take evolution another way.
 
-## 🧰 NEAT-AI Features Used
+## How far does it reach?
 
-- **[Evolutionary Topology Search](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#what-weve-implemented)**
-  — structural mutation co-evolved with weights against the per-tour fitness signal.
-- **Event-driven evolution (`Creature.evolveRL`)** — episode rollouts driven by a class-shaped
-  `EpisodeAdapter`, as documented in
-  [`docs/event-driven-evolution.md`](../docs/event-driven-evolution.md).
-- **Milestone statistics** — milestone-only telemetry surfaced via `EvolveRLOptions.statistics`,
-  rendered by [`common/milestone_chart.ts`](../common/milestone_chart.ts).
+24 runs, which differ only in the seed, gave these:
+
+| Maps                | the run in the middle         | the best | the worst |
+| ------------------- | ----------------------------- | -------- | --------- |
+| 1000 new, 12 cities | 3.7% above the shortest       | 3.6%     | 4.6%      |
+| Ulysses, 22 cities  | 7.6% above the shortest       | 3.5%     | 16.0%     |
+| 50 new, 30 cities   | 9.6% shorter than the nearest | 10.4%    | 8.1%      |
+| 50 new, 100 cities  | 7.4% shorter than the nearest | 8.8%     | 62% more  |
+
+All the networks learned the small maps about equally well, and all were good on maps of 30 cities.
+But on 100 cities seven of the 24 planned tours that were longer than those to the nearest city. On
+a large map the other cities are further away than any that the networks learned with, and nothing
+had told them what to do there. A network that can read a larger problem doesn't always know what to
+do with it. Try it before you trust it, and let it learn with what it will meet.
+
+## The files
+
+Everything is in `.tsp-constructive`, which git ignores:
+
+- `champion.json`: the network.
+- `film.svg`: the film.
+
+## Things to try
+
+These are in [`tsp_constructive.rs`](tsp_constructive.rs) and [`trip.rs`](trip.rs):
+
+- Plan a tour from every city of a map, and keep the shortest. In our trials that brought the tours
+  on 12 cities to within 0.2% of the shortest.
+- Let some of the maps in `Maps::Small` have 100 cities, and try a few seeds. Are there still
+  networks that get lost on large maps?
+- Take away the input with the distance to the other cities. How much does it matter?
+- Show the network one more number, such as how far the city is from its nearest neighbour.

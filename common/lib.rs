@@ -1,6 +1,7 @@
 //! What several of the examples in Rust share.
 
 pub mod by_hand;
+pub mod cities;
 pub mod film;
 pub mod grid;
 pub mod line_chart;

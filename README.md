@@ -51,8 +51,9 @@ error, generations) in a few minutes, using the smallest complete program in thi
 [Synthetic Synapse](synthetic_synapse/README.md),
 [Discovery at Scale](discovery_at_scale/README.md), [Cart-Pole](cart_pole/README.md),
 [Mountain Car](mountain_car/README.md), [Snake](snake_game/README.md),
-[Maze Navigation](maze_navigation/README.md) and [Lunar Lander](lunar_lander/README.md) are in Rust,
-and need only [Rust](https://rustup.rs/) and this repository:
+[Maze Navigation](maze_navigation/README.md), [Lunar Lander](lunar_lander/README.md) and
+[TSP Constructive](tsp_constructive/README.md) are in Rust, and need only [Rust](https://rustup.rs/)
+and this repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
@@ -76,6 +77,7 @@ cargo run --release --example mountain_car
 cargo run --release --example snake_game
 cargo run --release --example maze_navigation
 cargo run --release --example lunar_lander
+cargo run --release --example tsp_constructive
 ```
 
 The other examples are still in TypeScript, and move to Rust one by one
@@ -317,7 +319,7 @@ flowchart TB
 | [🚗 Mountain Car](mountain_car/README.md)             | 🎮 agent      | Evolve a network that swings a car out of a valley, because its engine is too weak to drive up to the flag. See which hint helps the networks that lost, and which one leads them astray.         | `cargo run --release --example mountain_car`       |
 | [🐍 Snake](snake_game/README.md)                      | 🎮 agent      | Evolve a network that finds food without running into a wall or itself. See how much faster it learns when it looks from the snake's own head than from a map of the board.                       | `cargo run --release --example snake_game`         |
 | [🗺️ Maze Navigation](maze_navigation/README.md)       | 🎮 agent      | Evolve networks that walk through mazes. See that the one which learned in a single maze is lost in every other, and that the one which learned in thirty finds the rule of the hand on the wall. | `cargo run --release --example maze_navigation`    |
-| [📍 TSP Constructive](tsp_constructive/README.md)     | 🗺️ routing    | Evolve a NEAT controller that builds a TSPLIB tour one city at a time by picking from the K-nearest unvisited cities; renders the champion tour SVG and the milestone-stats chart.                | `./tsp_constructive/run.sh`                        |
+| [📍 TSP Constructive](tsp_constructive/README.md)     | 🗺️ routing    | Evolve a network that plans short tours through cities. It judges one city at a time, so what it learns on small random maps also works on maps with more cities, and on two real ones.           | `cargo run --release --example tsp_constructive`   |
 | [🧭 TSP 2-Opt](tsp_two_opt/README.md)                 | 🗺️ routing    | Evolve a learned 2-opt local-search operator that improves a nearest-neighbour seed tour within a fixed swap budget; renders the seed vs improved tour side-by-side.                              | `./tsp_two_opt/run.sh`                             |
 | [🧬 Intelligent Design](intelligent_design/README.md) | 🛠 technique   | Systematically swap activation functions on hidden neurons to find better squashes than random mutation.                                                                                          | `cargo run --release --example intelligent_design` |
 | [🔍 Discovery](discovery/README.md)                   | 🛠 technique   | Find a structure for a network from nothing but answers, starting with no hidden neurons, and compare it with the network that gave them.                                                         | `cargo run --release --example discovery`          |
@@ -377,6 +379,14 @@ own pushes. Evolution took seven generations. See [cart_pole/README.md](cart_pol
 A flight that the champion had not flown before. It is a descendant of the best sixty of a thousand
 random networks. The same evolution from a single random network never landed once. See
 [lunar_lander/README.md](lunar_lander/README.md).
+
+### 📍 TSP Constructive — the champion at work
+
+![Two tours through the same 22 places grow from city to city. The one that always goes to the nearest city has to come back for the ones it left out. The network's tour goes round once and is a third shorter](docs/screenshots/tsp_constructive.svg)
+
+A map that the champion had never seen. It learned on small random maps, by looking at one city at a
+time, so it plans tours through any number of cities. See
+[tsp_constructive/README.md](tsp_constructive/README.md).
 
 ### 🚗 Mountain Car — the champion at work
 

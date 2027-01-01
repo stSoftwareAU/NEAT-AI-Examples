@@ -22,7 +22,7 @@ is the difference between calling `evolveDir()` and calling `evolveRL()`.
 | [`snake_game`](../snake_game/README.md)                     | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
 | [`maze_navigation`](../maze_navigation/README.md)           | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
 | [`lunar_lander`](../lunar_lander/README.md)                 | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
-| [`tsp_constructive`](../tsp_constructive/README.md)         | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
+| [`tsp_constructive`](../tsp_constructive/README.md)         | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
 | [`tsp_two_opt`](../tsp_two_opt/README.md)                   | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
 
 ```mermaid

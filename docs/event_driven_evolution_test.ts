@@ -30,12 +30,12 @@ const RUST_EXAMPLES = [
   "snake_game",
   "maze_navigation",
   "lunar_lander",
+  "tsp_constructive",
 ];
 
 /** Every example the paradigm table must list as calling `evolveRL()`. */
 const EVOLVE_RL_EXAMPLES = [
   ...RL_EXAMPLES.map(({ name }) => name).filter((name) => !RUST_EXAMPLES.includes(name)),
-  "tsp_constructive",
   "tsp_two_opt",
 ];
 

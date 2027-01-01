@@ -4,7 +4,7 @@
 
 [package]
 name = "neat-ai-examples"
-version = "0.1.38"
+version = "0.1.39"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -119,4 +119,9 @@ test = true
 [[example]]
 name = "lunar_lander"
 path = "lunar_lander/lunar_lander.rs"
+test = true
+
+[[example]]
+name = "tsp_constructive"
+path = "tsp_constructive/tsp_constructive.rs"
 test = true

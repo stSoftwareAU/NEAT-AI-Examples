@@ -110,17 +110,16 @@ overwritten.
 
 ## Contrast with `tsp_constructive`
 
-| Aspect        | `tsp_constructive`       | `tsp_two_opt`                  |
-| ------------- | ------------------------ | ------------------------------ |
-| Episode start | Empty partial tour       | Nearest-neighbour seed tour    |
-| Action        | Pick next unvisited city | Pick a 2-opt swap              |
-| Per-step cost | One city per tick        | One _attempted_ swap per tick  |
-| Fitness       | `optimum / tourLength`   | Fractional improvement over NN |
-| Paradigm      | Constructive policy      | Learned local-search operator  |
-| Warm start?   | No (random seed only)    | Hand-crafted NN seed tour      |
+| Aspect        | `tsp_constructive`        | `tsp_two_opt`                  |
+| ------------- | ------------------------- | ------------------------------ |
+| Episode start | Empty partial tour        | Nearest-neighbour seed tour    |
+| Action        | Pick next unvisited city  | Pick a 2-opt swap              |
+| Per-step cost | One city per tick         | One _attempted_ swap per tick  |
+| Fitness       | Length against an NN tour | Fractional improvement over NN |
+| Paradigm      | Constructive policy       | Learned local-search operator  |
+| Warm start?   | No (random seed only)     | Hand-crafted NN seed tour      |
 
-The two examples deliberately share `common/tsp_instances.ts` so the city coordinates and the
-`tourLength` arithmetic cannot drift apart.
+`tsp_constructive` is in Rust, and has the same cities and distances in `common/cities.rs`.
 
 ## Hybrid orchestrator for `pcb442` (issue #482)
 

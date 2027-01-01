@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 350" width="890" height="350" role="img">
+  <title>TSP Constructive: two tours through the same cities</title>
+  <desc>Two tours through the places that Ulysses went to, next to each other. Each goes from city to city, and home again at the end.</desc>
+  <rect width="890" height="350" fill="#fafafa" stroke="#cccccc"/>
+  <g transform="translate(30,70)">
+  <text y="-20" font-family="sans-serif" font-size="12" fill="#444">always the nearest: 10586 km</text>
+  <polyline points="326.9,38.1 327.2,47.3 354.2,46.7 377.2,40.1 361.4,63.4 359.8,65.6 315.9,23.9 262.2,39.3 259.9,47.4 259.4,35.2 233.7,35.8 221.9,46.8 249.1,73.2 200.9,98.9 246.9,11.5 248.0,11.0 239.5,10.1 232.9,0.8 182.5,0.0 389.4,8.5 400.0,21.2 0.0,65.7 326.9,38.1" fill="none" stroke="#4a90d9" stroke-width="2" stroke-linejoin="round" stroke-dasharray="1486.7" stroke-dashoffset="0"><animate attributeName="stroke-dashoffset" values="1486.73;1477.55;1450.5;1426.6;1398.4;1395.75;1335.21;1279.34;1270.86;1258.6;1232.83;1216.77;1178.88;1124.27;1025.51;1024.37;1015.9;1004.47;954.08;747.02;730.54;328.07;0" dur="12s" calcMode="linear" repeatCount="indefinite"/></polyline>
+  <circle cx="326.9" cy="38.1" r="4" fill="#c0392b"/>
+  <circle cx="327.2" cy="47.3" r="4" fill="#37474f"/>
+  <circle cx="354.2" cy="46.7" r="4" fill="#37474f"/>
+  <circle cx="377.2" cy="40.1" r="4" fill="#37474f"/>
+  <circle cx="361.4" cy="63.4" r="4" fill="#37474f"/>
+  <circle cx="359.8" cy="65.6" r="4" fill="#37474f"/>
+  <circle cx="315.9" cy="23.9" r="4" fill="#37474f"/>
+  <circle cx="262.2" cy="39.3" r="4" fill="#37474f"/>
+  <circle cx="259.9" cy="47.4" r="4" fill="#37474f"/>
+  <circle cx="259.4" cy="35.2" r="4" fill="#37474f"/>
+  <circle cx="233.7" cy="35.8" r="4" fill="#37474f"/>
+  <circle cx="221.9" cy="46.8" r="4" fill="#37474f"/>
+  <circle cx="249.1" cy="73.2" r="4" fill="#37474f"/>
+  <circle cx="200.9" cy="98.9" r="4" fill="#37474f"/>
+  <circle cx="246.9" cy="11.5" r="4" fill="#37474f"/>
+  <circle cx="248.0" cy="11.0" r="4" fill="#37474f"/>
+  <circle cx="239.5" cy="10.1" r="4" fill="#37474f"/>
+  <circle cx="232.9" cy="0.8" r="4" fill="#37474f"/>
+  <circle cx="182.5" cy="0.0" r="4" fill="#37474f"/>
+  <circle cx="389.4" cy="8.5" r="4" fill="#37474f"/>
+  <circle cx="400.0" cy="21.2" r="4" fill="#37474f"/>
+  <circle cx="0.0" cy="65.7" r="4" fill="#37474f"/>
+  </g>
+  <g transform="translate(460,70)">
+  <text y="-20" font-family="sans-serif" font-size="12" fill="#444">the network: 7255 km</text>
+  <polyline points="326.9,38.1 327.2,47.3 359.8,65.6 361.4,63.4 377.2,40.1 400.0,21.2 389.4,8.5 354.2,46.7 315.9,23.9 262.2,39.3 259.9,47.4 249.1,73.2 200.9,98.9 0.0,65.7 182.5,0.0 232.9,0.8 239.5,10.1 246.9,11.5 248.0,11.0 233.7,35.8 221.9,46.8 259.4,35.2 326.9,38.1" fill="none" stroke="#4a90d9" stroke-width="2" stroke-linejoin="round" stroke-dasharray="986.5" stroke-dashoffset="0"><animate attributeName="stroke-dashoffset" values="986.55;977.36;939.96;937.3;909.11;879.48;863;811.1;766.54;710.67;702.19;674.24;619.63;416.02;222.03;171.64;160.21;152.68;151.54;122.86;106.79;67.54;0" dur="12s" calcMode="linear" repeatCount="indefinite"/></polyline>
+  <circle cx="326.9" cy="38.1" r="4" fill="#c0392b"/>
+  <circle cx="327.2" cy="47.3" r="4" fill="#37474f"/>
+  <circle cx="359.8" cy="65.6" r="4" fill="#37474f"/>
+  <circle cx="361.4" cy="63.4" r="4" fill="#37474f"/>
+  <circle cx="377.2" cy="40.1" r="4" fill="#37474f"/>
+  <circle cx="400.0" cy="21.2" r="4" fill="#37474f"/>
+  <circle cx="389.4" cy="8.5" r="4" fill="#37474f"/>
+  <circle cx="354.2" cy="46.7" r="4" fill="#37474f"/>
+  <circle cx="315.9" cy="23.9" r="4" fill="#37474f"/>
+  <circle cx="262.2" cy="39.3" r="4" fill="#37474f"/>
+  <circle cx="259.9" cy="47.4" r="4" fill="#37474f"/>
+  <circle cx="249.1" cy="73.2" r="4" fill="#37474f"/>
+  <circle cx="200.9" cy="98.9" r="4" fill="#37474f"/>
+  <circle cx="0.0" cy="65.7" r="4" fill="#37474f"/>
+  <circle cx="182.5" cy="0.0" r="4" fill="#37474f"/>
+  <circle cx="232.9" cy="0.8" r="4" fill="#37474f"/>
+  <circle cx="239.5" cy="10.1" r="4" fill="#37474f"/>
+  <circle cx="246.9" cy="11.5" r="4" fill="#37474f"/>
+  <circle cx="248.0" cy="11.0" r="4" fill="#37474f"/>
+  <circle cx="233.7" cy="35.8" r="4" fill="#37474f"/>
+  <circle cx="221.9" cy="46.8" r="4" fill="#37474f"/>
+  <circle cx="259.4" cy="35.2" r="4" fill="#37474f"/>
+  </g>
+  <text x="12" y="22" font-family="sans-serif" font-size="13" fill="#444">22 places around the Mediterranean</text>
+  <text x="878" y="22" text-anchor="end" font-family="sans-serif" font-size="11" fill="#666">starts again every 12 seconds</text>
+  <rect x="30" y="332" width="830" height="4" rx="2" fill="#e0e0e0"/>
+  <rect x="30" y="332" width="0" height="4" rx="2" fill="#4a90d9"><animate attributeName="width" values="0;830" dur="12s" calcMode="linear" repeatCount="indefinite"/></rect>
+</svg>
