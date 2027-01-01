@@ -23,8 +23,13 @@ async function classify(args: string[], paths: string[]): Promise<RunResult> {
     stderr: "piped",
   }).spawn();
   const writer = child.stdin.getWriter();
-  await writer.write(new TextEncoder().encode(paths.join("\n")));
-  await writer.close();
+  try {
+    await writer.write(new TextEncoder().encode(paths.join("\n")));
+    await writer.close();
+  } catch (error) {
+    // A script that stops at its arguments has ended before it reads any path.
+    if (!(error instanceof Deno.errors.BrokenPipe)) throw error;
+  }
   const { code, stdout, stderr } = await child.output();
   return {
     code,
