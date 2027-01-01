@@ -98,8 +98,9 @@ full rationale is one click away.
 - `mnist_classification/` is a Rust program. Run it with
   `cargo run --release --example mnist_classification`. It teaches the same network to read
   handwritten digits twice, by evolution alone for a minute and by training alone, and compares
-  them: about a third of new digits against about 90%. It is now run as part of the Rust examples'
-  job (#933).
+  them: about a third of new digits against about 90%. Every run starts afresh, all its files are in
+  its own working folder, and its `run.sh` is gone, with the campaign scripts, all their flags and
+  the saved network (#933).
 - `xor_classification/` is a Rust program. Run it with
   `cargo run --release --example xor_classification`. Every run carries on from the last one and
   makes the error at least ten times smaller, all its files are in its own working folder, and its

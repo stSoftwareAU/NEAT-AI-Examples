@@ -119,14 +119,15 @@ table below.
 same Float32 layout with its own writer, so the largest real-data example in the repository trains
 straight off the `.bin` stream:
 
-| Example                | Writer                                                           | Working directory                      |
-| ---------------------- | ---------------------------------------------------------------- | -------------------------------------- |
-| `mnist_classification` | `writeMnistTrainingBin(samples, outPath)` — IDX → `.bin` encoder | `.synthetic-mnist/bin/mnist_train.bin` |
+| Example                | Writer                                  | Working directory                         |
+| ---------------------- | --------------------------------------- | ----------------------------------------- |
+| `mnist_classification` | one file, written by the program (Rust) | `.mnist-classification/data/training.bin` |
 
-Each record is 784 Float32 input pixels (normalised to `[0, 1]`) followed by a 10-value one-hot
-target — a stride of `794 × 4 = 3176` bytes. The runner encodes all 60 000 training images up front
-and hands the directory to `Creature.evolveDir`, as its [README](../mnist_classification/README.md)
-describes.
+Each record is 49 Float32 inputs (the picture of 28 by 28 pixels averaged down to 7 by 7, from 0 to
+
+1. followed by a 10-value one-hot target — a stride of `59 × 4 = 236` bytes. The program writes all
+   60 000 training pictures up front and hands the directory to the evolution, as its
+   [README](../mnist_classification/README.md) describes.
 
 ## 📦 Examples that emit a single `training.bin`
 
@@ -149,7 +150,7 @@ to them.
 - [`common/training_data.rs`](../common/training_data.rs) — the writer that the Rust examples share.
 - [`xor_classification/xor_classification.rs`](../xor_classification/xor_classification.rs) — writes
   four records in the identical format, in a few lines of Rust.
-- [`mnist_classification/mnist_classification.ts`](../mnist_classification/mnist_classification.ts)
-  — `writeMnistTrainingBin(...)`, the IDX → `.bin` encoder for the 60 000-record MNIST training set.
+- [`mnist_classification/mnist_classification.rs`](../mnist_classification/mnist_classification.rs)
+  — `write(...)`, which writes the 60 000 records of the MNIST training set.
 - Issue [#182](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/182) — the original "make
   NEAT-AI's speed advantages visible" thread.

@@ -2,8 +2,7 @@
 #
 # Lints every shell script in the repository on each pull request using
 # ShellCheck. Catches common bugs and portability problems in Bash scripts
-# (such as quality.sh and the per-example run.sh scripts) before they reach
-# the default branch.
+# (such as quality.sh) before they reach the default branch.
 #
 # Severity is set to `warning` so style-only suggestions do not fail the
 # build but real warnings (and errors) do.

@@ -24,18 +24,15 @@ WORKDIR /src
 RUN deno install --frozen --lock=deno.lock \
     && deno check .
 
-# Warm the runtime caches: the NEAT-AI WASM bundle and the digest-pinned
-# MNIST dataset that its example downloads on first run.
+# Warm the runtime cache: the NEAT-AI WASM bundle.
 RUN deno run --frozen --allow-read --allow-write --allow-env \
-      --allow-net=jsr.io,storage.googleapis.com \
+      --allow-net=jsr.io \
       .oss-scanner/warm_cache.ts
 
-# Smoke-run a small slice of the unit tests and one quick example; a failure
-# warns rather than aborting the build. The NEAT-AI-Discovery library and the
-# NEAT-AI-scorer binary are optional and absent, so those paths skip or fall
-# back to WASM. The full suite is in quality.sh ("Unit Tests").
+# Smoke-run a small slice of the unit tests; a failure warns rather than
+# aborting the build. The NEAT-AI-Discovery library and the NEAT-AI-scorer
+# binary are optional and absent, so those paths skip or fall back to WASM.
+# The full suite is in quality.sh ("Unit Tests").
 RUN (deno test --frozen --no-check -A --reporter=dot \
       common/data_cache_test.ts \
-      || echo "WARNING: smoke tests reported failures") \
-    && (MNIST_QUICK=1 ./mnist_classification/run.sh \
-      || echo "WARNING: MNIST quick example reported failures")
+      || echo "WARNING: smoke tests reported failures")

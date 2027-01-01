@@ -197,85 +197,13 @@ DENO_TEST_FLAGS=(
   --reporter=dot
 )
 
-if deno test --parallel "${DENO_TEST_FLAGS[@]}" \
-  --ignore=mnist_classification/evolve_integration_test.ts,mnist_classification/exploration_campaign_driver_test.ts; then
+if deno test --parallel "${DENO_TEST_FLAGS[@]}"; then
   echo ""
-  echo "SUCCESS: Unit Tests (parallel)"
-  echo ""
-else
-  echo ""
-  echo "FAILED: Unit Tests (parallel)"
-  echo ""
-  FAILED=1
-fi
-
-echo "----------------------------------------"
-echo "Running: MNIST evolveDir integration tests (isolated processes)"
-echo "GitHub Actions runners are CPU-only; tests use timeoutMinutes: 0"
-echo "and discoverySampleRate: -1 so evolveDir never schedules Discovery."
-echo "----------------------------------------"
-
-# Each filter runs through quality/run_filtered_test.sh: `deno test --filter`
-# exits 0 when nothing matches, so a stale filter would silently run no test (#948).
-EVOLVE_INTEGRATION_FILTERS=(
-  "evolveResultToMultiRunSample carries"
-  "evolveMnistClassifier returns finite"
-  "resume flow"
-  "--fresh wipes"
-  "rejects --target-error"
-  "DEFAULT_MULTI_RUN_TARGET_ERROR"
-  "reports argv --timeout"
-)
-
-EVOLVE_INTEGRATION_FAILED=0
-for filter in "${EVOLVE_INTEGRATION_FILTERS[@]}"; do
-  if ! ./quality/run_filtered_test.sh mnist_classification/evolve_integration_test.ts \
-    "${filter}" "${DENO_TEST_FLAGS[@]}"; then
-    EVOLVE_INTEGRATION_FAILED=1
-  fi
-done
-
-if [[ "${EVOLVE_INTEGRATION_FAILED}" -eq 0 ]]; then
-  echo ""
-  echo "SUCCESS: MNIST evolveDir integration tests"
+  echo "SUCCESS: Unit Tests"
   echo ""
 else
   echo ""
-  echo "FAILED: MNIST evolveDir integration tests"
-  echo ""
-  FAILED=1
-fi
-
-echo "----------------------------------------"
-echo "Running: MNIST exploration-campaign driver tests (isolated processes)"
-echo "Same evolveDir constraints as above; both the working root and the"
-echo "recorded-artefact base dir are temp directories (issue #727)."
-echo "----------------------------------------"
-
-# Same wrapper as above: a filter that runs no test fails instead of passing (#948).
-EXPLORATION_CAMPAIGN_FILTERS=(
-  "records one phase per schedule entry"
-  "resumes from the persisted champion"
-  "rejects when there is no saved champion"
-  "round-trips a persisted calibration record"
-  "derives a four-rung ladder"
-)
-
-EXPLORATION_CAMPAIGN_FAILED=0
-for filter in "${EXPLORATION_CAMPAIGN_FILTERS[@]}"; do
-  if ! ./quality/run_filtered_test.sh mnist_classification/exploration_campaign_driver_test.ts \
-    "${filter}" "${DENO_TEST_FLAGS[@]}"; then
-    EXPLORATION_CAMPAIGN_FAILED=1
-  fi
-done
-
-if [[ "${EXPLORATION_CAMPAIGN_FAILED}" -eq 0 ]]; then
-  echo ""
-  echo "SUCCESS: MNIST exploration-campaign driver tests"
-  echo ""
-else
-  echo ""
-  echo "FAILED: MNIST exploration-campaign driver tests"
+  echo "FAILED: Unit Tests"
   echo ""
   FAILED=1
 fi

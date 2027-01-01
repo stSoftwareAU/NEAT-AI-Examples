@@ -338,6 +338,20 @@ mod tests {
     }
 
     #[test]
+    fn the_training_file_holds_each_picture_and_then_its_digit() {
+        let pictures = made_up(3, 2);
+        let folder = Folder::with("file", &pictures);
+        let bytes = fs::read(folder.0.join("training.bin")).expect("a file");
+        let record = INPUTS + DIGITS;
+        assert_eq!(bytes.len(), 3 * record * 4);
+        let second = bytes.chunks(4).skip(record).take(record);
+        let second = second.map(|four| f32::from_le_bytes(four.try_into().expect("four bytes")));
+        let second = Vec::from_iter(second);
+        assert_eq!(second[..INPUTS], pictures[1].inputs);
+        assert_eq!(second[INPUTS..], pictures[1].outputs);
+    }
+
+    #[test]
     fn the_first_network_has_every_synapse_between_its_layers() {
         let first = first_network(1).expect("a network");
         let structure = first.structure();

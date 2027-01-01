@@ -356,7 +356,6 @@ docs/archive/pr-summaries/
 
 quality.sh                         — Runs all tests and examples
 quality/bash_syntax.sh             — `bash -n` syntax gate for every *.sh file
-quality/run_filtered_test.sh       — Runs one test by --filter; fails when the filter runs no test (#948)
 scripts/check-deno-pin.sh          — Deno pin check; a copy of NEAT-AI-core's, never edit here
 deno.json                          — Deno configuration and dependencies
 ```
