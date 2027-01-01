@@ -46,9 +46,9 @@ error, generations) in a few minutes, using the smallest complete program in thi
 [Ockham Pruning](ockham_pruning/README.md), [Intelligent Design](intelligent_design/README.md),
 [Evolution Showcase](evolution_showcase/README.md), [Discovery](discovery/README.md),
 [Crossover](crossover/README.md), [MCMC Acceptance](mcmc_acceptance/README.md),
-[Memetic Evolution](memetic_evolution/README.md), [CRISPR Injection](crispr_injection/README.md) and
-[Neuron Pruning](neuron_pruning/README.md) are in Rust, and need only [Rust](https://rustup.rs/) and
-this repository:
+[Memetic Evolution](memetic_evolution/README.md), [CRISPR Injection](crispr_injection/README.md),
+[Neuron Pruning](neuron_pruning/README.md) and [Adaptive Mutation](adaptive_mutation/README.md) are
+in Rust, and need only [Rust](https://rustup.rs/) and this repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
@@ -64,6 +64,7 @@ cargo run --release --example mcmc_acceptance
 cargo run --release --example memetic_evolution
 cargo run --release --example crispr_injection
 cargo run --release --example neuron_pruning
+cargo run --release --example adaptive_mutation
 ```
 
 The other examples are still in TypeScript, and move to Rust one by one
@@ -209,8 +210,8 @@ that exercises it (where one exists).
   environment. Upstream feature; not yet isolated as a stand-alone demo here — see upstream
   COMPARISON.md.
 - 🎛️ **Hyperparameter self-adaptation** — mutation rates, MCMC temperature, and crossover share
-  adapt online during a run, freeing the user from hand-tuning per task. The size-driven topology
-  policy is demonstrated by [🧬 Adaptive Mutation](adaptive_mutation/README.md).
+  adapt online during a run, freeing the user from hand-tuning per task. How the size of a network
+  decides what changes in it is shown by [🧬 Adaptive Mutation](adaptive_mutation/README.md).
 - 📈 **Adaptive population sizing** — population size is not fixed; the runtime grows or shrinks it
   based on diversity and stagnation signals. Upstream feature; effects are visible across every
   evolution-driven example in this repo.
@@ -319,7 +320,7 @@ flowchart TB
 | [🧬 Synthetic Synapse](synthetic_synapse/README.md)   | 🛠 technique   | Densify an evolved sparse creature with zero-weight synthetic synapses, train, then prune the unused edges.                                                                                                                                               | `./synthetic_synapse/run.sh`                       |
 | [✂️ Neuron Pruning](neuron_pruning/README.md)         | 🛠 technique   | Take neurons out of an evolved network, and see how many more can go when others stand in for them.                                                                                                                                                       | `cargo run --release --example neuron_pruning`     |
 | [✂️ Ockham Pruning](ockham_pruning/README.md)         | 🛠 technique   | Evolve a parity network, then hand it to NEAT-AI-Ockham, which removes synapses and neurons only when the score improves.                                                                                                                                 | one `cargo` command                                |
-| [🧬 Adaptive Mutation](adaptive_mutation/README.md)   | 🛠 technique   | Visualise how the mutation operator distribution shifts from topology to weights as a creature grows.                                                                                                                                                     | `./adaptive_mutation/run.sh`                       |
+| [🧬 Adaptive Mutation](adaptive_mutation/README.md)   | 🛠 technique   | See how NEAT-AI changes a large network in other ways than a small one, and what happens when it does so too early.                                                                                                                                       | `cargo run --release --example adaptive_mutation`  |
 | [🌱 Evolution Showcase](evolution_showcase/README.md) | 📊 supervised | A long run from a first network that `Creature::for_dataset` makes for the data. It tells how the score rises and the networks grow, and ends at the target error.                                                                                        | `cargo run --release --example evolution_showcase` |
 
 ## 🌟 Unique Features Showcase
@@ -332,7 +333,7 @@ Follow the link in each row for the full walkthrough.
 | ------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Minimal-seed evolution at scale | [🔬 Discovery at Scale](discovery_at_scale/README.md) | Evolve a `new Creature(6, 3)` minimal seed until it reproduces the labels of a moderately-large hand-crafted reference creature; the milestone summary's seed-vs-final topology bars show how much hidden structure NEAT-AI added on top of the minimal seed. | ![Discovery at Scale — milestone summary with seed-vs-final topology bars showing hidden neurons and synapses added on top of the minimal seed](docs/screenshots/discovery_at_scale/evolution_summary.svg) |
 | Densify-then-prune training     | [🧬 Synthetic Synapse](synthetic_synapse/README.md)   | Add zero-weight synthetic synapses to an evolved sparse creature, train them, then prune the unused edges so behaviour is preserved at lower complexity.                                                                                                      | ![Synthetic Synapse — densify-then-prune render showing added zero-weight synapses, post-train weights, and the final pruned topology](docs/screenshots/synthetic_synapse.svg)                             |
-| Size-driven mutation policy     | [🧬 Adaptive Mutation](adaptive_mutation/README.md)   | Topology growth from a minimal seed: NEAT adds hidden neurons / synapses early on, and the analytic policy curve `p(topology)` collapses toward zero as size rises (audited under #212).                                                                      | ![Adaptive Mutation — measured size climbing while the analytic p(topology) collapses toward zero](docs/screenshots/adaptive_mutation.svg)                                                                 |
+| Size-driven mutation policy     | [🧬 Adaptive Mutation](adaptive_mutation/README.md)   | A small network may grow, and a large one only gets better weights. When the rule starts too early, the networks stay too small for the task.                                                                                                                 | ![Three lines of the size of networks: the earlier the rule starts, the sooner they stop growing](docs/screenshots/adaptive_mutation.svg)                                                                  |
 | Neuron pruning                  | [✂️ Neuron Pruning](neuron_pruning/README.md)         | Take neurons out of an evolved network, and see how many more can go when others stand in for them.                                                                                                                                                           | ![Three lines of the error as neurons go: it stays low the longest with a stand-in](docs/screenshots/neuron_pruning.svg)                                                                                   |
 | Hand-crafted gene injection     | [🧬 CRISPR Injection](crispr_injection/README.md)     | With neurons that somebody designed for the problem, ten of ten evolutions reach the target error. Without them none does in the same time.                                                                                                                   | ![The error falls faster with a good idea](docs/screenshots/crispr_injection.svg)                                                                                                                          |
 | Adaptive Metropolis-Hastings    | [🌡️ MCMC Acceptance](mcmc_acceptance/README.md)       | A walk changes its temperature after every step until it takes 23.4% of them.                                                                                                                                                                                 | ![MCMC Acceptance — moving-average acceptance rate cooling toward the 23.4% optimum with an overlaid temperature schedule](docs/screenshots/mcmc_acceptance.svg)                                           |
@@ -439,17 +440,13 @@ The error of one evolved network as its hidden neurons go, one after another, un
 The top line leaves the gap as it is, the middle one fills it with the neuron's average, and the
 lowest one also lets the most similar neuron speak for the lost one.
 
-### 🧬 Adaptive Mutation — topology growth from a minimal seed
+### 🧬 Adaptive Mutation — when networks stop growing
 
-![Adaptive mutation rate — measured size climbs while the analytic p(topology) collapses toward zero](docs/screenshots/adaptive_mutation.svg)
+![Three lines of the size of networks: the earlier the rule starts, the sooner they stop growing](docs/screenshots/adaptive_mutation.svg)
 
-A two-axis chart from the latest local run: NEAT-AI is seeded with `new Creature(4, 2)` (no hidden
-hint) and evolved against a synthetic regression task with `targetError + timeoutMinutes:5` stop
-conditions. The green left-axis curve is the **measured** creature size (neurons + synapses) per
-generation — it climbs as NEAT mutates the topology. The orange right-axis curve is the analytic
-policy probability `p(topology) = base / (1 + size / scale)` evaluated at the same per-generation
-size — it collapses toward zero as size rises, exactly as the adaptive mutation policy intends.
-Audited under [issue #212](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/212).
+The average number of neurons after each generation, for three settings of the sizes from which
+NEAT-AI prefers better weights to more neurons. With its own setting these networks are small and go
+on growing. The earlier the rule starts, the sooner they stop.
 
 ### 🌱 Evolution Showcase — milestone summary
 
