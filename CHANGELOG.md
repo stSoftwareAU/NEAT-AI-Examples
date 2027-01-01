@@ -144,7 +144,7 @@ full rationale is one click away.
 
 ### Removed
 
-- `evolution_showcase/evolution_showcase.ts` and its 19 tests. The Rust program's five tests, and
+- `evolution_showcase/evolution_showcase.ts` and its 21 tests. The Rust program's five tests, and
   the two of `common/by_hand.rs`, replace them (#933).
 - `intelligent_design/improve_squash_example.ts`, its 20 tests and its benchmarks. The Rust
   program's five tests, and the six of the code that it shares with other examples, replace them
