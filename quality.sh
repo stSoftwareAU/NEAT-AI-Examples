@@ -133,7 +133,8 @@ rust_examples() {
   cargo fmt --check &&
     cargo clippy --locked --release --all-targets -- -D warnings &&
     cargo test --locked --release --all-targets &&
-    cargo run --locked --release --example getting_started
+    cargo run --locked --release --example getting_started &&
+    cargo run --locked --release --example ockham_pruning
 }
 run_example "Rust examples" rust_examples
 
@@ -324,9 +325,6 @@ exec "${DENO_BIN}" "\$@"
 EOF
 chmod +x "${DENO_WRAPPER_DIR}/deno"
 export PATH="${DENO_WRAPPER_DIR}:${PATH}"
-
-# Run the Ockham Pruning example (NEAT-AI-Ockham trims an evolved champion)
-run_example "Ockham Pruning Example" "./ockham_pruning/run.sh"
 
 # Run the Intelligent Design example
 run_example "Intelligent Design Example" "./intelligent_design/run.sh"

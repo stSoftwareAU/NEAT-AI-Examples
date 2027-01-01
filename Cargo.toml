@@ -4,13 +4,17 @@
 
 [package]
 name = "neat-ai-examples"
-version = "0.1.0"
+version = "0.1.2"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
 
 [dependencies]
 neat-ai = { git = "https://github.com/stSoftwareAU/NEAT-AI", tag = "v9.1.214" }
+# For `ockham_pruning`. Ockham has no releases, so it is pinned by commit. The
+# scorer is at the commit that NEAT-AI takes, so that Cargo builds it once.
+neat_ai_ockham = { git = "https://github.com/stSoftwareAU/NEAT-AI-Ockham", rev = "4953d67d965d5338025570bb7148497347184b4b" }
+rust_scorer = { git = "https://github.com/stSoftwareAU/NEAT-AI-scorer", rev = "e6c804d3580ec9f3154170f1b184e3b04cc02713", default-features = false }
 
 [lints.rust]
 missing_docs = "deny"
@@ -22,4 +26,9 @@ all = "deny"
 [[example]]
 name = "getting_started"
 path = "getting_started/hello_neat.rs"
+test = true
+
+[[example]]
+name = "ockham_pruning"
+path = "ockham_pruning/ockham_pruning.rs"
 test = true
