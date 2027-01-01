@@ -108,8 +108,9 @@ The costs are small. At the temperatures that NEAT-AI starts with, from 1.0 down
 almost everything, so this example starts at 0.05 and may go down to 0.00001.
 
 **Don't expect too much of it.** With the seeds 1 to 8 this problem took between 90 and 853
-generations with the option, and between 39 and 795 without it. Neither was clearly better, and the
-weights didn't come out smaller either. Measure it on your own problem before you rely on it.
+generations with the option, and between 39 and 795 without it. Six of the eight were quicker
+without it, and the weights didn't come out smaller with it. Measure it on your own problem before
+you rely on it.
 
 The run is summed up in a chart, `.mcmc-acceptance/evolution_summary.svg`. This is the one from the
 run above:
