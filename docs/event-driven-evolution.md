@@ -18,7 +18,7 @@ is the difference between calling `evolveDir()` and calling `evolveRL()`.
 | [`xor_classification`](../xor_classification/README.md)     | 📊 Supervised batch             | `neat_ai::evolve` (Rust)                   |
 | [`stock_market`](../stock_market/README.md)                 | 📊 Supervised batch             | `Creature.evolveDir()` / `evolveDataSet()` |
 | [`cart_pole`](../cart_pole/README.md)                       | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
-| [`mountain_car`](../mountain_car/README.md)                 | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
+| [`mountain_car`](../mountain_car/README.md)                 | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
 | [`snake_game`](../snake_game/README.md)                     | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
 | [`maze_navigation`](../maze_navigation/README.md)           | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
 | [`lunar_lander`](../lunar_lander/README.md)                 | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
@@ -118,7 +118,7 @@ per-example hand-rolled generation loops are gone.
 | Example                                                    | Migration issue                                                                       |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | [`cart_pole`](../cart_pole/cart_pole.rs)                   | [#236](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/236)                   |
-| [`mountain_car`](../mountain_car/mountain_car.ts)          | [#290](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/290) (supersedes #237) |
+| [`mountain_car`](../mountain_car/mountain_car.rs)          | [#290](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/290) (supersedes #237) |
 | [`snake_game`](../snake_game/snake_game.ts)                | [#238](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/238)                   |
 | [`maze_navigation`](../maze_navigation/maze_navigation.ts) | [#239](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/239)                   |
 | [`lunar_lander`](../lunar_lander/lunar_lander.ts)          | [#292](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/292) (supersedes #240) |

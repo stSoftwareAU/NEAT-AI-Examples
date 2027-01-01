@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-label="Mountain Car: how the networks learned to swing chart">
+  <title>Mountain Car: how the networks learned to swing</title>
+  <rect width="800" height="400" fill="#fafafa"/>
+  <text x="400" y="24" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#222">Mountain Car: how the networks learned to swing</text>
+  <rect x="70" y="50" width="690" height="290" fill="#ffffff" stroke="#333333" stroke-width="1"/>
+  <g class="x-axis" font-family="sans-serif" font-size="11" fill="#333333">
+    <line x1="70" y1="340" x2="70" y2="344" stroke="#333333" stroke-width="1"/>
+    <text x="70" y="358" text-anchor="middle">0</text>
+    <line x1="335.38" y1="340" x2="335.38" y2="344" stroke="#333333" stroke-width="1"/>
+    <text x="335.38" y="358" text-anchor="middle">5</text>
+    <line x1="600.77" y1="340" x2="600.77" y2="344" stroke="#333333" stroke-width="1"/>
+    <text x="600.77" y="358" text-anchor="middle">10</text>
+    <text x="415" y="376" text-anchor="middle" font-weight="bold">generation</text>
+  </g>
+  <g class="y-axis" font-family="sans-serif" font-size="11" fill="#333333">
+    <line x1="66" y1="340" x2="70" y2="340" stroke="#333333" stroke-width="1"/>
+    <text x="62" y="340" text-anchor="end" dominant-baseline="middle">0.001</text>
+    <line x1="66" y1="243.33" x2="70" y2="243.33" stroke="#333333" stroke-width="1"/>
+    <text x="62" y="243.33" text-anchor="end" dominant-baseline="middle">0.01</text>
+    <line x1="66" y1="146.67" x2="70" y2="146.67" stroke="#333333" stroke-width="1"/>
+    <text x="62" y="146.67" text-anchor="end" dominant-baseline="middle">0.1</text>
+    <line x1="66" y1="50" x2="70" y2="50" stroke="#333333" stroke-width="1"/>
+    <text x="62" y="50" text-anchor="end" dominant-baseline="middle">1</text>
+    <text x="22" y="195" text-anchor="middle" dominant-baseline="middle" font-weight="bold" transform="rotate(-90 22 195)">how much of the climb the best network missed (log scale)</text>
+  </g>
+  <polyline fill="none" stroke="#1f77b4" stroke-width="2" points="123.08,78.24 176.15,99.86 335.38,139.69 600.77,177.34 760,340"/>
+  <g class="legend" font-family="sans-serif" font-size="12" fill="#333333">
+    <line x1="560" y1="68" x2="582" y2="68" stroke="#1f77b4" stroke-width="2"/>
+    <text x="590" y="68" dominant-baseline="middle">best network</text>
+  </g>
+</svg>

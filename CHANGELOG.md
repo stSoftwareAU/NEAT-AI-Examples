@@ -61,6 +61,10 @@ full rationale is one click away.
   generations, and then plays a thousand new episodes. Every run starts afresh, all its files are in
   its own working folder, and its `run.sh` is gone, with the `--fresh`, `--timeout` and
   `--target-error` flags (#933).
+- `mountain_car/` is a Rust program. Run it with `cargo run --release --example mountain_car`. The
+  networks that lose now hear how high they got, where the TypeScript told them only that they had
+  lost. Every run starts afresh, all its files are in its own working folder, and its `run.sh` is
+  gone, with the `--fresh`, `--timeout` and `--target-error` flags (#933).
 - `xor_classification/` is a Rust program. Run it with
   `cargo run --release --example xor_classification`. Every run carries on from the last one and
   makes the error at least ten times smaller, all its files are in its own working folder, and its

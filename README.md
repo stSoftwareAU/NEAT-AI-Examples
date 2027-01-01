@@ -48,9 +48,10 @@ error, generations) in a few minutes, using the smallest complete program in thi
 [Crossover](crossover/README.md), [MCMC Acceptance](mcmc_acceptance/README.md),
 [Memetic Evolution](memetic_evolution/README.md), [CRISPR Injection](crispr_injection/README.md),
 [Neuron Pruning](neuron_pruning/README.md), [Adaptive Mutation](adaptive_mutation/README.md),
-[Synthetic Synapse](synthetic_synapse/README.md), [Discovery at Scale](discovery_at_scale/README.md)
-and [Cart-Pole](cart_pole/README.md) are in Rust, and need only [Rust](https://rustup.rs/) and this
-repository:
+[Synthetic Synapse](synthetic_synapse/README.md),
+[Discovery at Scale](discovery_at_scale/README.md), [Cart-Pole](cart_pole/README.md) and
+[Mountain Car](mountain_car/README.md) are in Rust, and need only [Rust](https://rustup.rs/) and
+this repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
@@ -70,6 +71,7 @@ cargo run --release --example adaptive_mutation
 cargo run --release --example synthetic_synapse
 cargo run --release --example discovery_at_scale
 cargo run --release --example cart_pole
+cargo run --release --example mountain_car
 ```
 
 The other examples are still in TypeScript, and move to Rust one by one
@@ -308,7 +310,7 @@ flowchart TB
 | [🧠 XOR](xor_classification/README.md)                | 📊 supervised | The same problem with its data in a file. Every run carries on from the champion of the last one, and draws what the network answers between the four rows.                                                              | `cargo run --release --example xor_classification` |
 | [🎢 Cart-Pole](cart_pole/README.md)                   | 🎮 agent      | Evolve a network that keeps a pole upright on a moving cart, in a gusty wind, and hears only how long it went well. Then see what it does in a thousand new episodes.                                                    | `cargo run --release --example cart_pole`          |
 | [🚀 Lunar Lander](lunar_lander/README.md)             | 🎮 agent      | Evolve a controller that lands a 2D lunar lander softly on a marked pad with limited fuel, plus a milestone-stats chart of best score and topology growth at the `evolverl_milestone` generations emitted by `evolveRL`. | `./lunar_lander/run.sh`                            |
-| [🚗 Mountain Car](mountain_car/README.md)             | 🎮 agent      | Evolve a swing-up controller that drives an under-powered car up a sinusoidal hill to the goal flag.                                                                                                                     | `./mountain_car/run.sh`                            |
+| [🚗 Mountain Car](mountain_car/README.md)             | 🎮 agent      | Evolve a network that swings a car out of a valley, because its engine is too weak to drive up to the flag. See which hint helps the networks that lost, and which one leads them astray.                                | `cargo run --release --example mountain_car`       |
 | [🐍 Snake](snake_game/README.md)                      | 🎮 agent      | Evolve a controller that plays the classic Snake grid game and render the playthrough as an animated SVG.                                                                                                                | `./snake_game/run.sh`                              |
 | [🗺️ Maze Navigation](maze_navigation/README.md)       | 🎮 agent      | Evolve an agent to navigate a fixed grid maze from start to goal using local wall + heading sensors.                                                                                                                     | `./maze_navigation/run.sh`                         |
 | [📍 TSP Constructive](tsp_constructive/README.md)     | 🗺️ routing    | Evolve a NEAT controller that builds a TSPLIB tour one city at a time by picking from the K-nearest unvisited cities; renders the champion tour SVG and the milestone-stats chart.                                       | `./tsp_constructive/run.sh`                        |
@@ -374,13 +376,13 @@ shows the target touchdown zone; the lander's tilt and thruster bursts trace the
 behaviour, and the top-right badge surfaces the per-scenario `landed` / `crashed` / `out_of_bounds`
 / `flying` outcome.
 
-### 🚗 Mountain Car — swing-up to the summit
+### 🚗 Mountain Car — the champion at work
 
-![Mountain Car champion run — an animated SVG of a car oscillating across a sinusoidal valley and finally cresting the goal flag](docs/screenshots/mountain_car.svg)
+![A car swings back and forth in a valley, higher each time, until it reaches the flag on the right hill](docs/screenshots/mountain_car.svg)
 
-An under-powered car oscillates across a sinusoidal valley and finally crests the goal flag at
-`x = 0.5`. The car icon animates along the recorded trajectory and changes colour the moment it
-crosses the flag line, with a bottom progress bar marking the playhead.
+An episode that the champion had not played before. Its engine is too weak to drive straight up, so
+it swings. Evolution found that out in thirteen generations. See
+[mountain_car/README.md](mountain_car/README.md).
 
 ### 🐍 Snake — animated playthrough
 

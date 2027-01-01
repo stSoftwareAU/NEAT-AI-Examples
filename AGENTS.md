@@ -98,7 +98,7 @@ These examples exist to demonstrate evolution from noise → competent and must 
   demonstration; structural growth beyond the seed still comes purely from `evolveDir`'s mutation
   operators. The `evolveDir` configuration is unchanged.
 - `lunar_lander`
-- `mountain_car`
+- `mountain_car` (Rust) — starts from `Creature::new(2, 3, …)`, with random weights.
 - `maze_navigation`
 - `adaptive_mutation` (Rust) — starts from `Creature::for_dataset`, with random weights. Measuring
   the rule itself needs no evolution.

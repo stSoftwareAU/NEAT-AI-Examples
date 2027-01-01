@@ -147,7 +147,8 @@ rust_examples() {
     cargo run --locked --release --example adaptive_mutation &&
     cargo run --locked --release --example synthetic_synapse &&
     cargo run --locked --release --example discovery_at_scale &&
-    cargo run --locked --release --example cart_pole
+    cargo run --locked --release --example cart_pole &&
+    cargo run --locked --release --example mountain_car
 }
 run_example "Rust examples" rust_examples
 
@@ -308,7 +309,7 @@ fi
 # --- Example Programs ---
 # Clean up any previous synthetic data
 echo "Cleaning up previous runs..."
-rm -rf .intelligent-design .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-stock .synthetic-mnist .synthetic-tsp-constructive
+rm -rf .intelligent-design .synthetic-lunar-lander .synthetic-snake .synthetic-maze .synthetic-stock .synthetic-mnist .synthetic-tsp-constructive
 echo ""
 
 # The NEAT-AI runtime checks disk space with `df` during some discovery
@@ -344,14 +345,6 @@ export PATH="${DENO_WRAPPER_DIR}:${PATH}"
 # and skips writing the canonical docs artefacts. Direct invocations of
 # `./lunar_lander/run.sh` still use the realistic 2-minute defaults.
 run_example_with_env "Lunar Lander Descent Example" "./lunar_lander/run.sh" "LUNAR_QUICK=1"
-
-# Run the Mountain Car Control example. The CI/quality budget caps the
-# section via `MOUNTAIN_CAR_QUICK=1` (issue #323): the runner forces an
-# `iterations: 3` cap, writes its artefacts under a temp directory, and
-# never overwrites the canonical docs creature/milestones/charts. A
-# direct `./mountain_car/run.sh` invocation still uses the realistic
-# 5-minute / target-error=0.01 defaults.
-run_example_with_env "Mountain Car Control Example" "./mountain_car/run.sh" "MOUNTAIN_CAR_QUICK=1"
 
 # Run the Snake Game example. The CI/quality budget caps the section
 # via `SNAKE_QUICK=1` (issue #325): the runner forces an `iterations: 3`
