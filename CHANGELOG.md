@@ -141,6 +141,9 @@ full rationale is one click away.
 
 ### Removed
 
+- `intelligent_design/improve_squash_example.ts`, its 20 tests and its benchmarks. The Rust
+  program's five tests, and the six of the code that it shares with other examples, replace them
+  (#933).
 - `ockham_pruning/ockham_pruning.ts`, `common/ensure_neat_ai_ockham.sh` and their eleven tests. The
   Rust program reads no journal and starts no other program; its two tests replace the rest (#933).
 - `getting_started/hello_neat.ts` and its four tests. The Rust program and its two tests replace

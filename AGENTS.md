@@ -405,9 +405,6 @@ discovery/
 
 intelligent_design/
   intelligent_design.rs            — Example: optimise activation functions, with its tests
-  improve_squash_example.ts        — The same in TypeScript, until its tests have moved
-  improve_squash_example_test.ts   — Unit tests for the above
-  improve_squash_example_bench.ts  — Benchmarks for the above
 
 suggest_improvements/
   suggest_improvements.ts          — Analyse project and suggest improvements

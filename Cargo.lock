@@ -1474,7 +1474,7 @@ dependencies = [
 
 [[package]]
 name = "neat-ai-examples"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "neat-ai",
  "neat_ai_ockham",
