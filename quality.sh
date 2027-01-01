@@ -127,7 +127,8 @@ fi
 
 # --- Rust ---
 # The examples that are in Rust already (Issue #930): their format, lints and
-# tests, then a run of each program.
+# tests, then a run of each program. Evolution Showcase takes too long to run
+# here, and its tests go through the same steps.
 # shellcheck disable=SC2329 # run_example calls it.
 rust_examples() {
   cargo fmt --check &&

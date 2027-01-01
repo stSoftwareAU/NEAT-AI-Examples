@@ -99,15 +99,15 @@ These examples produce `.bin` chunks at runtime via the shared writer (`common/s
 or `common/training_data.rs` in Rust) or, in the XOR case, an inline writer that emits the identical
 format:
 
-| Example              | Writer                                             | Working directory                                    |
-| -------------------- | -------------------------------------------------- | ---------------------------------------------------- |
-| `xor_classification` | `writeXorDataset(dataDir)` — inline Float32 writer | `.synthetic-xor/data/xor.bin`                        |
-| `discovery`          | `generateSyntheticData(referenceCreature, …)`      | `.synthetic-discovery/data/synthetic_*.bin`          |
-| `discovery_at_scale` | `generateSyntheticData(baseline, …)`               | `.discovery-at-scale/data/synthetic_*.bin`           |
-| `crispr_injection`   | `generateSyntheticData(target, …)`                 | `.synthetic-crispr-injection/data/synthetic_*.bin`   |
-| `evolution_showcase` | `generateSyntheticData(teacher, …)`                | `.synthetic-evolution-showcase/data/synthetic_*.bin` |
-| `crossover`          | `generateSyntheticData(parentA, …)`                | `.synthetic-crossover/data/synthetic_*.bin`          |
-| `intelligent_design` | `training_data::write(&teacher, …)` (Rust)         | `.intelligent-design/data/training.bin`              |
+| Example              | Writer                                             | Working directory                                  |
+| -------------------- | -------------------------------------------------- | -------------------------------------------------- |
+| `xor_classification` | `writeXorDataset(dataDir)` — inline Float32 writer | `.synthetic-xor/data/xor.bin`                      |
+| `discovery`          | `generateSyntheticData(referenceCreature, …)`      | `.synthetic-discovery/data/synthetic_*.bin`        |
+| `discovery_at_scale` | `generateSyntheticData(baseline, …)`               | `.discovery-at-scale/data/synthetic_*.bin`         |
+| `crispr_injection`   | `generateSyntheticData(target, …)`                 | `.synthetic-crispr-injection/data/synthetic_*.bin` |
+| `evolution_showcase` | `training_data::write(&teacher, …)` (Rust)         | `.evolution-showcase/data/training.bin`            |
+| `crossover`          | `generateSyntheticData(parentA, …)`                | `.synthetic-crossover/data/synthetic_*.bin`        |
+| `intelligent_design` | `training_data::write(&teacher, …)` (Rust)         | `.intelligent-design/data/training.bin`            |
 
 `mnist_classification` emits its stream from real data rather than a synthetic generator — see the
 table below.

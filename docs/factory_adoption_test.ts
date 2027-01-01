@@ -53,14 +53,14 @@ function groupARows(text: string): GroupARow[] {
  */
 function seedsFromFactory(example: string): boolean {
   for (const entry of Deno.readDirSync(example)) {
-    if (!entry.isFile || !entry.name.endsWith(".ts") || entry.name.endsWith("_test.ts")) {
+    if (!entry.isFile || !/\.(ts|rs)$/.test(entry.name) || entry.name.endsWith("_test.ts")) {
       continue;
     }
     const source = Deno.readTextFileSync(`${example}/${entry.name}`);
     for (const raw of source.split("\n")) {
       const line = raw.trim();
       if (line.startsWith("*") || line.startsWith("//") || line.startsWith("/*")) continue;
-      const match = line.match(/Creature\.forDataset\s*\(/);
+      const match = line.match(/Creature(\.forDataset|::for_dataset)\s*\(/);
       if (!match) continue;
       // Skip mentions inside string literals (usage banners, log lines).
       const before = line.slice(0, match.index);

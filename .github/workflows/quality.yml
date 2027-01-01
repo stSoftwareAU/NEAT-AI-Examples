@@ -159,6 +159,8 @@ jobs:
       - name: Test
         run: cargo test --locked --release --all-targets
 
+      # Evolution Showcase takes too long to run here, and its tests go through
+      # the same steps.
       - name: Run Getting Started
         run: cargo run --locked --release --example getting_started
 
