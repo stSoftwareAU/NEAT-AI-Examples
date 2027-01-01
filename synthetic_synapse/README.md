@@ -142,9 +142,10 @@ nothing to do.
 
 The creature → network conversion, the deterministic forward pass, and the held-out scorer used by
 the demo's helper utilities live in
-[`common/feed_forward_network.ts`](../common/feed_forward_network.ts) and are shared with the
-`neuron_pruning` demo, so the activation-ordering rule (each neuron finalises its sum before any
-downstream neuron reads it — essential for hidden→hidden cascades) is stated in exactly one place
+[`common/feed_forward_network.ts`](../common/feed_forward_network.ts) and are shared with
+[`common/synthetic_data.ts`](../common/synthetic_data.ts), so the activation-ordering rule (each
+neuron finalises its sum before any downstream neuron reads it — essential for hidden→hidden
+cascades) is stated in exactly one place
 ([#775](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/775)). Only the synthetic-synapse
 bookkeeping — the `synthetic` flag and `originalSynapseKeys` — stays in this example.
 

@@ -1,12 +1,10 @@
 /**
  * Shared feed-forward evaluation core for exported `Creature`s (issue #775).
  *
- * `neuron_pruning` and `synthetic_synapse` both convert an evolved
- * `Creature` into a plain layered network and run a deterministic
- * forward pass over it, then score that network against a held-out
- * dataset. The two copies had drifted apart on the activation-ordering
- * part of that rule, so the single correct version now lives here and
- * both examples import it.
+ * `synthetic_synapse` converts an evolved `Creature` into a plain layered
+ * network and runs a deterministic forward pass over it, then scores that
+ * network against a held-out dataset. `synthetic_data.ts` labels its
+ * records with the same forward pass.
  *
  * The rule, stated once:
  *

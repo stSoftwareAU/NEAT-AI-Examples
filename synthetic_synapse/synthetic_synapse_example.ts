@@ -288,8 +288,7 @@ export function buildTargetNetwork(config: SyntheticSynapseConfig): Network {
 }
 
 // The network-driven dataset generator is re-exported unchanged from the
-// shared module (issue #777) — it was verbatim-identical to the
-// `neuron_pruning` copy.
+// shared module (issue #777).
 export { generateDataset };
 
 /**
