@@ -4,7 +4,7 @@
 
 [package]
 name = "neat-ai-examples"
-version = "0.1.17"
+version = "0.1.18"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -25,6 +25,11 @@ all = "deny"
 
 [lib]
 path = "common/lib.rs"
+
+[[example]]
+name = "crispr_injection"
+path = "crispr_injection/crispr_injection.rs"
+test = true
 
 [[example]]
 name = "getting_started"

@@ -1,0 +1,9 @@
+{
+  "id": "wave",
+  "mode": "insert",
+  "neurons": [{ "type": "hidden", "uuid": "wave", "squash": "SINE", "bias": 0 }],
+  "synapses": [
+    { "fromUUID": "input-0", "toUUID": "wave", "weight": 6 },
+    { "fromUUID": "wave", "toUUID": "output-0", "weight": 3 }
+  ]
+}

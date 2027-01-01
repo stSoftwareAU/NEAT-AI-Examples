@@ -45,9 +45,9 @@ error, generations) in a few minutes, using the smallest complete program in thi
 [Getting Started](getting_started/README.md), [XOR](xor_classification/README.md),
 [Ockham Pruning](ockham_pruning/README.md), [Intelligent Design](intelligent_design/README.md),
 [Evolution Showcase](evolution_showcase/README.md), [Discovery](discovery/README.md),
-[Crossover](crossover/README.md), [MCMC Acceptance](mcmc_acceptance/README.md) and
-[Memetic Evolution](memetic_evolution/README.md) are in Rust, and need only
-[Rust](https://rustup.rs/) and this repository:
+[Crossover](crossover/README.md), [MCMC Acceptance](mcmc_acceptance/README.md),
+[Memetic Evolution](memetic_evolution/README.md) and [CRISPR Injection](crispr_injection/README.md)
+are in Rust, and need only [Rust](https://rustup.rs/) and this repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
@@ -61,6 +61,7 @@ cargo run --release --example discovery
 cargo run --release --example crossover
 cargo run --release --example mcmc_acceptance
 cargo run --release --example memetic_evolution
+cargo run --release --example crispr_injection
 ```
 
 The other examples are still in TypeScript, and move to Rust one by one
@@ -199,8 +200,8 @@ that exercises it (where one exists).
   Demonstrated by [🧬 Synthetic Synapse](synthetic_synapse/README.md).
 - 🔀 **Advanced breeding** — crossover that gives two parents that grew up apart the same names for
   neurons with the same connections, so that a child can have the best of both, plus
-  [🧬 CRISPR Injection](crispr_injection/README.md) for hand-crafted gene splicing into a stalled
-  population. Demonstrated by [🔀 Crossover](crossover/README.md) and the CRISPR demo above.
+  [🧬 CRISPR Injection](crispr_injection/README.md) for putting neurons that you designed into a
+  run. Demonstrated by [🔀 Crossover](crossover/README.md) and the CRISPR demo above.
 - 🔮 **Predictive coding (opt-in)** — score creatures partly on how well their internal activations
   predict the next observation, biasing evolution toward forward models that compress the
   environment. Upstream feature; not yet isolated as a stand-alone demo here — see upstream
@@ -307,7 +308,7 @@ flowchart TB
 | [🔍 Discovery](discovery/README.md)                       | 🛠 technique   | Find a structure for a network from nothing but answers, starting with no hidden neurons, and compare it with the network that gave them.                                                                                                                 | `cargo run --release --example discovery`          |
 | [🔬 Discovery at Scale](discovery_at_scale/README.md)     | 🛠 technique   | Evolve a 9-neuron minimal seed via `evolveDir` until it reproduces the labels of a moderately-large hand-crafted reference creature; the milestone summary's seed-vs-final topology bars show how much hidden structure NEAT-AI added on top of the seed. | `./discovery_at_scale/run.sh`                      |
 | [🔀 Crossover](crossover/README.md)                       | 🛠 technique   | Breed a mother and a father that are each half right into a child that is right, and see why two strangers need their neurons matched first.                                                                                                              | `cargo run --release --example crossover`          |
-| [🧬 CRISPR Injection](crispr_injection/README.md)         | 🛠 technique   | Splice a hand-crafted "edit gene" into a stalled population mid-evolution and visualise the fitness lift.                                                                                                                                                 | `./crispr_injection/run.sh`                        |
+| [🧬 CRISPR Injection](crispr_injection/README.md)         | 🛠 technique   | Give evolution a few neurons that you designed, and see that a good idea saves it most of the work while a wrong one does little harm.                                                                                                                    | `cargo run --release --example crispr_injection`   |
 | [📈 Stock Market](stock_market/README.md)                 | 📊 supervised | Evolve a tiny network that predicts next-period S&P 500 direction from a window of recent returns.                                                                                                                                                        | `./stock_market/run.sh`                            |
 | [🔢 MNIST](mnist_classification/README.md)                | 📊 supervised | Evolve a 784 → 10 logistic classifier on the full 28×28 MNIST training set (60 000 images) and render an animated grid of predictions.                                                                                                                    | `./mnist_classification/run.sh`                    |
 | [🌡️ MCMC Acceptance](mcmc_acceptance/README.md)           | 🛠 technique   | See when a search should take a step down, in a walk that finds the best share by itself and in a real run of NEAT-AI.                                                                                                                                    | `cargo run --release --example mcmc_acceptance`    |
@@ -331,7 +332,7 @@ Follow the link in each row for the full walkthrough.
 | Densify-then-prune training        | [🧬 Synthetic Synapse](synthetic_synapse/README.md)   | Add zero-weight synthetic synapses to an evolved sparse creature, train them, then prune the unused edges so behaviour is preserved at lower complexity.                                                                                                      | ![Synthetic Synapse — densify-then-prune render showing added zero-weight synapses, post-train weights, and the final pruned topology](docs/screenshots/synthetic_synapse.svg)                             |
 | Size-driven mutation policy        | [🧬 Adaptive Mutation](adaptive_mutation/README.md)   | Topology growth from a minimal seed: NEAT adds hidden neurons / synapses early on, and the analytic policy curve `p(topology)` collapses toward zero as size rises (audited under #212).                                                                      | ![Adaptive Mutation — measured size climbing while the analytic p(topology) collapses toward zero](docs/screenshots/adaptive_mutation.svg)                                                                 |
 | Constant-activation neuron pruning | [✂️ Neuron Pruning](neuron_pruning/README.md)         | Remove neurons whose activations don't vary, folding their bias contribution into downstream neighbours so output is unchanged.                                                                                                                               | ![Neuron Pruning — pruned neurons greyed out, coral arrows indicating the bias-fold contribution to surviving downstream neighbours](docs/screenshots/neuron_pruning.svg)                                  |
-| Hand-crafted gene injection        | [🧬 CRISPR Injection](crispr_injection/README.md)     | Splice a hand-crafted "edit gene" into a stalled population mid-evolution and visualise the fitness lift after injection.                                                                                                                                     | ![CRISPR Injection — gene topology and best-fitness curve with a vertical marker at the injection generation](docs/screenshots/crispr_injection.svg)                                                       |
+| Hand-crafted gene injection        | [🧬 CRISPR Injection](crispr_injection/README.md)     | With neurons that somebody designed for the problem, ten of ten evolutions reach the target error. Without them none does in the same time.                                                                                                                   | ![The error falls faster with a good idea](docs/screenshots/crispr_injection.svg)                                                                                                                          |
 | Adaptive Metropolis-Hastings       | [🌡️ MCMC Acceptance](mcmc_acceptance/README.md)       | A walk changes its temperature after every step until it takes 23.4% of them.                                                                                                                                                                                 | ![MCMC Acceptance — moving-average acceptance rate cooling toward the 23.4% optimum with an overlaid temperature schedule](docs/screenshots/mcmc_acceptance.svg)                                           |
 | Memetic evolution                  | [🧠 Memetic Evolution](memetic_evolution/README.md)   | A search that goes further the way that helped needs about a third fewer networks than one that only changes them at random.                                                                                                                                  | ![Memetic Evolution — the error of two searches against the networks that they tried, and the one with a memory falls faster](docs/screenshots/memetic_evolution.svg)                                      |
 
@@ -410,15 +411,14 @@ A 5 × 4 grid of held-out MNIST test digits. Each cell cross-fades through three
 champion classifies correctly, red on a miss. Pixel intensity is rendered through a purple → teal →
 yellow ramp.
 
-### 🧬 CRISPR Injection — gene topology and fitness lift
+### 🧬 CRISPR Injection — with and without a good idea
 
-![CRISPR gene injection — top panel shows two TANH hidden neurons spliced between two inputs and one output, bottom panel shows fitness vs generation with a vertical injection marker](docs/screenshots/crispr_injection.svg)
+![With the good idea the error falls to 0.001 in a few dozen generations. Without it, and with the wrong one, it is still several times as large after 300](docs/screenshots/crispr_injection.svg)
 
-A combined snapshot of the CRISPR gene injection demo. The top panel shows the hand-crafted edit
-gene's topology — two TANH hidden neurons connected to two inputs and the single output. The bottom
-panel plots best fitness per generation across the experiment; a dashed red marker pinpoints the
-generation at which the gene was spliced into the population, after which fitness lifts sharply as
-the gene's incoming weights are tuned.
+Three evolutions for the same data, from the same first network. The grey one gets no help. The blue
+one gets two neurons that somebody designed, which compare the two inputs, and the red one gets a
+design that is wrong. In ten runs of each kind, all with the good idea got the error down to 0.001
+and none of the others did.
 
 ### 🌡️ MCMC (Markov chain Monte Carlo) Acceptance — cooling toward 23.4%
 
@@ -481,7 +481,7 @@ flowchart TD
     ID["🧬 Intelligent Design<br/>Optimise activation functions<br/>for hidden neurons"]
     DISC["🔍 Discovery<br/>Find a structure<br/>from answers alone"]
     CROSS["🔀 Crossover<br/>Breed a child that is better<br/>than both of its parents"]
-    CRISPR["🧬 CRISPR Injection<br/>Splice a hand-crafted<br/>edit gene into a stalled<br/>population"]
+    CRISPR["🧬 CRISPR Injection<br/>Put neurons that you<br/>designed into a run"]
     STOCK["📈 Stock Market<br/>Predict next-period S&P 500<br/>direction from prior returns"]
     MNIST["🔢 MNIST<br/>Classify handwritten digits<br/>from the full 28×28 input"]
     MCMC["🌡️ MCMC Acceptance<br/>When to keep a change<br/>for the worse"]
@@ -828,7 +828,7 @@ contain both a step that executes workspace code (a local `./` composite action,
 deno test --no-check --allow-read --allow-write --allow-env
 
 # A single test file
-deno test --no-check --allow-read --allow-write --allow-env crispr_injection/crispr_injection_test.ts
+deno test --no-check --allow-read --allow-write --allow-env cart_pole/cart_pole_test.ts
 
 # Lint, format check, and type check
 deno lint

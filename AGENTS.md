@@ -115,7 +115,8 @@ These examples exist to demonstrate evolution from noise → competent and must 
 These examples demonstrate specific techniques where hand-crafted or pre-existing state is the
 entire point of the demo, so the no-warm-start policy does not apply:
 
-- `crispr_injection` — splices a hand-crafted edit gene into a stalled population.
+- `crispr_injection` (Rust) — hands NEAT-AI pieces of DNA that were designed by hand. Evolution
+  itself starts from `Creature::for_dataset`, with random weights.
 - `neuron_pruning` — injects deliberately-constant neurons so pruning has something to remove.
 - `discovery` (Rust) — its training data are the answers of a network made by hand. Evolution itself
   starts from `Creature::new(4, 1, …)`, with no hidden neurons (issue #207).
@@ -376,10 +377,9 @@ crossover/
                                      in Rust, with its tests
 
 crispr_injection/
-  crispr_injection.ts              — Example: splice a hand-crafted gene into a stalled population
-  crispr_injection_test.ts         — Unit tests for the above
-  svg.ts                           — SVG renderer for gene topology + fitness curve
-  run.sh                           — Runner script for the example
+  crispr_injection.rs              — Example: put neurons designed by hand into an evolution, in
+                                     Rust, with its tests
+  compare.json, wave.json          — The two designs: a good one and a wrong one
 
 discovery/
   discovery.rs                     — Example: find a network's structure from its answers, in Rust,

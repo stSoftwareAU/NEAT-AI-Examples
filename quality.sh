@@ -141,7 +141,8 @@ rust_examples() {
     cargo run --locked --release --example discovery &&
     cargo run --locked --release --example crossover &&
     cargo run --locked --release --example mcmc_acceptance &&
-    cargo run --locked --release --example memetic_evolution
+    cargo run --locked --release --example memetic_evolution &&
+    cargo run --locked --release --example crispr_injection
 }
 run_example "Rust examples" rust_examples
 
@@ -302,7 +303,7 @@ fi
 # --- Example Programs ---
 # Clean up any previous synthetic data
 echo "Cleaning up previous runs..."
-rm -rf .intelligent-design .synthetic-suggest-improvements .synthetic-crispr-injection .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-stock .synthetic-mnist .synthetic-synapse .synthetic-tsp-constructive .neuron-pruning .adaptive-mutation .discovery-at-scale
+rm -rf .intelligent-design .synthetic-suggest-improvements .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-stock .synthetic-mnist .synthetic-synapse .synthetic-tsp-constructive .neuron-pruning .adaptive-mutation .discovery-at-scale
 echo ""
 
 # The NEAT-AI runtime checks disk space with `df` during some discovery
@@ -335,14 +336,6 @@ export PATH="${DENO_WRAPPER_DIR}:${PATH}"
 
 # Run the Discovery-at-Scale demo (issue #84)
 run_example "Discovery at Scale Demo" "./discovery_at_scale/run.sh"
-
-# Run the CRISPR Gene Injection example. The CI/quality budget caps the
-# section via `CRISPR_QUICK=1` (issue #373): the runner forces a tiny
-# iterations cap, writes its artefacts under a temp directory, and never
-# overwrites the canonical docs SVG. A direct `./crispr_injection/run.sh`
-# invocation still uses the realistic 15-minute / target-error budget
-# from `DEFAULT_CRISPR_EVOLUTION_CONFIG`.
-run_example_with_env "CRISPR Gene Injection Example" "./crispr_injection/run.sh" "CRISPR_QUICK=1"
 
 # Run the Cart-Pole Balancing example. The CI/quality budget caps the
 # section via `CART_POLE_QUICK=1` (issue #321): the runner forces an

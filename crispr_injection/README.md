@@ -1,142 +1,137 @@
-# 🧬 CRISPR Gene Injection — Evolve Network Structure From a Minimal Seed
+# 🧬 CRISPR injection: give evolution what you know
 
-**Acronym.** _NEAT_ = NeuroEvolution of Augmenting Topologies. (CRISPR is borrowed as a metaphor
-from molecular biology — Clustered Regularly Interspaced Short Palindromic Repeats — where it
-describes a precise gene-editing technique. Here it stands for the same idea applied to neural
-network topology.) _SVG_ = Scalable Vector Graphics.
+Evolution finds the structure of a network by luck. But sometimes you know a part of it already.
+Then you can save evolution the search.
 
-**The audit (#209) reframes this example.** The published evolution genuinely _learns_ the network
-structure from a minimal NEAT-AI seed — no hidden-layer hint, no pre-built `network.json`, no warm
-start. The hand-crafted edit gene + perturb-and-keep splicing helpers are retained as exported
-utilities (and still exercised by the test suite) so the gene-splicing primitive keeps its contract.
+CRISPR (Clustered Regularly Interspaced Short Palindromic Repeats) is a way to edit the genes of
+living things. NEAT-AI borrows the name: you design a few neurons and synapses, called a piece of
+**DNA**, and NEAT-AI puts them into the networks of a run.
 
-Under [#302](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/302) the per-generation
-telemetry hook was removed in favour of NEAT-AI's milestone-only telemetry surface (see
-[#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298)). The runner now makes **two**
-`Creature.evolveDir(...)` calls — one before gene injection from a minimal seed, and a second after
-splicing the gene into the pre-injection champion — and renders a single SVG with the gene topology
-on top and a before-vs-after milestone summary panel below. The "fitness lift" narrative is driven
-by the post-vs-pre `EvolveDirSummary` deltas, not from per-generation rows.
+If you have not run any example yet, start with [Getting Started](../getting_started/README.md).
+
+## What happens
+
+1. **Make the data.** A network made by hand, the _teacher_, answers 256 random questions. It has
+   two inputs, and what its answer depends on most is which of the two is larger.
+2. **Read the DNA.** There are two pieces, each in a file of its own:
+   - [`compare.json`](compare.json) is a good idea: two neurons that compare the inputs, one each
+     way round.
+   - [`wave.json`](wave.json) is a wrong one: a neuron that goes up and down in waves as the first
+     input grows.
+3. **Evolve** ten networks with no DNA, ten with the wrong idea and ten with the good one. Each run
+   stops when the mean squared error is at most 0.001, or after 300 generations.
+4. **Evolve once more** with both pieces, for as long as it takes to make almost no error. Save the
+   champion and two charts.
 
 ```mermaid
 flowchart LR
-    TGT["🎯 Hand-crafted target<br/>(2 inputs → 2 TANH hidden → 1 output)<br/>only used to label the .bin set"]
-    DATA["📦 Binary .bin training set"]
-    SEED["🌱 new Creature(2, 1)<br/>minimal seed — no hidden hint"]
-    EVOLVE1["🧪 Phase 1: evolveDir<br/>(pre-injection)"]
-    SPLICE["🧬 Splice the gene<br/>into the pre-injection champion"]
-    EVOLVE2["🧪 Phase 2: evolveDir<br/>(post-injection)"]
-    OUT["🏆 Post-injection champion +<br/>before-vs-after milestone SVG"]
-    TGT --> DATA
-    DATA --> EVOLVE1
-    SEED --> EVOLVE1
-    EVOLVE1 --> SPLICE
-    SPLICE --> EVOLVE2
-    DATA --> EVOLVE2
-    EVOLVE2 --> OUT
-    style TGT fill:#16a085,stroke:#333,color:#fff
-    style DATA fill:#4a90d9,stroke:#333,color:#fff
-    style SEED fill:#bd10e0,stroke:#333,color:#fff
-    style EVOLVE1 fill:#f5a623,stroke:#333,color:#fff
-    style SPLICE fill:#e74c3c,stroke:#333,color:#fff
-    style EVOLVE2 fill:#f5a623,stroke:#333,color:#fff
-    style OUT fill:#50e3c2,stroke:#333,color:#fff
+    B["🏆 Best network"] --> C["📋 A copy"]
+    D["🧬 Your DNA"] --> E["✂️ The copy gets<br/>the new neurons"]
+    C --> E
+    E --> P["👥 The population"]
+    P --> Q{"Is it<br/>better?"}
+    Q -- yes --> B
+    Q -- no --> G["It dies out"]
 ```
 
-`crispr_injection.ts` runs end-to-end:
+## Run it
 
-1. Build a small hand-crafted **target creature** with two TANH hidden neurons that compute a
-   non-linear function of two inputs. The target is only the _label oracle_ — NEAT-AI never sees it.
-2. Phase 1 — seed `new Creature(INPUT_COUNT, OUTPUT_COUNT)` (no hidden hint, no warm start) and make
-   a single `Creature.evolveDir(...)` call until either `targetError` is reached or the
-   `timeoutMinutes: 15` backstop fires (bumped from 5 → 15 for the Refresh-2026-05 re-evolution
-   under [#373](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/373); both phases still exit
-   via `targetError` well before the cap).
-3. Splice the hand-crafted edit gene into a JSON snapshot of the pre-injection champion, using the
-   export's canonical neuron names to connect the gene to `output-0`.
-4. Phase 2 — evolve the spliced creature with a second `Creature.evolveDir(...)` call.
-5. Render a single SVG with the gene topology on top and a before-vs-after milestone summary panel
-   below, sourced from the two phases' `EvolveDirSummary` records.
-
-## 📈 Latest measured run (`./crispr_injection/run.sh`)
-
-The chart is sourced from `Creature.evolveDir`'s return value (twice — once per phase). The
-right-hand "post-injection" column should report a higher `finalScore` than the left-hand
-"pre-injection" column, with the "fitness lift" callout between them quoting the post-vs-pre delta.
-
-![CRISPR gene injection — topology and before/after milestone summary](../docs/screenshots/crispr_injection.svg)
-
-## 🧪 What "reasonable solution" means here
-
-Phase 1 evolves from a direct-only seed (no hidden neurons) — that creature cannot fit the target's
-non-linearity, so its `finalScore` is bounded well below 1.0 (typically ≈ 0.5–0.8 on this task).
-Phase 2 takes the same creature with the hand-crafted gene spliced in (two TANH hidden neurons +
-four weighted input synapses + two weighted output synapses) and evolves the weights; the gene
-provides the structural capacity to fit the target's saturating non-linearity, so the post-injection
-`finalScore` climbs much closer to 1.0. That delta is the "fitness lift" the example is built around
-— driven entirely by milestone deltas, not by per-generation telemetry.
-
-## 🧬 Why this is still a CRISPR-style demo
-
-The hand-crafted **edit gene** (`createGene()`) is preserved verbatim from the original demo and
-remains exported. It captures the topological insight that pure weight mutation alone cannot reach:
-two TANH hidden neurons plus the saturating input/output synapses that wire them. The `injectGene`
-helper still splices that gene into a host JSON in a deterministic, idempotent way.
-
-`spliceGeneIntoChampion` takes a live champion, projects it with the shared
-`common/legacy_types.ts::legacyJSONFromCreature` helper, and returns a validated creature without
-changing the champion. The projection uses the creature export's neuron names, including `output-0`
-when the live output has no UUID. This keeps both gene-to-output edges connected for
-constructor-built champions, with or without existing hidden neurons, as well as champions loaded
-from an export. The host's existing connections, weights, biases and activation functions survive
-the splice. `injectGene` retains both hidden and constant host neurons in their original relative
-order, before the new gene neurons and the outputs. A constant's bias and outgoing weights are
-preserved even when it supplies a hidden neuron's only incoming connection. An empty gene preserves
-the host's outputs; an injected gene may intentionally change them. The TSP hybrid's
-`spliceCrisprGene` uses the same splicer and preserves the host's constants too. If compaction has
-converted a gene neuron into a constant while retaining its UUID, re-injection skips new edges
-targeting that constant, including internal-gene edges, and preserves its outgoing connections.
-
-This audit replaces the **runner** with a two-phase `evolveDir` flow — but the gene + the splicer
-are still here, and the test suite still verifies that `injectGene` adds the gene's hidden neurons,
-preserves host synapses, is idempotent on re-injection, and does not mutate its input. The pre-audit
-perturb-and-keep experiment (`runCrisprExperiment`) is also retained as an exported helper so the
-original gene-splicing narrative can still be reproduced from code.
-
-## 🚀 Running the example
-
-> ⚡ **Speed note:** this example writes its training data in NEAT-AI's binary format — see
-> [`docs/binary_training_stream.md`](../docs/binary_training_stream.md).
+You need [Rust](https://rustup.rs/) and a clone of this repository, nothing else. From the
+repository's root folder, run:
 
 ```bash
-./crispr_injection/run.sh
+cargo run --release --example crispr_injection
 ```
 
-The script writes all artefacts to `.synthetic-crispr-injection/`, a hidden directory ignored by
-git. You will find:
+The first time, Cargo downloads and builds NEAT-AI, which takes a few minutes. After that a run
+takes about a minute.
 
-- `data/synthetic_*.bin` – Binary training files derived from the target creature.
-- `creatures/target.json` – The hand-crafted target creature (label oracle only).
-- `creatures/gene.json` – A baseline-with-gene reference creature (legacy artefact).
-- `creatures/best.json` – The post-injection evolved champion.
+## What you will see
 
-The combined gene-topology + before/after milestone SVG is committed under `docs/`:
+```text
+🧬 CRISPR injection: give evolution what you know
 
-- [`docs/screenshots/crispr_injection.svg`](../docs/screenshots/crispr_injection.svg)
+10 runs of each kind, of 300 generations at most:
 
-## 🧰 NEAT-AI features used
+               Error down to 0.001   Mean generations   Mean error
+no DNA                  0 of 10                300       0.0056
+a wrong idea            0 of 10                300       0.0055
+a good idea            10 of 10                 73       0.0010
 
-- **Minimal NEAT seed** — `new Creature(input, output)` with no hidden hint, no pre-built
-  `network.json` seed; NEAT-AI random-initialises the rest.
-- **`Creature.evolveDir`** over the binary `.bin` training stream (per
-  [`docs/binary_training_stream.md`](../docs/binary_training_stream.md)) — orders of magnitude
-  faster than per-call `activate()`.
-- **Forward-only mutation** — `evolveDir` defaults to forward-only when `feedbackLoop` is not set,
-  matching the audit's stop-condition + topology contract.
-- **Milestone-only telemetry** — the SVG is sourced from `evolveDir`'s return value (twice), one
-  `EvolveDirSummary` per phase, matching NEAT-AI's supported telemetry surface (see
-  [`AGENTS.md`](../AGENTS.md)).
-- **CRISPR Gene Injection primitive** — `createGene` + `injectGene` retain the original UUID-keyed
-  splicing semantics so the gene-splicing technique is still demonstrable in code. See upstream
-  [`COMPARISON.md`](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#5--crispr-gene-injection)
-  for the broader catalogue.
+Evolving with both ideas until almost no error is left...
+  Generations:  409
+  Error:        0.0000100
+  The champion has 2 neurons from the good idea and 0 from the wrong one
+
+The network and the charts are in .crispr-injection.
+```
+
+With the good idea every run gets there, and without it none does. This is the chart of the first
+run of each kind, `.crispr-injection/with_and_without.svg`. The scale is logarithmic:
+
+![With the good idea the error falls to 0.001 in a few dozen generations. Without it, and with the wrong one, it is still several times as large after 300](../docs/screenshots/crispr_injection.svg)
+
+**A wrong idea does little harm.** NEAT-AI puts the DNA into a copy of its best network, and the
+copy has to prove itself like any other. It costs one place in the population for each generation.
+
+The runs of the third step are the same on every computer of the same kind. The last one isn't,
+because how much it trains depends on how fast your computer is. It took between 145 and 409
+generations here.
+
+The last run is summed up in another chart, `.crispr-injection/evolution_summary.svg`:
+
+![What the last run started with and what it came to](../docs/screenshots/crispr_injection/evolution_summary.svg)
+
+## How to write DNA
+
+DNA is a small piece of a network, in JSON. This is all of `wave.json`:
+
+```json
+{
+  "id": "wave",
+  "mode": "insert",
+  "neurons": [{ "type": "hidden", "uuid": "wave", "squash": "SINE", "bias": 0 }],
+  "synapses": [
+    { "fromUUID": "input-0", "toUUID": "wave", "weight": 6 },
+    { "fromUUID": "wave", "toUUID": "output-0", "weight": 3 }
+  ]
+}
+```
+
+- `id` is its name. NEAT-AI tags every neuron and synapse that it puts in with that name, which is
+  how the program counts them in the champion. It doesn't put the same DNA into a network twice.
+- With the `mode` `insert` the new neurons go in front of the outputs, which stay as they are. With
+  `append` they go behind the outputs, which become hidden neurons, and the DNA brings new outputs.
+- The synapses can use the inputs (`input-0`, `input-1`), the outputs (`output-0`) and the new
+  neurons. The weights are only a start, because evolution goes on to change them.
+
+The numbers in `compare.json` have a trick. Its two neurons cancel each other out exactly, so a
+network that gets them answers as it did before. That way the DNA can't make a good network worse.
+It only gives evolution something to work with, and the smallest change to one of the weights puts
+it to use.
+
+The program hands the DNA to NEAT-AI as `setup.dna`. NEAT-AI tries one piece in each generation, in
+turn. The option `maxCRISPRsPerGeneration` changes that.
+
+## The files
+
+Everything that the program writes is in `.crispr-injection`, which git ignores:
+
+- `with_and_without.svg`: the chart of a run of each kind.
+- `data/training.bin`: the questions and answers, in the
+  [binary format](../docs/binary_training_stream.md) that every NEAT-AI tool reads.
+- `champion.json`: the network that the last run found.
+- `evolution_summary.svg`: the chart of the last run.
+
+The program is [`crispr_injection.rs`](crispr_injection.rs).
+
+## Things to try
+
+- Change a weight in `compare.json` so that its two neurons no longer cancel out. Does it still
+  help?
+- Write a third piece of DNA with one neuron that compares the inputs, and run it against the other
+  two.
+- Set `targetError` in `TO_THE_END` and `TARGET_ERROR` to 0.000001, and the time limit to ten
+  minutes. How much longer does the last bit take?
+- After this, run [Intelligent Design](../intelligent_design/README.md), where NEAT-AI looks for
+  improvements in a network by itself.

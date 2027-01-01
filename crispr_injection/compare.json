@@ -1,0 +1,16 @@
+{
+  "id": "compare",
+  "mode": "insert",
+  "neurons": [
+    { "type": "hidden", "uuid": "first-is-larger", "squash": "TANH", "bias": 0.5 },
+    { "type": "hidden", "uuid": "second-is-larger", "squash": "TANH", "bias": -0.5 }
+  ],
+  "synapses": [
+    { "fromUUID": "input-0", "toUUID": "first-is-larger", "weight": 3 },
+    { "fromUUID": "input-1", "toUUID": "first-is-larger", "weight": -3 },
+    { "fromUUID": "input-0", "toUUID": "second-is-larger", "weight": -3 },
+    { "fromUUID": "input-1", "toUUID": "second-is-larger", "weight": 3 },
+    { "fromUUID": "first-is-larger", "toUUID": "output-0", "weight": 3 },
+    { "fromUUID": "second-is-larger", "toUUID": "output-0", "weight": 3 }
+  ]
+}

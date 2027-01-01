@@ -1,55 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 540" width="880" height="540" role="img" aria-label="CRISPR gene injection — gene topology and before-vs-after milestone summary">
-  <title>CRISPR Gene Injection — Topology and Before-vs-After Milestone Summary</title>
-  <rect width="880" height="540" fill="#fafafa"/>
-  <text x="440" y="28" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#222">CRISPR Gene Injection — Topology and Fitness Lift</text>
-  <g class="gene-topology" font-family="sans-serif">
-    <text x="60" y="34" font-size="13" font-weight="bold" fill="#222">Injected gene topology</text>
-    <line x1="100.00" y1="70.00" x2="454.00" y2="70.00" stroke="#27ae60" stroke-width="3.00" stroke-opacity="0.7"/>
-    <line x1="100.00" y1="200.00" x2="454.00" y2="70.00" stroke="#e74c3c" stroke-width="3.00" stroke-opacity="0.7"/>
-    <line x1="100.00" y1="70.00" x2="454.00" y2="200.00" stroke="#e74c3c" stroke-width="3.00" stroke-opacity="0.7"/>
-    <line x1="100.00" y1="200.00" x2="454.00" y2="200.00" stroke="#27ae60" stroke-width="3.00" stroke-opacity="0.7"/>
-    <line x1="454.00" y1="70.00" x2="808.00" y2="135.00" stroke="#27ae60" stroke-width="3.00" stroke-opacity="0.7"/>
-    <line x1="454.00" y1="200.00" x2="808.00" y2="135.00" stroke="#27ae60" stroke-width="3.00" stroke-opacity="0.7"/>
-    <circle cx="100.00" cy="70.00" r="14" fill="#4a90d9" stroke="#222" stroke-width="1"/>
-    <text x="100.00" y="74.00" text-anchor="middle" font-size="10" fill="#fff" font-weight="bold">in[0]</text>
-    <circle cx="100.00" cy="200.00" r="14" fill="#4a90d9" stroke="#222" stroke-width="1"/>
-    <text x="100.00" y="204.00" text-anchor="middle" font-size="10" fill="#fff" font-weight="bold">in[1]</text>
-    <circle cx="454.00" cy="70.00" r="14" fill="#bd10e0" stroke="#222" stroke-width="1"/>
-    <text x="454.00" y="74.00" text-anchor="middle" font-size="10" fill="#fff" font-weight="bold">TANH</text>
-    <circle cx="454.00" cy="200.00" r="14" fill="#bd10e0" stroke="#222" stroke-width="1"/>
-    <text x="454.00" y="204.00" text-anchor="middle" font-size="10" fill="#fff" font-weight="bold">TANH</text>
-    <circle cx="808.00" cy="135.00" r="14" fill="#16a085" stroke="#222" stroke-width="1"/>
-    <text x="808.00" y="139.00" text-anchor="middle" font-size="10" fill="#fff" font-weight="bold">out</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-label="Evolving with and without DNA chart">
+  <title>Evolving with and without DNA</title>
+  <rect width="800" height="400" fill="#fafafa"/>
+  <text x="400" y="24" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#222">Evolving with and without DNA</text>
+  <rect x="70" y="50" width="690" height="290" fill="#ffffff" stroke="#333333" stroke-width="1"/>
+  <g class="x-axis" font-family="sans-serif" font-size="11" fill="#333333">
+    <line x1="70" y1="340" x2="70" y2="344" stroke="#333333" stroke-width="1"/>
+    <text x="70" y="358" text-anchor="middle">0</text>
+    <line x1="185" y1="340" x2="185" y2="344" stroke="#333333" stroke-width="1"/>
+    <text x="185" y="358" text-anchor="middle">50</text>
+    <line x1="300" y1="340" x2="300" y2="344" stroke="#333333" stroke-width="1"/>
+    <text x="300" y="358" text-anchor="middle">100</text>
+    <line x1="415" y1="340" x2="415" y2="344" stroke="#333333" stroke-width="1"/>
+    <text x="415" y="358" text-anchor="middle">150</text>
+    <line x1="530" y1="340" x2="530" y2="344" stroke="#333333" stroke-width="1"/>
+    <text x="530" y="358" text-anchor="middle">200</text>
+    <line x1="645" y1="340" x2="645" y2="344" stroke="#333333" stroke-width="1"/>
+    <text x="645" y="358" text-anchor="middle">250</text>
+    <line x1="760" y1="340" x2="760" y2="344" stroke="#333333" stroke-width="1"/>
+    <text x="760" y="358" text-anchor="middle">300</text>
+    <text x="415" y="376" text-anchor="middle" font-weight="bold">generations</text>
   </g>
-  <g class="milestone-panel" font-family="sans-serif">
-    <text x="60" y="232.00" font-size="13" font-weight="bold" fill="#222">Before vs after gene injection</text>
-    <rect x="60.00" y="240.00" width="384.00" height="260.00" fill="#ffffff" stroke="#333" stroke-width="1"/>
-    <rect x="60.00" y="240.00" width="384.00" height="28.00" fill="#9ecae1"/>
-    <text x="252.00" y="258.00" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">pre-injection</text>
-    <text x="70.00" y="290.40" dominant-baseline="middle" font-size="11" fill="#333">final score</text>
-    <text x="434.00" y="290.40" text-anchor="end" dominant-baseline="middle" font-size="11" font-weight="bold" fill="#222">1</text>
-    <text x="70.00" y="335.20" dominant-baseline="middle" font-size="11" fill="#333">final error</text>
-    <text x="434.00" y="335.20" text-anchor="end" dominant-baseline="middle" font-size="11" font-weight="bold" fill="#222">0</text>
-    <text x="70.00" y="380.00" dominant-baseline="middle" font-size="11" fill="#333">generations</text>
-    <text x="434.00" y="380.00" text-anchor="end" dominant-baseline="middle" font-size="11" font-weight="bold" fill="#222">11798</text>
-    <text x="70.00" y="424.80" dominant-baseline="middle" font-size="11" fill="#333">neurons</text>
-    <text x="434.00" y="424.80" text-anchor="end" dominant-baseline="middle" font-size="11" font-weight="bold" fill="#222">36</text>
-    <text x="70.00" y="469.60" dominant-baseline="middle" font-size="11" fill="#333">synapses</text>
-    <text x="434.00" y="469.60" text-anchor="end" dominant-baseline="middle" font-size="11" font-weight="bold" fill="#222">195</text>
-    <rect x="464.00" y="240.00" width="384.00" height="260.00" fill="#ffffff" stroke="#333" stroke-width="1"/>
-    <rect x="464.00" y="240.00" width="384.00" height="28.00" fill="#1f77b4"/>
-    <text x="656.00" y="258.00" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">post-injection</text>
-    <text x="474.00" y="290.40" dominant-baseline="middle" font-size="11" fill="#333">final score</text>
-    <text x="838.00" y="290.40" text-anchor="end" dominant-baseline="middle" font-size="11" font-weight="bold" fill="#222">1</text>
-    <text x="474.00" y="335.20" dominant-baseline="middle" font-size="11" fill="#333">final error</text>
-    <text x="838.00" y="335.20" text-anchor="end" dominant-baseline="middle" font-size="11" font-weight="bold" fill="#222">0</text>
-    <text x="474.00" y="380.00" dominant-baseline="middle" font-size="11" fill="#333">generations</text>
-    <text x="838.00" y="380.00" text-anchor="end" dominant-baseline="middle" font-size="11" font-weight="bold" fill="#222">8430</text>
-    <text x="474.00" y="424.80" dominant-baseline="middle" font-size="11" fill="#333">neurons</text>
-    <text x="838.00" y="424.80" text-anchor="end" dominant-baseline="middle" font-size="11" font-weight="bold" fill="#222">81</text>
-    <text x="474.00" y="469.60" dominant-baseline="middle" font-size="11" fill="#333">synapses</text>
-    <text x="838.00" y="469.60" text-anchor="end" dominant-baseline="middle" font-size="11" font-weight="bold" fill="#222">347</text>
-    <text x="454.00" y="362.00" text-anchor="middle" font-size="10" fill="#555">fitness lift</text>
-    <text x="454.00" y="380.00" text-anchor="middle" font-size="14" font-weight="bold" fill="#27ae60">+0</text>
+  <g class="y-axis" font-family="sans-serif" font-size="11" fill="#333333">
+    <line x1="66" y1="340" x2="70" y2="340" stroke="#333333" stroke-width="1"/>
+    <text x="62" y="340" text-anchor="end" dominant-baseline="middle">0.0001</text>
+    <line x1="66" y1="243.33" x2="70" y2="243.33" stroke="#333333" stroke-width="1"/>
+    <text x="62" y="243.33" text-anchor="end" dominant-baseline="middle">0.001</text>
+    <line x1="66" y1="146.67" x2="70" y2="146.67" stroke="#333333" stroke-width="1"/>
+    <text x="62" y="146.67" text-anchor="end" dominant-baseline="middle">0.01</text>
+    <line x1="66" y1="50" x2="70" y2="50" stroke="#333333" stroke-width="1"/>
+    <text x="62" y="50" text-anchor="end" dominant-baseline="middle">0.1</text>
+    <text x="22" y="195" text-anchor="middle" dominant-baseline="middle" font-weight="bold" transform="rotate(-90 22 195)">error of the best network (log scale)</text>
+  </g>
+  <polyline fill="none" stroke="#7f7f7f" stroke-width="2" points="72.3,52.8 74.6,63.16 76.9,87.45 81.5,101.72 86.1,103.63 88.4,103.77 90.7,107.31 93,115.52 97.6,122.77 99.9,125.92 104.5,126.93 109.1,128.35 111.4,129.4 113.7,133.15 118.3,133.31 120.6,133.49 122.9,133.63 125.2,134.7 127.5,134.77 129.8,134.79 134.4,134.85 136.7,135.04 139,135.27 141.3,135.41 143.6,135.44 148.2,135.49 152.8,135.86 157.4,135.86 159.7,136.23 162,136.43 168.9,137.37 171.2,137.48 173.5,138.55 175.8,138.77 178.1,138.98 180.4,139.04 185,139.05 187.3,139.06 189.6,139.11 194.2,139.14 196.5,139.17 201.1,139.2 203.4,139.2 208,139.2 210.3,139.2 212.6,139.21 214.9,139.22 217.2,139.23 219.5,139.24 221.8,139.24 226.4,139.24 228.7,139.24 244.8,139.28 247.1,139.34 249.4,139.35 254,139.35 256.3,139.41 258.6,139.49 260.9,139.68 263.2,139.72 267.8,139.79 270.1,139.84 272.4,139.84 277,139.85 279.3,139.86 283.9,139.87 286.2,139.88 288.5,140.16 290.8,140.35 293.1,140.52 295.4,140.54 297.7,140.57 300,141.01 302.3,141.2 304.6,141.29 306.9,141.37 309.2,141.39 311.5,141.39 313.8,141.66 316.1,141.96 320.7,141.96 323,141.96 325.3,141.96 327.6,142.26 332.2,143.84 336.8,144.32 339.1,144.8 348.3,144.8 350.6,144.8 352.9,144.83 355.2,144.93 357.5,145.11 359.8,145.49 362.1,145.77 364.4,145.98 366.7,146.06 369,146.06 373.6,146.07 375.9,146.64 378.2,147.66 380.5,148.76 382.8,149.6 385.1,149.6 387.4,149.61 389.7,149.81 392,150 396.6,150.01 401.2,150.01 403.5,150.01 410.4,150.01 412.7,150.02 415,150.02 417.3,150.31 421.9,150.4 424.2,150.6 426.5,151.26 428.8,151.63 433.4,152.1 440.3,152.28 442.6,152.34 444.9,152.37 449.5,152.37 451.8,152.46 454.1,152.48 456.4,152.49 458.7,152.96 463.3,152.96 465.6,152.96 467.9,153.63 472.5,153.85 477.1,153.89 479.4,153.96 481.7,154.21 484,154.38 486.3,154.38 488.6,154.92 490.9,155.02 493.2,155.03 495.5,158.13 497.8,158.74 502.4,158.75 504.7,158.84 507,159.07 509.3,159.3 511.6,159.32 513.9,159.36 516.2,159.46 518.5,159.71 520.8,159.77 523.1,159.82 525.4,160.23 530,160.35 532.3,160.35 534.6,160.38 536.9,160.38 546.1,160.38 550.7,160.46 553,160.48 555.3,160.48 557.6,160.48 559.9,160.49 562.2,160.5 564.5,160.74 566.8,160.75 569.1,160.75 571.4,160.76 573.7,160.78 576,160.78 578.3,161.47 582.9,161.8 585.2,161.84 587.5,161.99 589.8,162.06 592.1,162.18 594.4,162.3 596.7,162.31 599,162.48 601.3,163.23 603.6,163.47 605.9,163.47 608.2,163.48 610.5,163.58 612.8,163.75 615.1,163.99 617.4,164.13 619.7,164.44 622,164.45 624.3,164.47 626.6,164.64 628.9,164.65 631.2,164.68 633.5,164.74 635.8,164.85 638.1,165.24 640.4,166.76 642.7,167.49 647.3,167.71 649.6,167.93 651.9,168.01 654.2,168.72 658.8,168.74 661.1,168.74 663.4,168.74 665.7,168.75 668,168.76 670.3,168.79 672.6,168.83 674.9,168.87 679.5,168.87 688.7,168.89 691,169.1 693.3,169.13 695.6,169.32 697.9,169.32 700.2,169.32 702.5,169.34 704.8,169.37 707.1,169.41 709.4,170.29 711.7,170.64 714,170.65 716.3,170.67 718.6,170.7 720.9,170.75 723.2,170.84 725.5,171.02 727.8,172.13 730.1,172.2 734.7,172.26 737,172.33 739.3,172.4 741.6,172.51 743.9,172.62 746.2,172.81 748.5,173.01 750.8,173.4 753.1,173.67 755.4,173.77"/>
+  <polyline fill="none" stroke="#d62728" stroke-width="2" points="72.3,52.8 74.6,63.8 76.9,69.85 79.2,74.01 81.5,83 83.8,94.53 97.6,108.94 104.5,109.31 106.8,110.8 109.1,116.64 111.4,120.99 113.7,128.38 116,128.44 118.3,130.71 120.6,130.75 122.9,132.63 125.2,134.17 134.4,134.17 136.7,134.41 139,134.51 143.6,134.52 145.9,134.63 148.2,134.69 150.5,134.93 152.8,134.93 155.1,134.93 159.7,134.96 162,134.99 164.3,134.99 166.6,135 168.9,135.64 171.2,135.73 173.5,135.87 175.8,136.34 180.4,136.35 187.3,136.42 201.1,137.5 203.4,137.5 205.7,137.94 210.3,137.95 212.6,137.97 214.9,138.03 217.2,138.04 226.4,138.04 228.7,138.04 231,138.04 233.3,138.04 235.6,138.04 237.9,138.09 240.2,138.13 244.8,138.13 247.1,138.13 249.4,138.13 251.7,138.2 254,138.27 256.3,138.37 258.6,138.37 260.9,138.37 263.2,138.37 265.5,138.37 267.8,138.4 270.1,138.43 272.4,138.44 277,138.44 279.3,138.44 295.4,138.48 309.2,138.48 313.8,138.48 318.4,138.49 323,138.49 325.3,138.5 327.6,138.52 329.9,138.53 343.7,138.59 346,138.7 348.3,138.92 359.8,138.97 364.4,138.98 373.6,138.98 375.9,139.58 378.2,139.62 380.5,139.63 385.1,139.63 387.4,139.63 389.7,139.63 392,139.97 396.6,140.05 398.9,140.14 401.2,141.12 403.5,141.47 405.8,141.88 408.1,142.49 410.4,142.79 412.7,143.09 415,144.17 433.4,144.35 435.7,144.4 438,144.49 440.3,144.71 442.6,144.71 444.9,144.71 447.2,145.12 449.5,145.12 451.8,145.12 454.1,145.12 456.4,145.12 458.7,145.25 461,145.92 465.6,146.71 470.2,148.09 472.5,148.31 474.8,149.3 477.1,149.39 479.4,149.41 481.7,149.64 490.9,150.67 493.2,150.73 495.5,150.73 497.8,150.73 500.1,150.73 502.4,150.73 504.7,151.57 507,152.28 511.6,152.28 513.9,152.3 516.2,153.2 527.7,153.33 539.2,153.33 541.5,154.54 546.1,154.98 548.4,154.99 550.7,155.12 553,155.16 555.3,155.25 557.6,155.37 559.9,155.51 562.2,155.57 564.5,155.58 566.8,155.68 569.1,155.82 571.4,155.91 573.7,155.91 576,155.91 578.3,155.91 580.6,155.91 582.9,155.92 585.2,155.93 589.8,155.93 592.1,155.93 594.4,155.93 596.7,155.93 599,155.94 601.3,155.95 603.6,155.96 617.4,155.96 619.7,155.96 622,156.15 624.3,156.16 626.6,156.18 628.9,156.22 631.2,156.28 633.5,156.41 635.8,157.21 638.1,158.74 640.4,159.08 642.7,159.12 645,159.19 647.3,159.3 649.6,159.59 651.9,159.85 654.2,159.86 658.8,159.86 661.1,159.86 663.4,159.9 665.7,159.91 668,160.16 672.6,160.23 681.8,160.32 684.1,160.32 686.4,160.37 688.7,160.45 691,160.6 693.3,160.99 695.6,161.62 697.9,161.81 700.2,161.93 702.5,162.11 704.8,162.38 707.1,162.82 711.7,162.82 714,162.84 716.3,163.22 718.6,163.58 720.9,163.69 723.2,163.71 725.5,163.71 727.8,163.71 730.1,163.72 732.4,163.73 734.7,163.78 737,163.87 739.3,164.02 741.6,164.03 746.2,164.03 748.5,164.03 750.8,165.03 753.1,165.04 760,165.13"/>
+  <polyline fill="none" stroke="#1f77b4" stroke-width="2" points="72.3,52.8 74.6,63.8 76.9,69.85 79.2,77 81.5,81 83.8,87.87 86.1,103.86 88.4,106.11 90.7,111.67 93,111.69 95.3,113.13 97.6,115.15 99.9,117.75 102.2,118.34 104.5,121.7 106.8,123.68 109.1,139.87 111.4,144.24 113.7,146.32 116,149.12 118.3,151.1 120.6,154.58 122.9,161.79 132.1,161.91 141.3,164.78 145.9,164.83 148.2,164.89 150.5,164.92 152.8,164.96 155.1,172.58 159.7,178.03 162,178.63 164.3,179.72 166.6,182.67 168.9,186.16 171.2,191.12 173.5,194.76 175.8,194.88 178.1,195.03 180.4,195.38 182.7,195.59 187.3,197.38 189.6,197.4 194.2,199.18 196.5,201.08 198.8,201.34 203.4,201.44 205.7,201.57 208,201.76 210.3,201.77 212.6,201.77 217.2,201.79 219.5,201.82 221.8,201.82 224.1,201.89 228.7,202.14 231,203.33 233.3,203.34 237.9,208.38 240.2,214.28 242.5,219.04 244.8,221.01 247.1,221.03 251.7,222.14 254,223.76 256.3,225.61 258.6,226.54 263.2,232.4 267.8,232.58 270.1,232.75 272.4,232.75 279.3,234.16 281.6,235.35 283.9,239.54 297.7,240.34 300,241.59 302.3,242.98 304.6,243.18 318.4,243.59"/>
+  <g class="legend" font-family="sans-serif" font-size="12" fill="#333333">
+    <line x1="560" y1="68" x2="582" y2="68" stroke="#7f7f7f" stroke-width="2"/>
+    <text x="590" y="68" dominant-baseline="middle">no DNA</text>
+    <line x1="560" y1="86" x2="582" y2="86" stroke="#d62728" stroke-width="2"/>
+    <text x="590" y="86" dominant-baseline="middle">a wrong idea</text>
+    <line x1="560" y1="104" x2="582" y2="104" stroke="#1f77b4" stroke-width="2"/>
+    <text x="590" y="104" dominant-baseline="middle">a good idea</text>
   </g>
 </svg>
