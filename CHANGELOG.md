@@ -11,6 +11,10 @@ full rationale is one click away.
 
 ### Added
 
+- A `track` job in `deno-audit.yml` that keeps one open issue per known advisory in `deno.lock` and
+  closes it once the advisory no longer applies (#954).
+- The jobs that hold a secret or a write token in `quality.yml`, `deno-security-update.yml` and
+  `deno-audit.yml` first bring the runner's Ubuntu packages up to their security fixes (#955).
 - `getting_started/` is a Rust program, the first of the examples to move. Run it with
   `cargo run --release --example getting_started`. It needs only Rust and this repository; its
   `run.sh` is gone (#931).
