@@ -11,6 +11,10 @@ full rationale is one click away.
 
 ### Added
 
+- A `track` job in `deno-audit.yml` that keeps one open issue per known advisory in `deno.lock` and
+  closes it once the advisory no longer applies (#954).
+- The jobs that hold a secret or a write token in `quality.yml`, `deno-security-update.yml` and
+  `deno-audit.yml` first bring the runner's Ubuntu packages up to their security fixes (#954, #955).
 - `common/ensure_neat_ai_library.sh` — every runner now finds or builds NEAT-AI's own Rust library,
   `libneat_ai`, and stops with instructions when it is missing (#944).
 - A CI job in `quality.yml` that builds `libneat_ai` once, from the NEAT-AI release `deno.json`
