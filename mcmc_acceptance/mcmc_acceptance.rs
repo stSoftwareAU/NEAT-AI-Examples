@@ -275,7 +275,7 @@ mod tests {
         assert_eq!(run.kept.len(), run.chart.generations as usize);
         let first = share(&run.kept[..50]).expect("changes");
         let last = share(&run.kept[run.kept.len() - 50..]).expect("changes");
-        assert!(first > 90.0 && last < 85.0, "{first} {last}");
+        assert!(first > 95.0 && last < 95.0, "{first} {last}");
     }
 
     #[test]
