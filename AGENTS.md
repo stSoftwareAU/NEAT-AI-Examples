@@ -380,8 +380,6 @@ common/
 crossover/
   crossover.rs                     — Example: breed a child that is better than both of its parents,
                                      in Rust, with its tests
-  crossover_example.ts             — The TypeScript that it replaces, until the next PR
-  crossover_example_test.ts        — Unit tests for the above
 
 crispr_injection/
   crispr_injection.ts              — Example: splice a hand-crafted gene into a stalled population
