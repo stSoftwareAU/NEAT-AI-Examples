@@ -14,8 +14,7 @@
  *   - Optional optimal/reference tour drawn as a faint dashed polyline
  *     beneath the champion tour for comparison.
  *
- * Mirrors the conventions used by `maze_navigation/svg.ts`: pixel layout via small constants at the top of
- * the file, body assembled into a string array, single trailing
+ * Pixel layout via small constants at the top of the file, body assembled into a string array, single trailing
  * newline.
  */
 

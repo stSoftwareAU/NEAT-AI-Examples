@@ -200,6 +200,9 @@ full rationale is one click away.
 
 ### Removed
 
+- `maze_navigation/maze_navigation.ts`, `maze.ts`, `agent.ts`, `svg.ts`, `evolve_once_cli.ts` and
+  their 46 tests. The Rust program's eight tests, and those of `common/grid.rs` and
+  `common/film.rs`, replace them (#933).
 - `snake_game/snake_game.ts`, `snake.ts`, `agent.ts`, `svg.ts` and their 48 tests. The Rust
   program's ten tests and those of `common/film.rs` replace them. `common/episode_runner.ts`, which
   no example used any more, is gone too, with its nine tests (#933).
