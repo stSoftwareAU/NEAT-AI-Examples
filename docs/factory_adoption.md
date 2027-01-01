@@ -59,7 +59,7 @@ full data-scanning factory.
 | `evolution_showcase`   | ✅ Migrated | [#534](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/534) | A long run, in Rust — `Creature::for_dataset` with the cost `MSE`: `IDENTITY` output coupled to the regression cost, target-mean bias warm-start + factory hidden layer.                                                    |
 | `discovery_at_scale`   | ✅ Migrated | [#535](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/535) | `evolveDir` over a binary `.bin` set built from a `buildLargeCreature(...)` reference — `BINARY_CROSS_ENTROPY` → LOGISTIC outputs (match the reference's LOGISTIC labels) + factory hidden layer.                           |
 | `memetic_evolution`    | ✅ Migrated | [#536](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/536) | Two `evolveDir` runs (memetic + control) — both seeds built via `BINARY_CROSS_ENTROPY` → `LOGISTIC` output (matches the oracle's `[0, 1]` targets) + factory hidden layer; bare baseline kept as `buildRandomSeedCreature`. |
-| `crossover`            | ✅ Migrated | [#537](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/537) | Second-stage `evolveDir` seed — `BINARY_CROSS_ENTROPY` → `LOGISTIC` output (matches Parent A's `(0, 1)` labels) + factory hidden layer; bare baseline kept as `buildRandomSeedCreature`. Hand-crafted parents stay exempt.  |
+| `crossover`            | ✅ Migrated | [#537](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/537) | Seed of the evolution step (Rust: `Creature::for_dataset`) — `BINARY_CROSS_ENTROPY` → `LOGISTIC` output (matches the teacher's `(0, 1)` answers) + factory hidden layer. The parents, made by hand, stay exempt.            |
 
 ### Group B — RL / control (Tier-0 `forProblem` only, no data scan)
 

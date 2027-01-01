@@ -137,7 +137,8 @@ rust_examples() {
     cargo run --locked --release --example getting_started &&
     cargo run --locked --release --example ockham_pruning &&
     cargo run --locked --release --example intelligent_design &&
-    cargo run --locked --release --example discovery
+    cargo run --locked --release --example discovery &&
+    cargo run --locked --release --example crossover
 }
 run_example "Rust examples" rust_examples
 
@@ -298,7 +299,7 @@ fi
 # --- Example Programs ---
 # Clean up any previous synthetic data
 echo "Cleaning up previous runs..."
-rm -rf .intelligent-design .synthetic-suggest-improvements .synthetic-crossover .synthetic-crispr-injection .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-xor .synthetic-stock .synthetic-mnist .synthetic-mcmc .synthetic-memetic-evolution .synthetic-synapse .synthetic-tsp-constructive .neuron-pruning .adaptive-mutation .discovery-at-scale
+rm -rf .intelligent-design .synthetic-suggest-improvements .synthetic-crispr-injection .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-xor .synthetic-stock .synthetic-mnist .synthetic-mcmc .synthetic-memetic-evolution .synthetic-synapse .synthetic-tsp-constructive .neuron-pruning .adaptive-mutation .discovery-at-scale
 echo ""
 
 # The NEAT-AI runtime checks disk space with `df` during some discovery
@@ -331,14 +332,6 @@ export PATH="${DENO_WRAPPER_DIR}:${PATH}"
 
 # Run the Discovery-at-Scale demo (issue #84)
 run_example "Discovery at Scale Demo" "./discovery_at_scale/run.sh"
-
-# Run the Crossover (Breeding) example. The CI/quality budget caps the
-# section via `CROSSOVER_QUICK=1` (issue #374): the runner forces a tiny
-# iterations cap, writes its artefacts under a temp directory, and never
-# overwrites the canonical docs SVG. A direct `./crossover/run.sh`
-# invocation still uses the realistic 15-minute / target-error budget
-# from `DEFAULT_CROSSOVER_EVOLUTION_CONFIG`.
-run_example_with_env "Crossover (Breeding) Example" "./crossover/run.sh" "CROSSOVER_QUICK=1"
 
 # Run the CRISPR Gene Injection example. The CI/quality budget caps the
 # section via `CRISPR_QUICK=1` (issue #373): the runner forces a tiny

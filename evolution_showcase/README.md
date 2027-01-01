@@ -90,9 +90,8 @@ Everything is in `.evolution-showcase`, which git ignores:
 
 ## Things to try
 
-- Start with no hidden neurons: put `Creature::new(4, 1, &mut || numbers.next())?` in
-  `first_network`, in [`evolution_showcase.rs`](evolution_showcase.rs). How far does it get in the
-  same time?
+- Start with no hidden neurons: in step 2 of [`evolution_showcase.rs`](evolution_showcase.rs), make
+  `first` with `Creature::new(4, 1, &mut || 0.5)?`. How far does it get in the same time?
 - Change `seed` in `OPTIONS`. Luck matters in evolution: with most other seeds the error is between
   0.05 and 0.15 after two minutes, and with some it stays there.
 - Raise `populationSize` to 100. Every generation takes longer, and gets further. Is it worth it?

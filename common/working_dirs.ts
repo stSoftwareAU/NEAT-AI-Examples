@@ -12,7 +12,7 @@ import { join } from "@std/path";
 
 /** Paths returned by setupWorkingDirs. */
 export interface WorkingDirs {
-  /** Root directory for all artefacts (e.g. ".synthetic-crossover"). */
+  /** Root directory for all artefacts (e.g. ".synthetic-crispr-injection"). */
   root: string;
   /** Subdirectory for binary training data files. */
   dataDir: string;

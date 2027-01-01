@@ -44,8 +44,9 @@ error, generations) in a few minutes, using the smallest complete program in thi
 
 [Getting Started](getting_started/README.md), [Ockham Pruning](ockham_pruning/README.md),
 [Intelligent Design](intelligent_design/README.md),
-[Evolution Showcase](evolution_showcase/README.md) and [Discovery](discovery/README.md) are in Rust,
-and need only [Rust](https://rustup.rs/) and this repository:
+[Evolution Showcase](evolution_showcase/README.md), [Discovery](discovery/README.md) and
+[Crossover](crossover/README.md) are in Rust, and need only [Rust](https://rustup.rs/) and this
+repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
@@ -55,6 +56,7 @@ cargo run --release --example ockham_pruning
 cargo run --release --example intelligent_design
 cargo run --release --example evolution_showcase
 cargo run --release --example discovery
+cargo run --release --example crossover
 ```
 
 The other examples are still in TypeScript, and move to Rust one by one
@@ -191,8 +193,8 @@ that exercises it (where one exists).
 - 🧬 **Synthetic synapse training** — densify an evolved sparse creature with zero-weight synapses,
   train them, then prune the unused edges so behaviour is preserved at lower complexity.
   Demonstrated by [🧬 Synthetic Synapse](synthetic_synapse/README.md).
-- 🔀 **Advanced breeding** — crossover that aligns parents with different architectures via
-  innovation numbers and recombines disjoint/excess genes, plus
+- 🔀 **Advanced breeding** — crossover that gives two parents that grew up apart the same names for
+  neurons with the same connections, so that a child can have the best of both, plus
   [🧬 CRISPR Injection](crispr_injection/README.md) for hand-crafted gene splicing into a stalled
   population. Demonstrated by [🔀 Crossover](crossover/README.md) and the CRISPR demo above.
 - 🔮 **Predictive coding (opt-in)** — score creatures partly on how well their internal activations
@@ -300,7 +302,7 @@ flowchart TB
 | [🧬 Intelligent Design](intelligent_design/README.md)     | 🛠 technique   | Systematically swap activation functions on hidden neurons to find better squashes than random mutation.                                                                                                                                                  | `cargo run --release --example intelligent_design` |
 | [🔍 Discovery](discovery/README.md)                       | 🛠 technique   | Find a structure for a network from nothing but answers, starting with no hidden neurons, and compare it with the network that gave them.                                                                                                                 | `cargo run --release --example discovery`          |
 | [🔬 Discovery at Scale](discovery_at_scale/README.md)     | 🛠 technique   | Evolve a 9-neuron minimal seed via `evolveDir` until it reproduces the labels of a moderately-large hand-crafted reference creature; the milestone summary's seed-vs-final topology bars show how much hidden structure NEAT-AI added on top of the seed. | `./discovery_at_scale/run.sh`                      |
-| [🔀 Crossover](crossover/README.md)                       | 🛠 technique   | Breed two parents with different architectures into an offspring and (optionally) evolve it further.                                                                                                                                                      | `./crossover/run.sh`                               |
+| [🔀 Crossover](crossover/README.md)                       | 🛠 technique   | Breed a mother and a father that are each half right into a child that is right, and see why two strangers need their neurons matched first.                                                                                                              | `cargo run --release --example crossover`          |
 | [🧬 CRISPR Injection](crispr_injection/README.md)         | 🛠 technique   | Splice a hand-crafted "edit gene" into a stalled population mid-evolution and visualise the fitness lift.                                                                                                                                                 | `./crispr_injection/run.sh`                        |
 | [📈 Stock Market](stock_market/README.md)                 | 📊 supervised | Evolve a tiny network that predicts next-period S&P 500 direction from a window of recent returns.                                                                                                                                                        | `./stock_market/run.sh`                            |
 | [🔢 MNIST](mnist_classification/README.md)                | 📊 supervised | Evolve a 784 → 10 logistic classifier on the full 28×28 MNIST training set (60 000 images) and render an animated grid of predictions.                                                                                                                    | `./mnist_classification/run.sh`                    |
@@ -475,7 +477,7 @@ flowchart TD
     SNAKE["🐍 Snake<br/>Play the classic Snake<br/>grid game"]
     ID["🧬 Intelligent Design<br/>Optimise activation functions<br/>for hidden neurons"]
     DISC["🔍 Discovery<br/>Find a structure<br/>from answers alone"]
-    CROSS["🔀 Crossover<br/>Breed two creatures<br/>to produce offspring"]
+    CROSS["🔀 Crossover<br/>Breed a child that is better<br/>than both of its parents"]
     CRISPR["🧬 CRISPR Injection<br/>Splice a hand-crafted<br/>edit gene into a stalled<br/>population"]
     STOCK["📈 Stock Market<br/>Predict next-period S&P 500<br/>direction from prior returns"]
     MNIST["🔢 MNIST<br/>Classify handwritten digits<br/>from the full 28×28 input"]
@@ -824,7 +826,7 @@ contain both a step that executes workspace code (a local `./` composite action,
 deno test --no-check --allow-read --allow-write --allow-env
 
 # A single test file
-deno test --no-check --allow-read --allow-write --allow-env crossover/crossover_example_test.ts
+deno test --no-check --allow-read --allow-write --allow-env crispr_injection/crispr_injection_test.ts
 
 # Lint, format check, and type check
 deno lint

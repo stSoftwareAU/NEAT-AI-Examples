@@ -49,7 +49,8 @@ function groupARows(text: string): GroupARow[] {
  * True when the example's own sources call the data-derived factory.
  *
  * Comment lines and quoted mentions (log output, doc comments) are ignored so
- * only a real `Creature.forDataset(...)` call counts.
+ * only a real `Creature.forDataset(...)` call, or one of the Rust examples' shared
+ * `training_data::first_network(...)`, counts.
  */
 function seedsFromFactory(example: string): boolean {
   for (const entry of Deno.readDirSync(example)) {
@@ -60,7 +61,7 @@ function seedsFromFactory(example: string): boolean {
     for (const raw of source.split("\n")) {
       const line = raw.trim();
       if (line.startsWith("*") || line.startsWith("//") || line.startsWith("/*")) continue;
-      const match = line.match(/Creature(\.forDataset|::for_dataset)\s*\(/);
+      const match = line.match(/(Creature\.forDataset|training_data::first_network)\s*\(/);
       if (!match) continue;
       // Skip mentions inside string literals (usage banners, log lines).
       const before = line.slice(0, match.index);
