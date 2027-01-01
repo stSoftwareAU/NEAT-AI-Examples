@@ -42,6 +42,8 @@ const WORK_JOBS = ["static-checks", "unit-tests"] as const;
 // The third. The Rust examples need Cargo and nothing else, so the Deno set-up checks on
 // WORK_JOBS do not apply to them (Issue #931).
 const RUST_JOB = "rust-examples";
+// The tests in Rust that take the place of these (Issue #934).
+const CHECKS_JOB = "repository-checks";
 
 // The aggregate gate job that fans in on the work jobs to report the
 // required status context.
@@ -60,6 +62,7 @@ Deno.test("quality workflow — three parallel work jobs that never wait on each
       "changes",
       "coverage-upload",
       "quality",
+      "repository-checks",
       "rust-examples",
       "static-checks",
       "unit-tests",
@@ -121,7 +124,7 @@ Deno.test("quality workflow — aggregate 'quality' gate fans in on every work j
   const needs = [...((gate.needs as string[] | undefined) ?? [])].sort();
   assertEquals(
     needs,
-    [...WORK_JOBS, RUST_JOB, CHANGES_JOB].sort(),
+    [...WORK_JOBS, RUST_JOB, CHECKS_JOB, CHANGES_JOB].sort(),
     "aggregate gate must 'needs:' exactly the work jobs and 'changes'",
   );
   // It must always run so the required context reports even when a
@@ -136,7 +139,7 @@ Deno.test("quality workflow — aggregate 'quality' gate fans in on every work j
 Deno.test("quality workflow — each job sets its own timeout with headroom", async () => {
   const wf = await loadWorkflow(WORKFLOW);
   const jobs = wf.jobs as Record<string, { "timeout-minutes"?: number }>;
-  for (const key of [...WORK_JOBS, RUST_JOB]) {
+  for (const key of [...WORK_JOBS, RUST_JOB, CHECKS_JOB]) {
     const timeout = jobs[key]?.["timeout-minutes"];
     assert(
       typeof timeout === "number" && timeout >= 10,

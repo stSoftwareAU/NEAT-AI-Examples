@@ -163,7 +163,9 @@ Tests run beside each other, so any time they measure is unreliable.
 
 - An example's tests are in its own file, in `#[cfg(test)] mod tests`, and so are those of the
   modules in `common/`. `cargo test --release --all-targets` runs them.
-- The checks of the documents, scripts and workflows are `*_test.ts` files, which `deno test` runs.
+- The checks of the documents, scripts and workflows are in the crate `checks/`.
+  `cargo test --package neat-ai-examples-checks` runs them in seconds. The older `*_test.ts` files
+  cover the same ground, and go with Deno (#934).
 - Give a test a name that says what must hold.
 - Each test must exercise real code: call a function with test data, and assert on results, exit
   codes, or side effects.

@@ -126,6 +126,16 @@ rust_examples() {
 }
 run_example "Rust examples" rust_examples
 
+# --- Repository Checks ---
+# The checks on the documents, scripts and workflows, in Rust (Issue #934).
+# shellcheck disable=SC2329 # run_example calls it.
+repository_checks() {
+  cargo fmt --package neat-ai-examples-checks --check &&
+    cargo clippy --locked --package neat-ai-examples-checks --all-targets -- -D warnings &&
+    cargo test --locked --package neat-ai-examples-checks
+}
+run_example "Repository checks" repository_checks
+
 # --- Linting ---
 echo "----------------------------------------"
 echo "Running: Deno Lint"

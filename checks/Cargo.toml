@@ -1,0 +1,23 @@
+# The checks on this repository itself: its workflows, scripts and documents.
+# They are a package of their own because they also run for a change that only
+# touches documents, and must not wait for the examples to build:
+#
+#     cargo test --package neat-ai-examples-checks
+
+[package]
+name = "neat-ai-examples-checks"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+regex = "1"
+yaml-rust2 = { version = "0.13", default-features = false }
+
+[dev-dependencies]
+sha2 = "0.10"
+tempfile = "3"
+
+[lints]
+workspace = true

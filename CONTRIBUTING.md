@@ -75,9 +75,9 @@ Use these steps to add a new one:
 ### 1. 📝 Write the program
 
 Create `my_example/my_example.rs`. Open it with a comment that says in numbered steps what the
-program does; [`getting_started/getting_started.rs`](getting_started/getting_started.rs) is the
-shortest to copy from. Take from [`common/`](AGENTS.md#-shared-utilities) what several examples
-already share, such as the charts:
+program does; [`getting_started/hello_neat.rs`](getting_started/hello_neat.rs) is the shortest to
+copy from. Take from [`common/`](AGENTS.md#-shared-utilities) what several examples already share,
+such as the charts:
 
 ```rust
 use neat_ai::evolve::{Judge, Setup, evolve};

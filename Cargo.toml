@@ -2,9 +2,12 @@
 #
 #     cargo run --release --example <name>
 
+[workspace]
+members = ["checks"]
+
 [package]
 name = "neat-ai-examples"
-version = "0.1.47"
+version = "0.1.48"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -19,11 +22,14 @@ rust_scorer = { git = "https://github.com/stSoftwareAU/NEAT-AI-scorer", rev = "e
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 sha2 = "0.10"
 
-[lints.rust]
+[lints]
+workspace = true
+
+[workspace.lints.rust]
 missing_docs = "deny"
 unused = "deny"
 
-[lints.clippy]
+[workspace.lints.clippy]
 all = "deny"
 
 [lib]

@@ -27,13 +27,15 @@
 #   - unit-tests     — the tests of the documents, scripts and workflows,
 #                      with coverage (Deno only)
 #   - rust-examples  — the examples, with their lints, tests and runs
+#   - repository-checks — the same tests in Rust (the crate in `checks/`),
+#                      which take the Deno ones' place (Issue #934)
 #   - coverage-upload — Codecov upload, split out of unit-tests (#747) so
 #                      the CODECOV_TOKEN never shares a runner environment
 #                      with the pull request's own test suite
 #
 # Docs-only pull requests (Issue #888): a cheap `changes` job classifies
 # the changed paths. When every path is documentation, the rust-examples
-# job is skipped. The other two always run: they are fast, many tests read
+# job is skipped. The others always run: they are fast, many tests read
 # the Markdown docs, and `deno fmt --check` covers Markdown. Skips use job
 # `if:`, never workflow-level `paths:`, so every required status context
 # still reports.
@@ -218,6 +220,35 @@ jobs:
       - name: Run MNIST
         run: cargo run --locked --release --example mnist_classification
 
+  # The checks on the documents, scripts and workflows, in Rust (Issue #934).
+  # Many of them read the Markdown documents, so the job runs on every pull
+  # request. Like rust-examples it has no cache and checks out the ref the run
+  # started on.
+  repository-checks:
+    name: Repository checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      # rust-toolchain.toml names the release.
+      - name: Install the Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Check the format
+        run: cargo fmt --package neat-ai-examples-checks --check
+
+      - name: Lint
+        run: cargo clippy --locked --package neat-ai-examples-checks --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked --package neat-ai-examples-checks
+
   # Unit tests + coverage: the repository's checks of its documents, scripts
   # and workflows. They need Deno and nothing else. Many of them read the
   # Markdown docs, so the job runs on every pull request (Issue #888).
@@ -336,16 +367,16 @@ jobs:
   # named "Run quality checks" — the name of the former single job. The
   # split (PR #585) renamed that job into three, so the required context
   # stopped reporting and PRs hung on "Expected — waiting for status".
-  # Keep a job with that exact name that depends on the three real jobs,
+  # Keep a job with that exact name that depends on the real jobs,
   # so the required check still reports. `if: always()` ensures it runs
   # (and therefore reports) even when a dependency fails, and it fails
-  # the gate unless all three succeeded. The one tolerated skip is
+  # the gate unless all of them succeeded. The one tolerated skip is
   # rust-examples on a positively classified docs-only change (Issue #888).
   quality:
     name: Run quality checks
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [changes, static-checks, rust-examples, unit-tests]
+    needs: [changes, static-checks, rust-examples, unit-tests, repository-checks]
     if: ${{ always() }}
     steps:
       - name: Verify all quality jobs passed
@@ -355,12 +386,14 @@ jobs:
           STATIC_CHECKS_RESULT: ${{ needs.static-checks.result }}
           UNIT_TESTS_RESULT: ${{ needs.unit-tests.result }}
           RUST_EXAMPLES_RESULT: ${{ needs.rust-examples.result }}
+          REPOSITORY_CHECKS_RESULT: ${{ needs.repository-checks.result }}
         run: |
           set -euo pipefail
           echo "changes:       ${CHANGES_RESULT} (changed=${CODE_CHANGED})"
           echo "static-checks: ${STATIC_CHECKS_RESULT}"
           echo "unit-tests:    ${UNIT_TESTS_RESULT}"
           echo "rust-examples: ${RUST_EXAMPLES_RESULT}"
+          echo "repository-checks: ${REPOSITORY_CHECKS_RESULT}"
           rust_examples_ok=false
           if [ "${RUST_EXAMPLES_RESULT}" = "success" ]; then
             rust_examples_ok=true
@@ -371,6 +404,7 @@ jobs:
           if [ "${CHANGES_RESULT}" != "success" ] || \
              [ "${STATIC_CHECKS_RESULT}" != "success" ] || \
              [ "${UNIT_TESTS_RESULT}" != "success" ] || \
+             [ "${REPOSITORY_CHECKS_RESULT}" != "success" ] || \
              [ "${rust_examples_ok}" != "true" ]; then
             echo "One or more quality jobs did not succeed" >&2
             exit 1

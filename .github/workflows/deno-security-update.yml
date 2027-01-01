@@ -151,10 +151,11 @@ jobs:
           # Open the PR with the ACTIONS_PUSH PAT so its checks trigger
           # automatically — a GITHUB_TOKEN-opened PR does not (#651).
           GH_TOKEN: ${{ secrets.ACTIONS_PUSH }}
+          BRANCH: ${{ steps.bump.outputs.branch }}
         run: |
           set -euo pipefail
           gh pr create \
             --base Develop \
-            --head "${{ steps.bump.outputs.branch }}" \
+            --head "${BRANCH}" \
             --title "fix(security): advisory-driven dependency patch (#601)" \
             --body "Automated out-of-band security update. \`deno audit\` reported an advisory against a pinned dependency, so \`bump-deps.sh\` was run with \`VIBE_BUMP_QUARANTINE_HOURS=0\` to fast-track the patch past the routine 24h quarantine (#441). Review the \`deno.json\` / \`deno.lock\` diff and the audit output before merging. Closes the advisory raised by the scheduled \`Deno Audit\` workflow (#572)."

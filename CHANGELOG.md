@@ -11,6 +11,8 @@ full rationale is one click away.
 
 ### Added
 
+- `checks/`, a small crate that checks the documents, scripts and workflows in Rust. Run it with
+  `cargo test --package neat-ai-examples-checks` (#934).
 - A `track` job in `deno-audit.yml` that keeps one open issue per known advisory in `deno.lock` and
   closes it once the advisory no longer applies (#954).
 - The jobs that hold a secret or a write token in `quality.yml`, `deno-security-update.yml` and
