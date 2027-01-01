@@ -95,8 +95,9 @@ Reading direction:
 
 ## 📚 Examples that emit a `.bin` file
 
-These examples produce `.bin` chunks at runtime via the shared writer (`common/synthetic_data.ts`)
-or, in the XOR case, an inline writer that emits the identical format:
+These examples produce `.bin` chunks at runtime via the shared writer (`common/synthetic_data.ts`,
+or `common/training_data.rs` in Rust) or, in the XOR case, an inline writer that emits the identical
+format:
 
 | Example              | Writer                                             | Working directory                                    |
 | -------------------- | -------------------------------------------------- | ---------------------------------------------------- |
@@ -106,7 +107,7 @@ or, in the XOR case, an inline writer that emits the identical format:
 | `crispr_injection`   | `generateSyntheticData(target, …)`                 | `.synthetic-crispr-injection/data/synthetic_*.bin`   |
 | `evolution_showcase` | `generateSyntheticData(teacher, …)`                | `.synthetic-evolution-showcase/data/synthetic_*.bin` |
 | `crossover`          | `generateSyntheticData(parentA, …)`                | `.synthetic-crossover/data/synthetic_*.bin`          |
-| `intelligent_design` | `generateSyntheticData(creature, …)`               | `.synthetic-intelligent-design/data/synthetic_*.bin` |
+| `intelligent_design` | `training_data::write(&teacher, …)` (Rust)         | `.intelligent-design/data/training.bin`              |
 
 `mnist_classification` emits its stream from real data rather than a synthetic generator — see the
 table below.

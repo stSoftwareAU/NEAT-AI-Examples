@@ -134,7 +134,8 @@ rust_examples() {
     cargo clippy --locked --release --all-targets -- -D warnings &&
     cargo test --locked --release --all-targets &&
     cargo run --locked --release --example getting_started &&
-    cargo run --locked --release --example ockham_pruning
+    cargo run --locked --release --example ockham_pruning &&
+    cargo run --locked --release --example intelligent_design
 }
 run_example "Rust examples" rust_examples
 
@@ -295,7 +296,7 @@ fi
 # --- Example Programs ---
 # Clean up any previous synthetic data
 echo "Cleaning up previous runs..."
-rm -rf .synthetic-discovery .synthetic-intelligent-design .synthetic-suggest-improvements .synthetic-crossover .synthetic-crispr-injection .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-xor .synthetic-stock .synthetic-mnist .synthetic-mcmc .synthetic-memetic-evolution .synthetic-synapse .synthetic-tsp-constructive .neuron-pruning .adaptive-mutation .discovery .discovery-at-scale
+rm -rf .synthetic-discovery .intelligent-design .synthetic-suggest-improvements .synthetic-crossover .synthetic-crispr-injection .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-xor .synthetic-stock .synthetic-mnist .synthetic-mcmc .synthetic-memetic-evolution .synthetic-synapse .synthetic-tsp-constructive .neuron-pruning .adaptive-mutation .discovery .discovery-at-scale
 echo ""
 
 # The NEAT-AI runtime checks disk space with `df` during some discovery
@@ -325,9 +326,6 @@ exec "${DENO_BIN}" "\$@"
 EOF
 chmod +x "${DENO_WRAPPER_DIR}/deno"
 export PATH="${DENO_WRAPPER_DIR}:${PATH}"
-
-# Run the Intelligent Design example
-run_example "Intelligent Design Example" "./intelligent_design/run.sh"
 
 # Run the Discovery example. The CI/quality budget caps the section via
 # `DISCOVERY_QUICK=1` (issue #375): the runner forces a tiny iterations

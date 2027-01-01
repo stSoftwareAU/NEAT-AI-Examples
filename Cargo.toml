@@ -4,7 +4,7 @@
 
 [package]
 name = "neat-ai-examples"
-version = "0.1.3"
+version = "0.1.4"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -23,6 +23,9 @@ unused = "deny"
 [lints.clippy]
 all = "deny"
 
+[lib]
+path = "common/lib.rs"
+
 [[example]]
 name = "getting_started"
 path = "getting_started/hello_neat.rs"
@@ -31,4 +34,9 @@ test = true
 [[example]]
 name = "ockham_pruning"
 path = "ockham_pruning/ockham_pruning.rs"
+test = true
+
+[[example]]
+name = "intelligent_design"
+path = "intelligent_design/intelligent_design.rs"
 test = true

@@ -1,155 +1,121 @@
-# 🧬 Intelligent Design — Minimal Seed + Squash Improvement Scan
+# 🧬 Intelligent Design: evolve a network, then look for better squashes
 
-**The audit (#214) reframes this example.** The published evolution genuinely _learns_ the network
-structure from a minimal NEAT-AI seed — no hand-tuned topology, no pre-built `network.json`. The
-original "intelligent design" framing is preserved by running the squash improvement scan on the
-**evolved** champion: even after evolution, NEAT-AI can suggest activation function substitutions
-that improve the score.
+A **squash** (also called an activation function) is the function that a neuron puts its sum through
+before it passes the result on. TANH, GELU and LOGISTIC are squashes. NEAT-AI has dozens, and which
+one a neuron has makes a difference to how well a network can fit its data.
 
-Under [#302](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/302) the per-generation
-telemetry hook was removed in favour of NEAT-AI's milestone-only telemetry surface (see
-[#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298)). The README now references a
-single milestone summary SVG sourced from `Creature.evolveDir`'s return value via the shared
-[`renderEvolveDirSummarySvg`](../common/evolve_dir_summary.ts) helper.
+Evolution changes squashes too, but by chance. **Intelligent design** does it on purpose: it takes a
+finished network, tries another squash on one hidden neuron after the other, and keeps what raises
+the score.
 
-## 🔧 How It Works
+If you have not run any example yet, start with [Getting Started](../getting_started/README.md).
 
-```mermaid
-flowchart TD
-    REF["🧬 Hand-crafted reference creature<br/>(label oracle only — NEAT-AI never sees it)"]
-    DATA["📦 Binary .bin training set"]
-    SEED["🌱 new Creature(4, 1)<br/>minimal seed — no hidden hint"]
-    EVOLVE["🧪 Creature.evolveDir(...)<br/>single call, forward-only,<br/>targetError=0.0001, timeoutMinutes=20"]
-    SUMMARY["📦 EvolveDirSummary<br/>(error, score, time, generation<br/>+ seed/final topology)"]
-    SCAN["🔬 Scan evolved champion<br/>for squash improvements"]
-    OUT["📈 evolution_summary.svg + improved creature"]
-    REF --> DATA
-    DATA --> EVOLVE
-    SEED --> EVOLVE
-    EVOLVE --> SUMMARY
-    EVOLVE --> SCAN
-    SUMMARY --> OUT
-    SCAN --> OUT
-    style REF fill:#7ed321,stroke:#333,color:#fff
-    style DATA fill:#4a90d9,stroke:#333,color:#fff
-    style SEED fill:#bd10e0,stroke:#333,color:#fff
-    style EVOLVE fill:#f5a623,stroke:#333,color:#fff
-    style SUMMARY fill:#34495e,stroke:#333,color:#fff
-    style SCAN fill:#e74c3c,stroke:#333,color:#fff
-    style OUT fill:#50e3c2,stroke:#333,color:#fff
-```
+## What happens
 
-**Acronyms.** _NEAT_ = NeuroEvolution of Augmenting Topologies. _SVG_ = Scalable Vector Graphics.
-_GELU_ = Gaussian Error Linear Unit.
+1. **Make the data.** A network made by hand, the _teacher_, answers 500 random questions. It has
+   four inputs, five hidden neurons with five different squashes, and one output. Evolution sees the
+   questions and the answers, never the teacher.
+2. **Evolve.** `Creature::new(4, 1, …)` starts with no hidden neurons. `evolve` runs until the mean
+   squared error is at most 0.0001, or until one minute has passed.
+3. **Scan.** `Scan` goes through the champion's hidden neurons in a random order and gives each the
+   squash that you name, which is GELU unless you say otherwise. It scores every changed network on
+   all the data. Where the change helps, it tries eight common squashes on that neuron too, and
+   keeps the best. It stops when five neurons have improved.
+4. **Combine.** Changes that help one at a time may not help together, so `combine` makes one
+   network with all of them and scores it. If that is no better than the best single change, the
+   best single change stands.
 
-`improve_squash_example.ts` runs end-to-end:
+## Run it
 
-1. Build a small hand-crafted reference creature (4 inputs, 5 hidden, 1 output, mixed squashes) and
-   use it to synthesise a deterministic binary `.bin` training set. The reference is only the _label
-   oracle_ — NEAT-AI never sees it.
-2. Seed evolution with `new Creature(INPUT_COUNT, OUTPUT_COUNT)` — four inputs, one output, no
-   hidden neurons, no warm start.
-3. Make a **single** `Creature.evolveDir(dataDir, options)` call over the `.bin` directory in
-   forward-only mode until either the per-example `targetError` is reached or the
-   `timeoutMinutes: 20` backstop fires (raised from 5 by issue
-   [#378](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/378) for the `Refresh-2026-05`
-   milestone — +15 minutes of additional wall-clock evolution budget).
-4. Run `scanForSquashImprovements` on the evolved champion to systematically test alternative
-   activation functions. This is the original "intelligent design" demo, now operating on the
-   genuinely-evolved creature.
-5. Render a milestone summary SVG from the `evolveDir` return value plus the seed and final creature
-   topology via `renderEvolveDirSummarySvg`.
-
-## 📈 Latest measured run (`./intelligent_design/run.sh`)
-
-The chart is sourced from `Creature.evolveDir`'s return value plus the seed and final creature's
-topology — no per-generation telemetry hook.
-
-![Intelligent Design — evolveDir run summary](../docs/screenshots/intelligent_design/evolution_summary.svg)
-
-| Metric                   | Value                                           |
-| ------------------------ | ----------------------------------------------- |
-| Generations              | 3 003                                           |
-| Wall-clock               | 9.0 s (converged early under the 20 min budget) |
-| Final per-record error   | 0.0001 (target 0.0001 — reached)                |
-| Final score              | 0.9999                                          |
-| Seed neurons / synapses  | 5 / 4                                           |
-| Final neurons / synapses | 5 / 3                                           |
-| `targetError` / timeout  | 0.0001 / 20 min                                 |
-
-Issue [#378](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/378) raised the wall-clock
-backstop from 5 → 20 minutes for the `Refresh-2026-05` milestone (+15 minutes of additional
-evolution budget). On this run NEAT-AI reached `targetError` well inside the new backstop — the
-extra budget was made available but not consumed.
-
-## 🧪 What "reasonable solution" means here
-
-The evolved champion's final score on the binary `.bin` training set should approach the theoretical
-maximum of 1.0. When the final per-record error falls below `targetError`, evolution stops because
-the champion is producing labels close to the hand-crafted reference creature's outputs on average.
-That is a reasonable solution to the labelled task: a 5-neuron / 4-synapse direct-only seed has been
-grown into a champion that reproduces the input → output behaviour of a 10-neuron / 18-synapse
-reference _without ever seeing its topology_.
-
-The squash improvement scan then tests alternative activation functions on each hidden neuron of the
-**evolved** champion. Try different target squashes (e.g. `Swish` or `LeakyReLU`) to see the scan
-substitute one onto the evolved creature.
-
-## 🚀 Running the example
+You need [Rust](https://rustup.rs/) and a clone of this repository, nothing else. From the
+repository's root folder, run:
 
 ```bash
-./intelligent_design/run.sh
+cargo run --release --example intelligent_design
 ```
 
-By default the example tests `GELU` as the target squash. You can specify a different squash:
+The first time, Cargo downloads and builds NEAT-AI, which takes a few minutes. After that a run
+takes a few seconds. To try another squash, name it:
 
 ```bash
-./intelligent_design/run.sh Swish
-./intelligent_design/run.sh LeakyReLU
+cargo run --release --example intelligent_design -- Swish
+cargo run --release --example intelligent_design -- LeakyReLU
 ```
 
-> [!TIP]
-> The script writes all artefacts to `.synthetic-intelligent-design/`, a hidden directory ignored by
-> git. Poke around in there to inspect the creatures and data files!
+## What you will see
 
-You will find:
+```text
+🧬 Intelligent design: evolve a network, then try GELU in it
 
-- `data/synthetic_*.bin` — Binary training files derived from the reference creature.
-- `creatures/reference.json` — The hand-crafted reference creature (label oracle only).
-- `creatures/champion.json` — The evolved champion produced from the minimal seed.
-- `creatures/improved.json` – The improved creature when the squash scan finds substitutions.
-- `output/` – Individual improved creatures for each neuron the scanner tried.
+The champion
+  Generations:    99
+  Hidden neurons: 11
+  Their squashes: ISRU, SOFTSIGN, GELU, GELU, ELU, SELU, Cosine, TANH, LOGISTIC, HARD_TANH, Cube
 
-The milestone summary SVG is committed under `docs/`:
+The scan tried 28 changes.
+  Neuron 49d77a9e: ISRU → Swish, score 0.999907420
+  Neuron 149e94f8: SELU → LeakyReLU, score 0.999910318
+  Neuron 3f1c45b1: ELU → Swish, score 0.999911462
 
-- [`docs/screenshots/intelligent_design/evolution_summary.svg`](../docs/screenshots/intelligent_design/evolution_summary.svg)
+All together: Combined 3 neurons, score: 0.999914 improved by 0.00000675
+Squashes now: Swish, SOFTSIGN, GELU, GELU, Swish, LeakyReLU, Cosine, TANH, LOGISTIC, HARD_TANH, Cube
 
-> ⚡ **Speed note:** this example writes its training data in NEAT-AI's binary format — see
-> [`docs/binary_training_stream.md`](../docs/binary_training_stream.md).
+Score before: 0.999906936
+Score after:  0.999913688
+Error before: 0.000091598
+Error after:  0.000084846
 
-## 🧠 Tacit Knowledge
+The champion, the improved network and a chart are in
+.intelligent-design.
+```
 
-In production workflows, successful squash substitutions are recorded as "tacit knowledge" —
-mappings from neuron UUID to squash function. This knowledge can be shared across machines (via a
-"hive" file in a git repository) or kept local. When a model is loaded, tacit knowledge is applied
-to quickly reapply known-good squash substitutions without rescanning.
+Read it like this:
 
-## 🧰 NEAT-AI features used
+- Evolution grew 11 hidden neurons, more than twice as many as the teacher has, and gave them
+  squashes of its own choice. It found another way to the same answers.
+- Each line of the scan is one neuron that does better on its own: the start of its name, the squash
+  it had, the squash that suits it best, and the score of the network with only that changed. None
+  of the three ended with GELU. GELU was better than what they had, and then another of the eight
+  was better still.
+- The score is 1 minus the error, minus a very small amount for every neuron and synapse. So it can
+  only rise a little here, because there is only 0.00009 of error left to take away. The two error
+  lines show that the scan took away about 7% of it, without adding a neuron or a synapse.
 
-**Acronym.** _NEAT_ = NeuroEvolution of Augmenting Topologies.
+On the same computer every run gives the same networks, though the names of the neurons are new each
+time. Another kind of processor rounds some numbers differently, and can take evolution another way.
 
-- **Minimal NEAT seed** — `new Creature(input, output)` with no hidden hint, no pre-built
-  `network.json` seed; NEAT-AI random-initialises the rest.
-- **`Creature.evolveDir`** over the binary `.bin` training stream (per
-  [`docs/binary_training_stream.md`](../docs/binary_training_stream.md)) — orders of magnitude
-  faster than per-call `activate()`.
-- **Forward-only mutation** — `evolveDir` defaults to forward-only when `feedbackLoop` is not set,
-  matching the audit's stop-condition + topology contract.
-- **Milestone-only telemetry** — the chart is sourced from `evolveDir`'s return value via the shared
-  `renderEvolveDirSummarySvg` helper, matching NEAT-AI's supported telemetry surface (see
-  [`AGENTS.md`](../AGENTS.md)).
-- **Unique Activation Functions (IF, MAX, MIN, …)** — the squash scan explores NEAT-AI's extended
-  activation set on the evolved champion (see upstream
-  [`COMPARISON.md`](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#what-weve-implemented)).
-- **Fitness-Driven Squash Mutation** — swaps activation functions on the evolved creature guided by
-  fitness rather than randomly — the core operator this example demonstrates.
+The run is summed up in a chart, `.intelligent-design/evolution_summary.svg`. This is the one from
+the run above:
+
+![What evolution started with and what it came to](../docs/screenshots/intelligent_design/evolution_summary.svg)
+
+The chart counts inputs and outputs as neurons, and shows numbers to three decimals, so an error of
+0.00009 reads as 0.
+
+## The files
+
+Everything is in `.intelligent-design`, which git ignores:
+
+- `data/training.bin`: the questions and answers, in the
+  [binary format](../docs/binary_training_stream.md) that every NEAT-AI tool reads.
+- `champion.json`: the network that evolution found.
+- `output/`: one network for each neuron that did better, with only that neuron changed.
+- `improved.json`: the network with the changes combined.
+- `evolution_summary.svg`: the chart.
+
+## In a real project
+
+Evolution can go on from the improved network: give `improved.json` to `evolve` as the first
+creature. And what a scan learns about a network can be kept and used again. NEAT-AI calls that
+_tacit knowledge_: a list of which squash suits which neuron, so that a later run can apply it
+without a new scan. Several computers can share one list.
+
+## Things to try
+
+- Change `seed` in `OPTIONS` (in [`intelligent_design.rs`](intelligent_design.rs)) for another
+  champion. With some seeds the scan finds nothing to improve, and with a few, evolution needs most
+  of its minute.
+- Raise `targetError` to stop evolution earlier. Does the scan find more to improve in a rougher
+  champion?
+- Raise `costOfGrowth` to 0.0000001, NEAT-AI's usual value. Evolution then prefers the smaller of
+  two networks that are equally good.

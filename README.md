@@ -42,14 +42,16 @@ error, generations) in a few minutes, using the smallest complete program in thi
 
 ### What you need
 
-[Getting Started](getting_started/README.md) and [Ockham Pruning](ockham_pruning/README.md) are in
-Rust, and need only [Rust](https://rustup.rs/) and this repository:
+[Getting Started](getting_started/README.md), [Ockham Pruning](ockham_pruning/README.md) and
+[Intelligent Design](intelligent_design/README.md) are in Rust, and need only
+[Rust](https://rustup.rs/) and this repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
 cd NEAT-AI-Examples
 cargo run --release --example getting_started
 cargo run --release --example ockham_pruning
+cargo run --release --example intelligent_design
 ```
 
 The other examples are still in TypeScript, and move to Rust one by one
