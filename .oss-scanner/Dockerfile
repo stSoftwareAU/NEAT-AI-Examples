@@ -36,7 +36,7 @@ RUN deno run --frozen --allow-read --allow-write --allow-env \
 # back to WASM. The full suite is in quality.sh ("Unit Tests").
 RUN (deno test --frozen --no-check -A --reporter=dot \
       common/data_cache_test.ts common/tsp_instances_test.ts \
-      xor_classification/xor_classification_test.ts \
+      cart_pole/cart_pole_test.ts \
       || echo "WARNING: smoke tests reported failures") \
     && (CART_POLE_QUICK=1 ./cart_pole/run.sh \
       || echo "WARNING: Cart-Pole quick example reported failures") \

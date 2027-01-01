@@ -1,11 +1,10 @@
 /**
- * One-shot helper: prepare XOR training data, then regenerate prediction
- * screenshots for forward-only examples after NEAT-AI-Backpropagation
+ * One-shot helper: prepare training data, then regenerate the stock market
+ * screenshot after NEAT-AI-Backpropagation
  * has written an improved champion into docs/data/<slug>/creature.json.
  *
  * Usage:
- *   deno run -A scripts/backprop_refresh_forward_only.ts prepare-xor
- *   deno run -A scripts/backprop_refresh_forward_only.ts render-xor
+ *   deno run -A scripts/backprop_refresh_forward_only.ts prepare-stock
  *   deno run -A scripts/backprop_refresh_forward_only.ts render-stock
  */
 
@@ -37,38 +36,6 @@ import {
   writeStockTrainingDataset,
 } from "../stock_market/stock_market.ts";
 import { renderChartSVG } from "../stock_market/svg.ts";
-import {
-  correctCount,
-  DECISION_BOUNDARY_GRID,
-  meanSquaredError,
-  SCREENSHOT_PATH as XOR_SCREENSHOT_PATH,
-  writeXorDataset,
-  xorSamples,
-} from "../xor_classification/xor_classification.ts";
-import { renderDecisionBoundarySVG } from "../xor_classification/svg.ts";
-
-function prepareXor(): void {
-  const path = writeXorDataset(".synthetic-xor/data");
-  console.log(`wrote ${path}`);
-}
-
-async function renderXor(): Promise<void> {
-  const state = await loadMultiRunState("xor_classification");
-  if (state.creatureExport === undefined) {
-    throw new Error("missing docs/data/xor_classification/creature.json");
-  }
-  const creature = Creature.fromJSON(state.creatureExport);
-  const svg = renderDecisionBoundarySVG(creature, {
-    gridResolution: DECISION_BOUNDARY_GRID,
-    samples: xorSamples(),
-  });
-  ensureDirSync("docs/screenshots");
-  await Deno.writeTextFile(XOR_SCREENSHOT_PATH, svg);
-  console.log(
-    `xor mse=${meanSquaredError(creature).toFixed(6)} correct=${correctCount(creature)}/4`,
-  );
-  console.log(`wrote ${XOR_SCREENSHOT_PATH}`);
-}
 
 async function prepareStock(): Promise<void> {
   await fetchDataset({
@@ -138,17 +105,13 @@ async function renderStock(): Promise<void> {
 }
 
 const cmd = Deno.args[0];
-if (cmd === "prepare-xor") {
-  prepareXor();
-} else if (cmd === "render-xor") {
-  await renderXor();
-} else if (cmd === "prepare-stock") {
+if (cmd === "prepare-stock") {
   await prepareStock();
 } else if (cmd === "render-stock") {
   await renderStock();
 } else {
   console.error(
-    "usage: prepare-xor | render-xor | prepare-stock | render-stock",
+    "usage: prepare-stock | render-stock",
   );
   Deno.exit(1);
 }

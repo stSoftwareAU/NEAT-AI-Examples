@@ -160,6 +160,9 @@ full rationale is one click away.
 
 ### Removed
 
+- `xor_classification/xor_classification.ts`, its `svg.ts` and its 30 tests, its saved champion and
+  milestones in `docs/data/` and their two charts. The Rust program's three tests, and those of the
+  code that it shares with other examples, replace them (#933).
 - `memetic_evolution/memetic_evolution.ts`, its `svg.ts` and its 27 tests. The Rust program's four
   tests, and those of the code that it shares with other examples, replace them (#933).
 - `mcmc_acceptance/mcmc_acceptance.ts`, its `svg.ts` and its 16 tests. The Rust program's seven
