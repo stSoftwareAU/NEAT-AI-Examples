@@ -50,8 +50,9 @@ error, generations) in a few minutes, using the smallest complete program in thi
 [Neuron Pruning](neuron_pruning/README.md), [Adaptive Mutation](adaptive_mutation/README.md),
 [Synthetic Synapse](synthetic_synapse/README.md),
 [Discovery at Scale](discovery_at_scale/README.md), [Cart-Pole](cart_pole/README.md),
-[Mountain Car](mountain_car/README.md) and [Snake](snake_game/README.md) are in Rust, and need only
-[Rust](https://rustup.rs/) and this repository:
+[Mountain Car](mountain_car/README.md), [Snake](snake_game/README.md) and
+[Maze Navigation](maze_navigation/README.md) are in Rust, and need only [Rust](https://rustup.rs/)
+and this repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
@@ -73,6 +74,7 @@ cargo run --release --example discovery_at_scale
 cargo run --release --example cart_pole
 cargo run --release --example mountain_car
 cargo run --release --example snake_game
+cargo run --release --example maze_navigation
 ```
 
 The other examples are still in TypeScript, and move to Rust one by one
@@ -312,8 +314,8 @@ flowchart TB
 | [🎢 Cart-Pole](cart_pole/README.md)                   | 🎮 agent      | Evolve a network that keeps a pole upright on a moving cart, in a gusty wind, and hears only how long it went well. Then see what it does in a thousand new episodes.                                                    | `cargo run --release --example cart_pole`          |
 | [🚀 Lunar Lander](lunar_lander/README.md)             | 🎮 agent      | Evolve a controller that lands a 2D lunar lander softly on a marked pad with limited fuel, plus a milestone-stats chart of best score and topology growth at the `evolverl_milestone` generations emitted by `evolveRL`. | `./lunar_lander/run.sh`                            |
 | [🚗 Mountain Car](mountain_car/README.md)             | 🎮 agent      | Evolve a network that swings a car out of a valley, because its engine is too weak to drive up to the flag. See which hint helps the networks that lost, and which one leads them astray.                                | `cargo run --release --example mountain_car`       |
-| [🐍 Snake](snake_game/README.md)                      | 🎮 agent      | Evolve a network that finds food without running into a wall or itself. See how much faster it learns when it looks from the snake's own head than from a map of the board.                                              |                                                    |
-| [🗺️ Maze Navigation](maze_navigation/README.md)       | 🎮 agent      | Evolve an agent to navigate a fixed grid maze from start to goal using local wall + heading sensors.                                                                                                                     | `./maze_navigation/run.sh`                         |
+| [🐍 Snake](snake_game/README.md)                      | 🎮 agent      | Evolve a network that finds food without running into a wall or itself. See how much faster it learns when it looks from the snake's own head than from a map of the board.                                              | `cargo run --release --example snake_game`         |
+| [🗺️ Maze Navigation](maze_navigation/README.md)       | 🎮 agent      | Evolve networks that walk through mazes. See that the one which learned in a single maze is lost in every other, and that the one which learned in thirty finds the rule of the hand on the wall.                        | `cargo run --release --example maze_navigation`    |
 | [📍 TSP Constructive](tsp_constructive/README.md)     | 🗺️ routing    | Evolve a NEAT controller that builds a TSPLIB tour one city at a time by picking from the K-nearest unvisited cities; renders the champion tour SVG and the milestone-stats chart.                                       | `./tsp_constructive/run.sh`                        |
 | [🧭 TSP 2-Opt](tsp_two_opt/README.md)                 | 🗺️ routing    | Evolve a learned 2-opt local-search operator that improves a nearest-neighbour seed tour within a fixed swap budget; renders the seed vs improved tour side-by-side.                                                     | `./tsp_two_opt/run.sh`                             |
 | [🧬 Intelligent Design](intelligent_design/README.md) | 🛠 technique   | Systematically swap activation functions on hidden neurons to find better squashes than random mutation.                                                                                                                 | `cargo run --release --example intelligent_design` |
@@ -392,15 +394,13 @@ it swings. Evolution found that out in thirteen generations. See
 An episode that the champion had not played before. It sees the board from the snake's own head, so
 what it learned about one wall holds for all four. See [snake_game/README.md](snake_game/README.md).
 
-### 🗺️ Maze Navigation — agent traverses the maze
+### 🗺️ Maze Navigation — two champions in a new maze
 
-![Maze Navigation champion run — an animated SVG of a circle moving along a dotted footprint trail through a 12×12 grid maze from the start cell to a pulsing goal cell](docs/screenshots/maze_navigation.svg)
+![Two walks through the same maze. One goes up and down and never arrives, and the other follows the walls to the goal](docs/screenshots/maze_navigation.svg)
 
-A NEAT-AI agent navigates a fixed 12×12 grid maze using only local sensors: four wall-distance
-readings (N/E/S/W) and a packed unit-vector heading-to-goal. The agent renders as a circle that
-animates along the recorded trajectory; a dotted breadcrumb polyline traces the path so the run
-remains readable after the loop ends; the goal cell pulses via opacity animation when the agent
-arrives.
+Neither network has been in this maze before. The one on the left learned in a single other maze,
+and the one on the right in thirty. Its left hand is always on the wall, and nobody told it to. See
+[maze_navigation/README.md](maze_navigation/README.md).
 
 ### 📈 Stock Market — direction predictions
 

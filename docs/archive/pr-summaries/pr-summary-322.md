@@ -78,9 +78,9 @@ sequenceDiagram
 
 Multi-run charts (committed):
 
-![Multi-run error vs cumulative generation](../../screenshots/maze_navigation/milestones.svg)
+Multi-run error vs cumulative generation: `docs/screenshots/maze_navigation/milestones.svg`
 
-![Multi-run complexity vs cumulative generation](../../screenshots/maze_navigation/complexity.svg)
+Multi-run complexity vs cumulative generation: `docs/screenshots/maze_navigation/complexity.svg`
 
 The animated champion-run SVG
 ([`docs/screenshots/maze_navigation.svg`](../../screenshots/maze_navigation.svg)) is unchanged in

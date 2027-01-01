@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-label="Maze Navigation: how the networks learned chart">
+  <title>Maze Navigation: how the networks learned</title>
+  <rect width="800" height="400" fill="#fafafa"/>
+  <text x="400" y="24" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#222">Maze Navigation: how the networks learned</text>
+  <rect x="70" y="50" width="690" height="290" fill="#ffffff" stroke="#333333" stroke-width="1"/>
+  <g class="x-axis" font-family="sans-serif" font-size="11" fill="#333333">
+    <line x1="70" y1="340" x2="70" y2="344" stroke="#333333" stroke-width="1"/>
+    <text x="70" y="358" text-anchor="middle">0</text>
+    <line x1="279.09" y1="340" x2="279.09" y2="344" stroke="#333333" stroke-width="1"/>
+    <text x="279.09" y="358" text-anchor="middle">10</text>
+    <line x1="488.18" y1="340" x2="488.18" y2="344" stroke="#333333" stroke-width="1"/>
+    <text x="488.18" y="358" text-anchor="middle">20</text>
+    <line x1="697.27" y1="340" x2="697.27" y2="344" stroke="#333333" stroke-width="1"/>
+    <text x="697.27" y="358" text-anchor="middle">30</text>
+    <text x="415" y="376" text-anchor="middle" font-weight="bold">generation</text>
+  </g>
+  <g class="y-axis" font-family="sans-serif" font-size="11" fill="#333333">
+    <line x1="66" y1="340" x2="70" y2="340" stroke="#333333" stroke-width="1"/>
+    <text x="62" y="340" text-anchor="end" dominant-baseline="middle">0.01</text>
+    <line x1="66" y1="195" x2="70" y2="195" stroke="#333333" stroke-width="1"/>
+    <text x="62" y="195" text-anchor="end" dominant-baseline="middle">0.1</text>
+    <line x1="66" y1="50" x2="70" y2="50" stroke="#333333" stroke-width="1"/>
+    <text x="62" y="50" text-anchor="end" dominant-baseline="middle">1</text>
+    <text x="22" y="195" text-anchor="middle" dominant-baseline="middle" font-weight="bold" transform="rotate(-90 22 195)">share of the way that the best network missed (log scale)</text>
+  </g>
+  <polyline fill="none" stroke="#d62728" stroke-width="2" points="90.91,50 111.82,50 174.55,68.12 279.09,114.14 362.73,340"/>
+  <polyline fill="none" stroke="#1f77b4" stroke-width="2" points="90.91,53.96 111.82,53.96 174.55,53.96 279.09,68.65 488.18,83.18 760,340"/>
+  <g class="legend" font-family="sans-serif" font-size="12" fill="#333333">
+    <line x1="560" y1="68" x2="582" y2="68" stroke="#d62728" stroke-width="2"/>
+    <text x="590" y="68" dominant-baseline="middle">one maze</text>
+    <line x1="560" y1="86" x2="582" y2="86" stroke="#1f77b4" stroke-width="2"/>
+    <text x="590" y="86" dominant-baseline="middle">thirty mazes</text>
+  </g>
+</svg>

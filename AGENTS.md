@@ -99,7 +99,7 @@ These examples exist to demonstrate evolution from noise → competent and must 
   operators. The `evolveDir` configuration is unchanged.
 - `lunar_lander`
 - `mountain_car` (Rust) — starts from `Creature::new(2, 3, …)`, with random weights.
-- `maze_navigation`
+- `maze_navigation` (Rust) — starts from `Creature::new(5, 4, …)`, with random weights.
 - `adaptive_mutation` (Rust) — starts from `Creature::for_dataset`, with random weights. Measuring
   the rule itself needs no evolution.
 

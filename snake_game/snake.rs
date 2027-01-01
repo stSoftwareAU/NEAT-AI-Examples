@@ -4,6 +4,7 @@ use std::collections::VecDeque;
 
 use neat_ai::episodes::{Environment, Fault, Step};
 use neat_ai::random::Numbers;
+use neat_ai_examples::grid::{Cell, along, left, next, right};
 
 /// The board has this many cells on each side.
 pub const SIDE: i32 = 12;
@@ -13,9 +14,6 @@ pub const ENOUGH: u32 = 20;
 
 /// The snake starves when it finds no food for this many steps.
 const PATIENCE: u32 = 100;
-
-/// A cell, or a way from one cell to another: how far to the right, and how far down.
-pub type Cell = [i32; 2];
 
 /// Where the snake can go: it cannot turn round.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -74,11 +72,10 @@ impl Board {
 
     /// The way that the snake goes after `turn`.
     fn way(&self, turn: Turn) -> Cell {
-        let [right, down] = self.heading;
         match turn {
-            Turn::Left => [down, -right],
-            Turn::Ahead => [right, down],
-            Turn::Right => [-down, right],
+            Turn::Left => left(self.heading),
+            Turn::Ahead => self.heading,
+            Turn::Right => right(self.heading),
         }
     }
 
@@ -113,21 +110,14 @@ impl Board {
             }
             1.0 / steps
         });
-        let [right, down] = [self.food[0] - head[0], self.food[1] - head[1]];
-        let far = (right.abs() + down.abs()).max(1) as f32;
-        let along = |way: Cell| (right * way[0] + down * way[1]) as f32 / far;
         [
             near[0],
             near[1],
             near[2],
-            along(self.way(Turn::Ahead)),
-            along(self.way(Turn::Right)),
+            along(head, self.food, self.way(Turn::Ahead)),
+            along(head, self.food, self.way(Turn::Right)),
         ]
     }
-}
-
-fn next(cell: Cell, way: Cell) -> Cell {
-    [cell[0] + way[0], cell[1] + way[1]]
 }
 
 /// The game: eat.

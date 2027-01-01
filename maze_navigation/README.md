@@ -1,266 +1,138 @@
-# 🗺️ Maze Navigation — Evolved Agent for a Grid Maze
+# 🗺️ Maze Navigation: has it learned the maze, or how to walk through mazes?
 
-> 🌱 **Generation 1 starts from random noise** — the initial population is built by NEAT-AI's
-> uniform-random `Creature(5, 4)` constructor, with **no hand-crafted topology and no tuned weight
-> init**. Structural mutation grows hidden neurons during evolution; the captured milestones show
-> the agent climbing from a gen-1 wall-bumper to a network that walks straight from start to goal.
+A network walks through a maze, and sees no more than the walls next to it and where the goal is.
+One network learns in a single maze, and one in thirty. Both come to walk through the mazes that
+they learned in. Then both are put into a thousand mazes that they have never been in. The first one
+finds the goal of 61, and the other one of all thousand.
 
-**Acronyms.** _NEAT_ = NeuroEvolution of Augmenting Topologies. _PRNG_ = pseudorandom number
-generator.
+![Two walks through the same new maze. The network that learned in one maze walks up and down until its steps are used up. The one that learned in thirty follows the walls to the goal](../docs/screenshots/maze_navigation.svg)
 
-`maze_navigation.ts` evolves a NEAT-AI controller that navigates a fixed 12×12 grid maze from a
-start cell to a goal cell using only local sensor inputs (wall distances plus a packed
-heading-to-goal). The simulator (`maze.ts`), evolutionary loop, and animated SVG renderer (`svg.ts`)
-all run in pure TypeScript; the only external dependency is NEAT-AI's `Creature.activate` to compute
-each step's action.
+This is a task of reinforcement learning. [Cart-Pole](../cart_pole/README.md) explains what that is,
+and is the easiest one to start with.
 
-![Champion run](../docs/screenshots/maze_navigation.svg)
+## The game
 
-## 🔧 How It Works
+A maze has 13 × 13 cells, and there is exactly one way from each open cell to each other. Every walk
+starts in the corner at the top left, and the goal is in the corner at the bottom right. The network
+looks from where it stands, in the way that it went last, like the snake in
+[Snake](../snake_game/README.md). It sees five numbers and gives four:
 
-```mermaid
-flowchart LR
-    MAZE["🗺️ Static grid maze<br/>(maze.ts)"]
-    INIT["🎲 Uniform-Random NEAT<br/>new Creature(5, 4)"]
-    SENSE["🛰️ Wall + heading sensors<br/>(agent.ts)"]
-    POLICY["🧠 Network → cardinal action"]
-    STEP["🚶 Step or block on wall"]
-    DONE{"goal reached<br/>or 200-step cap?"}
-    SCORE["📏 Score = f(distance, steps)"]
-    SELECT["🏆 Truncation Selection<br/>top 50% are parents"]
-    MUTATE["🧬 Mutate: weights · biases · add-neuron"]
-    SOLVED{"Score ≥ 1 − targetError?"}
-    CAP{"timeoutMinutes elapsed?"}
-    SVG["🖼️ Animated maze SVG"]
+| Number   | What it is                                                                  |
+| -------- | --------------------------------------------------------------------------- |
+| Input 0  | 1 if the next cell on the left is a wall, and 0 if not                      |
+| Input 1  | the same, ahead                                                             |
+| Input 2  | the same, on the right                                                      |
+| Input 3  | how much of the way to the goal is ahead, and below 0 if the goal is behind |
+| Input 4  | how much of it is on the right, and below 0 if the goal is on the left      |
+| Output 0 | a step to the left, if this is the highest number                           |
+| Output 1 | a step ahead, if this is the highest number                                 |
+| Output 2 | a step to the right, if this is the highest number                          |
+| Output 3 | a step back, if this is the highest number                                  |
 
-    INIT --> SENSE
-    MAZE --> SENSE
-    SENSE --> POLICY --> STEP --> DONE
-    DONE -- no --> SENSE
-    DONE -- yes --> SCORE --> SOLVED
-    SOLVED -- no --> CAP
-    CAP -- no --> SELECT --> MUTATE --> SENSE
-    SOLVED -- yes --> SVG
-    CAP -- yes (give up) --> SVG
+Who walks into a wall turns to it, and stays in the same cell. A walk ends at the goal, or after 200
+steps. The network has no map, and no memory of where it has been.
 
-    style MAZE fill:#27ae60,stroke:#333,color:#fff
-    style INIT fill:#f5a623,stroke:#333,color:#fff
-    style SENSE fill:#3498db,stroke:#333,color:#fff
-    style POLICY fill:#9b59b6,stroke:#333,color:#fff
-    style STEP fill:#f39c12,stroke:#333,color:#fff
-    style SCORE fill:#e67e22,stroke:#333,color:#fff
-    style SELECT fill:#e74c3c,stroke:#333,color:#fff
-    style MUTATE fill:#c0392b,stroke:#333,color:#fff
-    style SVG fill:#f1c40f,stroke:#333,color:#000
-```
+## Learning by heart
 
-## 🗺️ Maze Layout
+Evolution only knows what a network does in the mazes that it is tried in. In a single maze, going
+towards the goal at each fork may happen to be right, and there are many more ways to be right by
+chance than rules that hold for every maze. The network that comes out has learned the maze, not how
+to walk through mazes.
 
-The default maze is encoded as a string-art template — `S` marks the start, `G` the goal, `#` walls
-and `.` open cells. The path is an L-shape: nine cells east along the top row, then nine cells south
-down the rightmost open column.
+The error doesn't tell. It falls to nothing for both networks:
 
-```text
-############
-#S.........#
-##########.#
-##########.#
-##########.#
-##########.#
-##########.#
-##########.#
-##########.#
-##########.#
-##########G#
-############
-```
+![The best network that learns in one maze misses nothing of the way after fourteen generations. The one that learns in thirty mazes needs 33](../docs/screenshots/maze_navigation/progress.svg)
 
-## 🎯 Inputs and Outputs
+Only mazes that the networks have not learned in can tell the two apart. So each of these runs was
+checked in a thousand new ones. There were 24 of each kind, which differ in the seed, and in the
+single maze too. None had more than 200 generations:
 
-The agent observes a small sensor pack (5 channels):
+| What came out of the 24 runs                           | one maze | thirty mazes |
+| ------------------------------------------------------ | -------- | ------------ |
+| networks that reach the goals of their own mazes       | 20       | 14           |
+| networks that reach the goal of over 800 new mazes     | 0        | 14           |
+| networks that reach the goal of all 1000 new mazes     | 0        | 3            |
+| new mazes that the network in the middle walks through | 216      | 908          |
 
-| Channel  | Type       | Symbol    | Meaning                                             |
-| -------- | ---------- | --------- | --------------------------------------------------- |
-| Input 0  | observable | `wallN`   | Free cells to the north, capped at 6, normalised    |
-| Input 1  | observable | `wallE`   | Free cells to the east                              |
-| Input 2  | observable | `wallS`   | Free cells to the south                             |
-| Input 3  | observable | `wallW`   | Free cells to the west                              |
-| Input 4  | observable | `heading` | Packed unit-vector heading-to-goal: `(ux + uy) / 2` |
-| Output 0 | action     | —         | Argmax → action **North**                           |
-| Output 1 | action     | —         | Argmax → action **East**                            |
-| Output 2 | action     | —         | Argmax → action **South**                           |
-| Output 3 | action     | —         | Argmax → action **West**                            |
+The same holds for everything that learns from examples, and not just for mazes: keep some that it
+has not learned from, and check it with those.
 
-Each tick the controller chooses one of the four cardinal moves; if the destination is a wall or
-off-grid the agent stays put. Episodes end when the agent reaches the goal or the 200-step cap
-fires.
+## What happens
 
-## 📏 Scoring and Solved Threshold
+1. **The mazes** and the game are in [`maze.rs`](maze.rs). NEAT-AI plays anything that is an
+   `Environment`, which can start an episode, and take a step with what a network said.
+2. **Evolve** twice. Everything is the same but the mazes. The first network has five inputs, four
+   outputs, no hidden neurons and random weights. In every generation each of the 60 networks walks
+   through the same thirty mazes, or thirty times through the single one. A network that doesn't
+   reach the goal has an error: how much of the way was still missing where it came closest. The way
+   is the one through the maze, and not the one through the walls. Evolution stops when the best
+   network reaches every goal.
+3. **Check** both champions in a thousand new mazes, and look at what the better one does.
+4. **Draw** how the networks got better, and a film of both champions in the same new maze.
 
-```text
-score = 1 / (1 + manhattan_to_goal_at_terminal_step) − step_count × 0.001
-```
+## Run it
 
-Reaching the goal scores at least `1 − 200 × 0.001 = 0.8` (the worst possible reached run, taking
-the full step cap to arrive). The optimal 18-step path along the L-shape scores `1 − 0.018 = 0.982`.
-A controller that gets stuck even one cell from the goal scores at most `1 / 2 − 0.001 = 0.499`. The
-task is therefore declared **solved** when the champion's score reaches `SOLVED_THRESHOLD = 0.6` —
-comfortably above every non-reached run yet trivially achievable by any trajectory that ends on the
-goal cell.
-
-### 🛑 Stop conditions
-
-The evolutionary loop uses NEAT-AI's two standard stop conditions, configured via `EvolveOptions`:
-
-- `targetError = 1 − SOLVED_THRESHOLD = 0.4` — evolution halts as soon as the champion's score
-  reaches `1 − targetError = 0.6` (i.e. the agent reaches the goal).
-- `timeoutMinutes = 5` — wall-clock backstop. Whichever fires first wins. Five minutes is generous
-  for the L-corridor maze on a commodity laptop; the captured run below converged in under six
-  seconds.
-
-A per-step `activate()` is retained because the maze is an interactive simulation — the agent's next
-sensor reading depends on the action it chose at the previous step, so there is no static binary
-`.bin` training set the library could consume in a single batched pass.
-
-## 🚀 Running the Example
+You need [Rust](https://rustup.rs/) and a clone of this repository, nothing else. From the
+repository's root folder, run:
 
 ```bash
-# First run — random seed, writes creature + milestones + both charts.
-./maze_navigation/run.sh --fresh
-
-# Subsequent runs — resume from the saved champion and append milestones.
-./maze_navigation/run.sh
-
-# Override the wall-clock budget and / or early-stop target error.
-./maze_navigation/run.sh --timeout=10 --target-error=0.005
+cargo run --release --example maze_navigation
 ```
 
-The runner forwards every flag to the underlying Deno program, which parses them via
-`parseMultiRunFlags` from [`common/multi_run_state.ts`](../common/multi_run_state.ts):
+The first time, Cargo downloads and builds NEAT-AI, which takes a few minutes. After that a run
+takes a few seconds.
 
-| Flag                  | Default  | Meaning                                                               |
-| --------------------- | -------- | --------------------------------------------------------------------- |
-| `--fresh`             | _absent_ | Wipe prior creature, milestones, and both chart SVGs before evolving. |
-| `--timeout=<minutes>` | 5        | Wall-clock budget for this invocation, integer minutes ≥ 1.           |
-| `--target-error=<v>`  | 0.01     | Stop as soon as the champion's normalised error falls below `v`.      |
+## What you will see
 
-Artefacts:
+```text
+🗺️ Maze Navigation: has it learned the maze, or how to walk through mazes?
 
-- `.synthetic-maze/creatures/champion.json` – the fittest controller from this invocation
-  (working-directory copy for ad-hoc inspection)
-- `.synthetic-maze/output/trajectory.json` – the champion's step-by-step trajectory log
-- `docs/screenshots/maze_navigation.svg` – animated SVG of the champion's run
-- [`docs/data/maze_navigation/creature.json`](../docs/data/maze_navigation/creature.json) –
-  persisted champion that subsequent runs reload as the next seed
-- [`docs/data/maze_navigation/milestones.json`](../docs/data/maze_navigation/milestones.json) –
-  merged milestone history across every run, with both `runGen` and `cumulativeGen`
-- [`docs/screenshots/maze_navigation/milestones.svg`](../docs/screenshots/maze_navigation/milestones.svg)
-  – multi-run error-curve chart: error vs cumulative generation, with faint run-boundary guide lines
-  (`renderMultiRunErrorChartSVG` from
-  [`common/multi_run_error_chart.ts`](../common/multi_run_error_chart.ts))
-- [`docs/screenshots/maze_navigation/complexity.svg`](../docs/screenshots/maze_navigation/complexity.svg)
-  – multi-run complexity chart: neuron and synapse counts vs cumulative generation
-  (`renderMultiRunComplexityChartSVG` from
-  [`common/multi_run_complexity_chart.ts`](../common/multi_run_complexity_chart.ts))
+Learned in     Generations   Reaches the goal of 1000 new mazes
+one maze                14        61
+thirty mazes            33      1000
 
-## Evolution Progress (Multi-Run)
+What the one from thirty mazes does, in 16 directions of the goal:
+Wall on the left   ahead   on the right   Goes left   on   right   back
+               -       -              -          15    1       0      0
+               -       -            yes          16    0       0      0
+               -     yes              -          16    0       0      0
+               -     yes            yes          16    0       0      0
+             yes       -              -           0   16       0      0
+             yes       -            yes           0   16       0      0
+             yes     yes              -           0    0      16      0
+             yes     yes            yes           0    0      16      0
+It needs 58 steps to the goal on average.
 
-Per issue [#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298) NEAT-AI surfaces only
-milestone-cadence telemetry (`evolverl_milestone` events at generations
-`1, 2, 5, 10, 20, 50, 100, 200, 500, 1000`, then powers of ten). The legacy per-generation evolution
-strip, fitness chart, and topology chart have been replaced — and as of issue
-[#322](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/322) the single-run milestone chart
-itself is superseded by the multi-run charts above. Each subsequent run reloads the saved champion
-via [`common/multi_run_state.ts`](../common/multi_run_state.ts), evolves further, and appends fresh
-milestones with a monotonically-increasing `cumulativeGen` — so the charts show one continuous noise
-→ competent → polished arc across every run combined.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant CLI as run.sh
-    participant State as multi_run_state.ts
-    participant Maze as maze_navigation.ts
-    participant Charts as multi_run_*_chart.ts
-    CLI->>State: parseMultiRunFlags(argv)
-    alt --fresh
-        CLI->>State: wipeMultiRunState()
-    end
-    CLI->>State: loadMultiRunState()
-    alt prior champion exists
-        State-->>Maze: Creature.fromJSON(creatureExport)
-    else first run
-        State-->>Maze: new Creature(5, 4) — random noise
-    end
-    Maze->>Maze: Creature.evolveRL(adapter)
-    Maze->>State: appendMultiRunRun({champion, milestones})
-    State->>Charts: renderMultiRunErrorChartSVG()
-    State->>Charts: renderMultiRunComplexityChartSVG()
-    Charts-->>CLI: milestones.svg + complexity.svg
+Both champions, a chart and a film of them are in .maze-navigation.
 ```
 
-![Maze Navigation multi-run error chart — error vs cumulative generation across every run, with faint run-boundary guide lines](../docs/screenshots/maze_navigation/milestones.svg)
+Read it like this:
 
-![Maze Navigation multi-run complexity chart — best-creature neuron and synapse counts vs cumulative generation](../docs/screenshots/maze_navigation/complexity.svg)
+- **The table of walls** is all that the better network does. Is there no wall on its left? Then it
+  goes left. Is there one, and none ahead? Then it goes on. Otherwise it turns right. That is a rule
+  which people have known for long: keep your left hand on the wall, and you get to the end of every
+  maze without loops. Nobody told the network. It also found out that it does not need to know where
+  the goal is: it looks at that in one case of 128 only.
+- **58 steps** is more than the shortest way, which has 39 on average. A hand on the wall goes into
+  every dead end on its side, and out again.
 
-Re-run `./maze_navigation/run.sh` (without `--fresh`) to extend both charts with a new run.
+On the same computer the runs are always the same. Another kind of processor rounds some numbers
+differently, and can take evolution another way.
 
-Generation 1 — the first milestone — is the **uniform-random NEAT population** straight from
-`new Creature(5, 4)`: direct input → output connections with weights and biases drawn by the
-library's RNG. Subsequent milestones (gens 10 / 100 / 1000) show the controller learning to follow
-walls and head toward the goal; the final milestone meets the threshold and reaches the goal in the
-optimal 18 steps.
+## The files
 
-## 🧠 Tacit Knowledge
+Everything is in `.maze-navigation`, which git ignores:
 
-A few things that are not obvious from the code alone:
+- `one.json` and `thirty.json`: the networks.
+- `progress.svg` and `film.svg`: the pictures. The film shows the first of the thousand new mazes.
 
-- **No hand-crafted topology.** `maze_navigation.ts` never hard-codes neurons or synapses. The
-  initial population is built with `createSeededPopulation({ inputCount: 5, outputCount: 4, ... })`
-  which delegates to `new Creature(5, 4)` for every member. Hidden neurons appear only when the
-  add-neuron mutation operator splits an existing connection during evolution — structural mutation
-  discovers them.
-- **Linear policy is enough on the L-shape.** Five inputs and four outputs (20 weights, 4 biases) is
-  a small enough search space that an 80-creature population, starting from uniform-random NEAT
-  noise, finds a goal-reaching controller in tens of generations. There is no hidden layer required
-  — the wall-distance sensors carry enough information for the network to learn "head where there is
-  space". Hidden neurons grown by the add-neuron operator can refine the policy further but are not
-  necessary to clear the L-shape.
-- **Argmax discretisation.** The four outputs are passed through `argmax` — the controller commits
-  to one of four cardinal moves every step regardless of the squash function the library picks for
-  the output neurons. The `Stay` action is never emitted.
-- **Walls block, they do not kill.** Bumping into a wall leaves the agent's position unchanged but
-  still consumes a tick, so prolonged wall-bumping erodes the score via the per-step penalty.
-- **Reproducibility.** All randomness flows through `common/deterministic_random.ts` and the
-  library's seeded RNG (`createSeededRng(seed)`). With a fixed seed the same champion is produced on
-  every run.
-- **Same maze every time.** The maze is encoded as a string-art template, parsed once at start-up,
-  and reused by every controller in the population — fitness comparisons are fair.
-- **Audit-mandated stop conditions.** Evolution stops as soon as the champion's score reaches
-  `1 − targetError` (default `0.6`) **or** `timeoutMinutes` minutes of wall-clock have elapsed
-  (default `5`) — whichever fires first. The two stop conditions match NEAT-AI's standard
-  `NeatOptions.targetError` / `NeatOptions.timeoutMinutes` fields. An optional `iterations` cap is
-  available for unit tests that need a deterministic generation count without depending on
-  wall-clock timing; the captured run never relies on it.
+## Things to try
 
-## 🧰 NEAT-AI Features Used
+These are in [`maze_navigation.rs`](maze_navigation.rs) and [`maze.rs`](maze.rs):
 
-Maze Navigation is an evolution-from-noise agent demo, so the demonstrated capability is NEAT-AI's
-evolutionary topology search driven by an episode-rollout fitness signal.
-
-> 🔎 **Stripped-down operator subset.** This example deliberately exercises a narrow slice of
-> NEAT-AI's full pipeline so the noise → competent story stays uncluttered. The production training
-> pipeline (backpropagation, dropout, L1/L2 regularisation, K-fold, binary `.bin` data streams,
-> distributed evolution, etc.) is intentionally **not** wired into this demo — see issue
-> [#185](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/185) and the upstream
-> production-pipeline notes in
-> [`COMPARISON.md`](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md) for the
-> wider feature set.
-
-Features exercised (links go to upstream
-[`COMPARISON.md`](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md)):
-
-- **[Evolutionary Topology Search](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#what-weve-implemented)**
-  — structural mutation co-evolved with weights against the maze-traversal fitness signal.
-- **[Genetic Operators](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#what-weve-implemented)**
-  — weight and bias mutation paired with selection pressure on the per-episode reward.
+- Set `"episodesPerCreature"` to 3 or to 10. How many mazes are enough to find a rule?
+- Take out some walls in the middle of each maze, so that there are loops. Does a hand on the wall
+  still get there?
+- Remove `"fixedSeedSet"`, so that every generation has thirty other mazes.
+- Change the seeds. Seed 6 is a lucky one: for the network from thirty mazes, one run of eight finds
+  a rule that holds for every maze.
