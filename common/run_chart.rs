@@ -165,7 +165,7 @@ fn add(out: &mut String, text: std::fmt::Arguments) {
 }
 
 /// `value` to the nearest of `steps` parts of one. Halves go up, and there is no -0.
-fn round(value: f64, steps: f64) -> f64 {
+pub(crate) fn round(value: f64, steps: f64) -> f64 {
     let scaled = value * steps;
     let below = scaled.floor();
     let nearest = if scaled - below < 0.5 {
@@ -199,7 +199,7 @@ fn duration(time: Duration) -> String {
 }
 
 /// `text` as it has to stand between two tags.
-fn escape(text: &str) -> String {
+pub(crate) fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")

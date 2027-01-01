@@ -136,7 +136,7 @@ writes exactly the record layout described above into `<dataDir>/training.bin`
 
 | Example                | Record shape                                  | Working directory                                   |
 | ---------------------- | --------------------------------------------- | --------------------------------------------------- |
-| `memetic_evolution`    | 2 inputs → 1 output (fixed arity)             | `.synthetic-memetic-evolution/data/training.bin`    |
+| `memetic_evolution`    | 2 inputs → 1 output (fixed arity)             | `.memetic-evolution/data/training.bin`              |
 | `suggest_improvements` | 2 inputs → 1 output (fixed arity)             | `.synthetic-suggest-improvements/data/training.bin` |
 | `neuron_pruning`       | arbitrary arity, labelled by a target network | `.neuron-pruning/data/training.bin`                 |
 | `synthetic_synapse`    | arbitrary arity, labelled by a target network | `.synthetic-synapse/data/training.bin`              |

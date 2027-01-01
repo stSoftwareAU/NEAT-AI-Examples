@@ -45,8 +45,9 @@ error, generations) in a few minutes, using the smallest complete program in thi
 [Getting Started](getting_started/README.md), [Ockham Pruning](ockham_pruning/README.md),
 [Intelligent Design](intelligent_design/README.md),
 [Evolution Showcase](evolution_showcase/README.md), [Discovery](discovery/README.md),
-[Crossover](crossover/README.md) and [MCMC Acceptance](mcmc_acceptance/README.md) are in Rust, and
-need only [Rust](https://rustup.rs/) and this repository:
+[Crossover](crossover/README.md), [MCMC Acceptance](mcmc_acceptance/README.md) and
+[Memetic Evolution](memetic_evolution/README.md) are in Rust, and need only
+[Rust](https://rustup.rs/) and this repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
@@ -58,6 +59,7 @@ cargo run --release --example evolution_showcase
 cargo run --release --example discovery
 cargo run --release --example crossover
 cargo run --release --example mcmc_acceptance
+cargo run --release --example memetic_evolution
 ```
 
 The other examples are still in TypeScript, and move to Rust one by one
@@ -181,8 +183,8 @@ that exercises it (where one exists).
   the same creature that evolution produces. `evolveDir` trains a share of each generation
   automatically, so every supervised example uses it. Demonstrated most visibly by
   [🔢 MNIST](mnist_classification/README.md) and [📈 Stock Market](stock_market/README.md).
-- 🧠 **Memetic evolution** — maintain an archive of the fittest weight vectors and re-seed the
-  population from it to shrug off mini-batch noise. Demonstrated by
+- 🧠 **Memetic evolution** — remember what a network's weights and biases were before a change that
+  helped, and go further the same way. Demonstrated by
   [🧠 Memetic Evolution](memetic_evolution/README.md).
 - 🌡️ **MCMC mutation acceptance** — an option that puts changes of weights and biases to the
   Metropolis-Hastings rule: one that makes them larger is kept by chance, and less often as the run
@@ -212,8 +214,8 @@ that exercises it (where one exists).
   format and loaded by any ONNX-compatible runtime, decoupling deployment from Deno. Upstream
   feature; not yet isolated as a stand-alone demo here — see upstream COMPARISON.md.
 - 🔁 **Transfer learning** — re-use a creature trained on one task as the seed for a related task,
-  preserving learnt weight structure rather than re-evolving from scratch. Closely related to
-  [🧠 Memetic Evolution](memetic_evolution/README.md), which seeds from a fittest archive.
+  preserving learnt weight structure rather than re-evolving from scratch. Not yet isolated as a
+  stand-alone demo here.
 - ✂️ **Constant-activation neuron pruning** — remove neurons whose activations don't vary, folding
   their bias contribution into downstream neighbours so the output is unchanged. Demonstrated by
   [✂️ Neuron Pruning](neuron_pruning/README.md).
@@ -308,7 +310,7 @@ flowchart TB
 | [📈 Stock Market](stock_market/README.md)                 | 📊 supervised | Evolve a tiny network that predicts next-period S&P 500 direction from a window of recent returns.                                                                                                                                                        | `./stock_market/run.sh`                            |
 | [🔢 MNIST](mnist_classification/README.md)                | 📊 supervised | Evolve a 784 → 10 logistic classifier on the full 28×28 MNIST training set (60 000 images) and render an animated grid of predictions.                                                                                                                    | `./mnist_classification/run.sh`                    |
 | [🌡️ MCMC Acceptance](mcmc_acceptance/README.md)           | 🛠 technique   | See when a search should take a step down, in a walk that finds the best share by itself and in a real run of NEAT-AI.                                                                                                                                    | `cargo run --release --example mcmc_acceptance`    |
-| [🧠 Memetic Evolution](memetic_evolution/README.md)       | 🛠 technique   | Compare evolutions with and without seeding from an archive of the fittest creatures' weights.                                                                                                                                                            | `./memetic_evolution/run.sh`                       |
+| [🧠 Memetic Evolution](memetic_evolution/README.md)       | 🛠 technique   | See how much sooner a search is done when it remembers what made its best network better, by itself and in a real run of NEAT-AI.                                                                                                                         | `cargo run --release --example memetic_evolution`  |
 | [🧬 Synthetic Synapse](synthetic_synapse/README.md)       | 🛠 technique   | Densify an evolved sparse creature with zero-weight synthetic synapses, train, then prune the unused edges.                                                                                                                                               | `./synthetic_synapse/run.sh`                       |
 | [✂️ Neuron Pruning](neuron_pruning/README.md)             | 🛠 technique   | Remove neurons whose activations don't vary, folding their bias contribution into downstream neighbours.                                                                                                                                                  | `./neuron_pruning/run.sh`                          |
 | [✂️ Ockham Pruning](ockham_pruning/README.md)             | 🛠 technique   | Evolve a parity network, then hand it to NEAT-AI-Ockham, which removes synapses and neurons only when the score improves.                                                                                                                                 | one `cargo` command                                |
@@ -330,7 +332,7 @@ Follow the link in each row for the full walkthrough.
 | Constant-activation neuron pruning | [✂️ Neuron Pruning](neuron_pruning/README.md)         | Remove neurons whose activations don't vary, folding their bias contribution into downstream neighbours so output is unchanged.                                                                                                                               | ![Neuron Pruning — pruned neurons greyed out, coral arrows indicating the bias-fold contribution to surviving downstream neighbours](docs/screenshots/neuron_pruning.svg)                                  |
 | Hand-crafted gene injection        | [🧬 CRISPR Injection](crispr_injection/README.md)     | Splice a hand-crafted "edit gene" into a stalled population mid-evolution and visualise the fitness lift after injection.                                                                                                                                     | ![CRISPR Injection — gene topology and best-fitness curve with a vertical marker at the injection generation](docs/screenshots/crispr_injection.svg)                                                       |
 | Adaptive Metropolis-Hastings       | [🌡️ MCMC Acceptance](mcmc_acceptance/README.md)       | A walk changes its temperature after every step until it takes 23.4% of them.                                                                                                                                                                                 | ![MCMC Acceptance — moving-average acceptance rate cooling toward the 23.4% optimum with an overlaid temperature schedule](docs/screenshots/mcmc_acceptance.svg)                                           |
-| Archive-seeded memetic evolution   | [🧠 Memetic Evolution](memetic_evolution/README.md)   | Maintain an archive of the fittest weight vectors and re-seed the population from it to shrug off mini-batch noise.                                                                                                                                           | ![Memetic Evolution — memetic vs control fitness curves with green dashed markers at the generations where memetic seeds were applied](docs/screenshots/memetic_evolution.svg)                             |
+| Memetic evolution                  | [🧠 Memetic Evolution](memetic_evolution/README.md)   | A search that goes further the way that helped needs about a third fewer networks than one that only changes them at random.                                                                                                                                  | ![Memetic Evolution — the error of two searches against the networks that they tried, and the one with a memory falls faster](docs/screenshots/memetic_evolution.svg)                                      |
 
 ## 📸 Screenshots
 
@@ -455,16 +457,14 @@ The bars compare the first network, which NEAT-AI made for the data, with the ch
 beside them are the champion's error and score, and how long it took. See
 [evolution_showcase/README.md](evolution_showcase/README.md).
 
-### 🧠 Memetic Evolution — seeding from the fittest archive
+### 🧠 Memetic Evolution — remembering what helped
 
-![Memetic vs control fitness curves — the memetic curve outperforms the control by a measurable margin, with green dashed vertical markers at the generations where memetic seeds were applied](docs/screenshots/memetic_evolution.svg)
+![The error falls faster in the search with a memory, and reaches 0.001 after fewer networks](docs/screenshots/memetic_evolution.svg)
 
-Two evolutions on the same synthetic weight-tuning task: the **blue** memetic run maintains an
-archive of the top-K weight vectors observed so far (ranked by averaged fitness across many noisy
-mini-batch evaluations) and periodically re-seeds its population from that archive; the **grey**
-control run uses pure (μ + λ) elitism without an archive. Mini-batch noise causes occasional elite
-drift, and the archive's averaged ranking lets the memetic run shrug it off. Green dashed vertical
-markers pin the generations where memetic seeding was applied.
+Two searches for the nine numbers of the same small network, from the same start. The red one only
+changes its best network at random. The blue one also remembers what that network was before the
+last change that helped, and lets half of the new ones go further the same way. Over 20 such pairs
+it needs about a third fewer networks.
 
 ```mermaid
 flowchart TD
@@ -483,7 +483,7 @@ flowchart TD
     STOCK["📈 Stock Market<br/>Predict next-period S&P 500<br/>direction from prior returns"]
     MNIST["🔢 MNIST<br/>Classify handwritten digits<br/>from the full 28×28 input"]
     MCMC["🌡️ MCMC Acceptance<br/>When to keep a change<br/>for the worse"]
-    MEME["🧠 Memetic Evolution<br/>Seed future generations<br/>from an archive of the<br/>fittest creatures"]
+    MEME["🧠 Memetic Evolution<br/>Remember what made<br/>a network better"]
     SUGGEST["💡 Suggest Improvements<br/>Analyse project &<br/>generate suggestions"]
 
     NEAT --> COMMON

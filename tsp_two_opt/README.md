@@ -143,7 +143,7 @@ flowchart LR
 
 | Technique          | Where in `pcb442`                                                                                                                                                                                                                                                                                  |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🧠 Memetic re-seed | Every chunk after the first is seeded from the previous chunk's exported champion (the analogue of the "fittest archive" in `memetic_evolution`).                                                                                                                                                  |
+| 🧠 Memetic re-seed | Every chunk after the first is seeded from the previous chunk's exported champion.                                                                                                                                                                                                                 |
 | 🧬 CRISPR splice   | When a chunk fails to improve over its predecessor (or always on the smoke run, via `forceCrispr`), the champion is spliced with a hand-crafted edit gene before the next chunk. The splicer reuses `injectGene` from `crispr_injection/` — the hand-crafted gene is the demo's exempt warm piece. |
 | 🌡️ MH acceptance   | Chunks after the first run with the Metropolis-Hastings accept rule (`exp(-delta / (T · seedLength))`) so the search can climb out of local optima. At `T → 0` the rule degenerates to strict-improvement.                                                                                         |
 
@@ -168,8 +168,8 @@ pcb442 hybrid wires them together on top of the learned 2-opt local search:
 
 - [`crispr_injection/README.md`](../crispr_injection/README.md) — splicing a hand-crafted edit gene
   into a stalled champion (the splicer reused here via `injectGene`).
-- [`memetic_evolution/README.md`](../memetic_evolution/README.md) — re-seeding the next chunk from
-  the previous chunk's archived champion.
+- [`memetic_evolution/README.md`](../memetic_evolution/README.md) — what NEAT-AI itself remembers of
+  a network that got better, and how it uses that.
 - [`mcmc_acceptance/README.md`](../mcmc_acceptance/README.md) — Metropolis-Hastings acceptance over
   a synthetic fitness landscape (the analytical analogue of the per-swap MH rule on chunks 2+).
 

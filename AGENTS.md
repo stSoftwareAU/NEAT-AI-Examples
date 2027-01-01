@@ -135,16 +135,10 @@ entire point of the demo, so the no-warm-start policy does not apply:
   exception (issue #537, factory-adoption tracker #517):** the seed comes from
   `Creature::for_dataset` with `BINARY_CROSS_ENTROPY`, so the output is a LOGISTIC, as the teacher's
   is. Its weights are random.
-- `memetic_evolution` — re-seeds the population from an archive of fittest creatures. The two
-  `evolveDir` seeds (memetic + control) are a **factory-adoption exception (issue #536,
-  factory-adoption tracker #517):** both are built via the data-derived
-  `Creature.forDataset(records, { cost: "BINARY_CROSS_ENTROPY" })` factory (LOGISTIC output coupled
-  to the cost — matching the oracle's `[0, 1]` sigmoid targets — a conservative factory-sized hidden
-  layer, He/Xavier weight-init scaling) rather than the legacy bare `new Creature(2, 1)`. Migrating
-  both seeds keeps the memetic / control comparison fair. Seed weights and biases stay random and
-  structural growth beyond the seed still comes purely from `evolveDir`'s unchanged mutation
-  operators; the bare-constructor baseline is retained as `buildRandomSeedCreature` for test /
-  resume fixtures.
+- `memetic_evolution` (Rust) — the searches of its second step run outside any NEAT-AI evolution
+  loop, from random weights. Its evolution step is a **factory-adoption exception (issue #536,
+  factory-adoption tracker #517):** the first network comes from `Creature::for_dataset` with
+  `BINARY_CROSS_ENTROPY`, so the output is a LOGISTIC, as the teacher's is. Its weights are random.
 - `mcmc_acceptance` (Rust) — the walk of its first step runs outside any NEAT-AI evolution loop. Its
   evolution step starts from `Creature::new(3, 1, …)`: random weights and no hidden neurons.
 - `synthetic_synapse` — densify-train-prune on an evolved sparse creature.
@@ -243,6 +237,7 @@ reinventing equivalent logic in a new example.
 | `common/evolve_dir_summary.ts`         | Summarise the milestone stats returned by `evolveDir` (from [#284](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/284)).                                                                                                                                                                                                                                                                                                                                                            |
 | `common/by_hand.rs`                    | A network from tables of neurons and synapses, for the teachers of the examples in Rust (#933).                                                                                                                                                                                                                                                                                                                                                                                              |
 | `common/run_chart.rs`                  | The same summary chart for the examples in Rust, byte for byte (#933).                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `common/line_chart.rs`                 | A chart of lines over whole numbers, with a log scale, for the examples in Rust (#933).                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `common/training_data.rs`              | Random inputs and a teacher network's answers as a `.bin` file, for the examples in Rust (#933).                                                                                                                                                                                                                                                                                                                                                                                             |
 | `common/large_creature.ts`             | Deterministic large creatures (~10k synapses) for size demos.                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `common/episode_runner.ts`             | Shared per-episode rollout loop for agent examples.                                                                                                                                                                                                                                                                                                                                                                                                                                          |

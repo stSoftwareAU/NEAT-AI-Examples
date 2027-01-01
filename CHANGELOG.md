@@ -31,10 +31,13 @@ full rationale is one click away.
 - `mcmc_acceptance/` is a Rust program. Run it with `cargo run --release --example mcmc_acceptance`.
   Its evolution now turns NEAT-AI's `mcmc` option on, which the TypeScript never did, and its
   `run.sh` is gone (#933).
+- `memetic_evolution/` is a Rust program. Run it with
+  `cargo run --release --example memetic_evolution`. It now shows NEAT-AI's own memory of what made
+  a network better, by itself and in a run, and its `run.sh` is gone (#933).
 - `common/` has its first code in Rust, which the examples share: `run_chart.rs`, the chart that
-  sums up an evolution, `by_hand.rs`, which makes a network from tables of neurons and synapses, and
-  `training_data.rs`, which writes the data that such a network answers and makes a first network
-  for it (#933).
+  sums up an evolution, `line_chart.rs`, a chart of lines, `by_hand.rs`, which makes a network from
+  tables of neurons and synapses, and `training_data.rs`, which writes the data that such a network
+  answers and makes a first network for it (#933).
 - A Cargo workspace pinned to a NEAT-AI release, and a CI job in `quality.yml` that checks, tests
   and runs the Rust examples (#931).
 - `common/ensure_neat_ai_library.sh` — every runner now finds or builds NEAT-AI's own Rust library,
