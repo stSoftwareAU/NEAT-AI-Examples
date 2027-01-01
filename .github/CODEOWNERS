@@ -22,6 +22,9 @@
 # action would be privileged CI code one directory outside the rule.
 /.github/actions/  @stSoftwareAU/developers
 
+# Scripts that jobs holding a secret or a write token run (Issue #955).
+/.github/scripts/  @stSoftwareAU/developers
+
 # The CODEOWNERS file itself, so ownership rules cannot be quietly changed.
 /.github/CODEOWNERS  @stSoftwareAU/developers
 
