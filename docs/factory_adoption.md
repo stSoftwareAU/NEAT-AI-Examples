@@ -5,8 +5,8 @@ This page is the canonical decision record for tracking issue
 **creature factory** across the example suite.
 
 > **Status as at 2026-08-11:** Group A is **complete** — all eight supervised examples seed from
-> `Creature.forDataset(...)`. The open remainder is `tsp_two_opt` in Group B and three `forDataset`
-> migrations in Group C; no follow-up issues are filed for them yet.
+> `Creature.forDataset(...)`. The open remainder is three `forDataset` migrations in Group C; no
+> follow-up issues are filed for them yet.
 
 The factory landed upstream in `@stsoftware/neat-ai@5.1.0`
 ([stSoftwareAU/NEAT-AI#2794](https://github.com/stSoftwareAU/NEAT-AI/issues/2794)) with the
@@ -67,18 +67,17 @@ These examples play (`Creature.evolveRL()`, or `Judge::Episodes` in Rust) in an 
 labelled dataset. The data-scan path does not apply; only the Tier-0 factory (`Creature.forProblem`)
 — which still couples output activation to the cost and applies fan-in weight init — is available.
 
-| Example            | Seed today                                                                                                     | Decision                                                                                                                                                                                                                                                               |
-| ------------------ | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cart_pole`        | Rust: `Creature::new(4, 1, …)`                                                                                 | **No change.** Random weights and no hidden neurons are the example's point, and seven generations are enough.                                                                                                                                                         |
-| `lunar_lander`     | Rust: `by_hand::network`, a thousand times                                                                     | **No change.** Many random networks, of which the best are kept, are the example's point.                                                                                                                                                                              |
-| `mountain_car`     | Rust: `Creature::new(2, 3, …)`                                                                                 | **No change.** Random weights and no hidden neurons are the example's point, and thirteen generations are enough.                                                                                                                                                      |
-| `snake_game`       | Rust: `Creature::new(5, 3, …)`                                                                                 | **No change.** Random weights and no hidden neurons are the example's point: what the network sees makes it learn fast.                                                                                                                                                |
-| `maze_navigation`  | Rust: `Creature::new(5, 4, …)`                                                                                 | **No change.** Random weights and no hidden neurons are the example's point: the mazes that a network learns in decide what it learns.                                                                                                                                 |
-| `tsp_constructive` | Rust: `Creature::new(3, 1, …)`                                                                                 | **No change.** Random weights and no hidden neurons are the example's point: one small network judges every city.                                                                                                                                                      |
-| `tsp_two_opt`      | `new Creature(INPUT_COUNT, OUTPUT_COUNT, { layers: [{count:16,squash:"TANH"},{count:12,squash:"LOGISTIC"}] })` | **Out of scope (revisit).** The example deliberately hand-picks a two-layer 16/12 `TANH+LOGISTIC` stack as part of the demo. Tier-0 would discard that hand-tuning. Defer until the owner decides whether to keep the hand-layered seed or accept the topology change. |
+| Example            | Seed today                                 | Decision                                                                                                                               |
+| ------------------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `cart_pole`        | Rust: `Creature::new(4, 1, …)`             | **No change.** Random weights and no hidden neurons are the example's point, and seven generations are enough.                         |
+| `lunar_lander`     | Rust: `by_hand::network`, a thousand times | **No change.** Many random networks, of which the best are kept, are the example's point.                                              |
+| `mountain_car`     | Rust: `Creature::new(2, 3, …)`             | **No change.** Random weights and no hidden neurons are the example's point, and thirteen generations are enough.                      |
+| `snake_game`       | Rust: `Creature::new(5, 3, …)`             | **No change.** Random weights and no hidden neurons are the example's point: what the network sees makes it learn fast.                |
+| `maze_navigation`  | Rust: `Creature::new(5, 4, …)`             | **No change.** Random weights and no hidden neurons are the example's point: the mazes that a network learns in decide what it learns. |
+| `tsp_constructive` | Rust: `Creature::new(3, 1, …)`             | **No change.** Random weights and no hidden neurons are the example's point: one small network judges every city.                      |
+| `tsp_two_opt`      | Rust: `Creature::new(2, 1, …)`             | **No change.** Random weights and no hidden neurons are the example's point: two numbers are enough to learn when to take a step back. |
 
-**Group B summary:** all but `tsp_two_opt` are in Rust and stay as they are. `tsp_two_opt` waits for
-the owner's decision. Group A is complete too.
+**Group B summary:** all seven are in Rust and stay as they are. Group A is complete too.
 
 ### Group C — Mechanic demos
 
@@ -116,8 +115,7 @@ flowchart LR
 
     A --> A_DONE["✅ Group A complete<br/>MNIST · Stock · XOR · adaptive_mutation · discovery_at_scale · memetic_evolution · crossover · evolution_showcase<br/>(merged into milestone/factory)"]
 
-    B --> B_RUST["✅ In Rust, no change<br/>the other six"]
-    B --> B_DEFER["tsp_two_opt<br/>(hand-tuned 16/12 layers —<br/>revisit)"]
+    B --> B_RUST["✅ In Rust, no change<br/>all seven"]
 
     C --> C_FORDATASET["3 × forDataset<br/>(seed is downstream of<br/>the demo's hand-crafted state)"]
 
@@ -125,7 +123,6 @@ flowchart LR
     style SHIP fill:#3c763d,stroke:#333,color:#fff
     style A_DONE fill:#3c763d,stroke:#333,color:#fff
     style B_RUST fill:#3c763d,stroke:#333,color:#fff
-    style B_DEFER fill:#9b59b6,stroke:#333,color:#fff
     style C_FORDATASET fill:#d9a300,stroke:#333,color:#000
 ```
 

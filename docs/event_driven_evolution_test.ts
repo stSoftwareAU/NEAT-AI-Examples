@@ -23,7 +23,7 @@ const RL_EXAMPLES = [
   { name: "lunar_lander", issue: 292 },
 ] as const;
 
-/** The event-driven examples that are in Rust already. Their API is `neat_ai::episodes`. */
+/** The event-driven examples. They are all in Rust, and their API is `neat_ai::episodes`. */
 const RUST_EXAMPLES = [
   "cart_pole",
   "mountain_car",
@@ -31,11 +31,6 @@ const RUST_EXAMPLES = [
   "maze_navigation",
   "lunar_lander",
   "tsp_constructive",
-];
-
-/** Every example the paradigm table must list as calling `evolveRL()`. */
-const EVOLVE_RL_EXAMPLES = [
-  ...RL_EXAMPLES.map(({ name }) => name).filter((name) => !RUST_EXAMPLES.includes(name)),
   "tsp_two_opt",
 ];
 
@@ -77,21 +72,7 @@ Deno.test("event-driven doc names the API the dependency actually exposes", () =
   assert(text.includes("evolveRL"), `Expected ${DOC_PATH} to name evolveRL()`);
 });
 
-Deno.test("paradigm table names evolveRL() for every reinforcement example", () => {
-  const text = readDoc();
-  for (const name of EVOLVE_RL_EXAMPLES) {
-    const rows = paradigmRowsFor(text, name);
-    assert(rows.length > 0, `Expected a paradigm-table row for ${name}`);
-    for (const row of rows) {
-      assert(
-        row.includes("evolveRL"),
-        `Expected the ${name} row to name evolveRL() as its API, got: ${row}`,
-      );
-    }
-  }
-});
-
-Deno.test("paradigm table names neat_ai::episodes for the examples in Rust", () => {
+Deno.test("paradigm table names neat_ai::episodes for every reinforcement example", () => {
   for (const name of RUST_EXAMPLES) {
     const rows = paradigmRowsFor(readDoc(), name);
     assert(rows.length > 0, `Expected a paradigm-table row for ${name}`);

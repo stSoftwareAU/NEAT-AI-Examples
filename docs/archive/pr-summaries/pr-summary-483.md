@@ -34,7 +34,7 @@ flowchart LR
   ~2 % improvement over the nearest-neighbour seed, not the SOTA tour length that the user's
   overnight (~8 h) run is expected to reach.
 
-  ![pcb442 hybrid smoke (60s)](docs/screenshots/tsp_two_opt_pcb442.svg)
+  pcb442 hybrid smoke (60s): `docs/screenshots/tsp_two_opt_pcb442.svg`
 
 - **Canonical burma14 SVG untouched**: the canonical `docs/screenshots/tsp_two_opt.svg` is
   bit-identical to its pre-PR state before and after running the new pcb442 smoke step, both outside

@@ -23,7 +23,7 @@ is the difference between calling `evolveDir()` and calling `evolveRL()`.
 | [`maze_navigation`](../maze_navigation/README.md)           | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
 | [`lunar_lander`](../lunar_lander/README.md)                 | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
 | [`tsp_constructive`](../tsp_constructive/README.md)         | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
-| [`tsp_two_opt`](../tsp_two_opt/README.md)                   | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
+| [`tsp_two_opt`](../tsp_two_opt/README.md)                   | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
 
 ```mermaid
 flowchart LR
@@ -92,8 +92,8 @@ optional `maxSteps()` / `wallClockMs()` caps — and drives the same `Neat` oute
 creature's fitness is its mean episode return over `episodesPerCreature` rollouts against a seed set
 that rotates per generation, and the return maps onto NEAT-AI's non-negative error as
 `error = max(0, -reward)`: shape rewards so a perfect episode returns `0` and `targetError` reads
-naturally (`cart_pole` and `tsp_two_opt` both normalise the error into `[0, 1]`). It is the one
-event-driven API of the TypeScript package.
+naturally (`cart_pole`'s error is between 0 and 1). It is the one event-driven API of the TypeScript
+package.
 
 **In Rust** the adapter is a `neat_ai::episodes::Environment`: `reset(seed, observation)` and
 `step(output, observation)`, with the same optional caps. `Judge::Episodes` hands it to the same
@@ -110,9 +110,9 @@ record on why every-generation telemetry was retired in favour of milestone-only
 
 ## ✅ Migration status
 
-**All five reinforcement / event-driven examples are migrated.** Each drives `Creature.evolveRL()`,
-or in Rust `evolve` with `Judge::Episodes`, with milestone-only telemetry (`evolverl_milestone`
-events plus the milestone sequence returned by the call); see
+**All five reinforcement / event-driven examples are migrated.** Each is a Rust program that calls
+`evolve` with `Judge::Episodes`, with milestone-only telemetry (`evolverl_milestone` events plus the
+milestone sequence returned by the call); see
 [#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298) for the decision record. The
 per-example hand-rolled generation loops are gone.
 

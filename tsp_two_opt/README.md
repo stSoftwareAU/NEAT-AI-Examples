@@ -1,188 +1,151 @@
-# 🧭 tsp_two_opt — Learned 2-Opt Local-Search Heuristic
+# 🧭 TSP 2-Opt: when to take a step back
 
-🛠 **Technique demo** — this example demonstrates NEAT-AI as a _learned local-search operator_. Every
-episode starts from a deterministic nearest-neighbour seed tour and the evolved controller proposes
-2-opt swaps to improve it within a fixed swap budget.
+A search for a short tour tries one change after another, and keeps the ones that help. Soon no
+change helps any more, and it is stuck. Here a network learns when to accept a change that makes
+things worse, because something better comes after it:
 
-## How the demo is set up
+![Two searches start from the same tour through 50 cities. The one that only keeps shorter tours is soon stuck. In the other one the length goes up and down, and is shorter in the end](../docs/screenshots/tsp_two_opt.svg)
 
-The NEAT seed itself is **uniform-random** —
-`new Creature(INPUT_COUNT,
-OUTPUT_COUNT, { layers: SEED_HIDDEN_LAYERS })`. The hidden-layer stack is
-the size hint allowed by the library's `Creature` constructor; the weights and biases inside that
-topology are random. The nearest-neighbour starting tour is the exempt "warm" piece — the
-hand-crafted bit that this example is _about_ (see `AGENTS.md` exemption list).
+The problem is the one of the travelling salesperson, TSP for short: get to every city once and home
+again, on a short tour. [TSP Constructive](../tsp_constructive/README.md) plans a tour from nothing.
+This example takes a whole tour, and makes it shorter.
 
-## Observation and action spec
+## Stuck on a hill
 
-For `K_LONGEST = 5` and a sliding window of width 3, the network sees a fixed
-`INPUT_COUNT = 3 + 1 + K_LONGEST + K_LONGEST · 3 = 24` floats:
+The search starts with the tour that always goes to the nearest city. Then it tries swaps that come
+up by chance. A swap takes two roads out of the tour, and puts it together again with two others.
+People call that 2-opt.
 
-| Channel | Meaning                                                       |
-| ------- | ------------------------------------------------------------- |
-| 0       | Mean edge length / bounding-box diagonal                      |
-| 1       | Max edge length / bounding-box diagonal                       |
-| 2       | Pop-standard-deviation of edge lengths / diagonal             |
-| 3       | Proposals remaining / total budget                            |
-| 4 … 8   | Lengths of the K = 5 longest edges (descending), normalised   |
-| 9 … 23  | Sliding window of length 3 around each of the K longest edges |
+Keep a swap if the tour got shorter, and undo it if not: that looks like the right rule. But it is
+like walking through hills in the fog, always down. It ends in the first hollow, and the deep valley
+is behind the next hill. Somebody who wants to get there has to go up first.
 
-The action is `OUTPUT_COUNT = 2 · K_LONGEST = 10` floats — argmax over the first K picks edge `a`,
-argmax over the second K picks edge `b`. The chosen pair selects two positions in the current tour
-and proposes the 2-opt swap that reverses the sub-tour between them. The environment accepts the
-swap iff it strictly improves the total tour length.
+Always going up is no better, because that leads nowhere. So how far up, and when? That is what the
+network decides. It sees two numbers about a swap that makes the tour longer, and says yes or no:
 
-## Evolution loop
+| Input | What it is                                                              |
+| ----- | ----------------------------------------------------------------------- |
+| 0     | how much longer the tour gets, in strides                               |
+| 1     | which part of the search is still to come: 1 at the start, 0 at the end |
 
-Evolution runs through `Creature.evolveRL()` with a `TwoOptAdapter` (an `EpisodeAdapter` subclass in
-`tsp_two_opt.ts`): `reset` returns the nearest-neighbour seed tour, `decodeAction` turns the
-network's output into a 2-opt proposal against the current tour, and `step` applies it under the
-episode's acceptance rule. Every step rewards `0` except the last, which rewards
-`improvementRatio - 1`, so NEAT-AI's default reward-to-error mapping (`error = max(0, -reward)`)
-gives an episode error of `1 - improvementRatio` and `targetError` reads as the fraction of the seed
-tour length still to remove. Each creature plays one episode per generation (the strict environment
-is deterministic), and Metropolis-Hastings episodes draw their accept tests from a PRNG seeded by
-the episode seed `evolveRL()` supplies, so every rollout is reproducible.
+A stride is about how far it is from a city to its neighbours, so that a map in kilometres looks
+like a small one without a unit. A swap that makes the tour shorter is always made, without asking
+the network. What counts in the end is the shortest tour on the way, so a step back can never do
+harm in the end. It only costs time.
 
-## Diagram
+This is not only about tours. Timetables, factory plans and the layout of a chip are made better one
+change at a time too, and get stuck in the same way.
 
-```mermaid
-flowchart LR
-    INSTANCE["📍 TSPLIB instance<br/>(common/tsp_instances.ts)"]
-    NN["📐 Nearest-neighbour seed tour<br/>(exempt warm start)"]
-    INIT["🎲 Uniform-Random NEAT<br/>new Creature(INPUT_COUNT, OUTPUT_COUNT)"]
-    OBS["🛰️ Edge stats + longest-edge window<br/>(agent.ts)"]
-    POLICY["🧠 Network → pick 2-opt swap"]
-    APPLY["🔁 Apply swap if accepted"]
-    BUDGET{"200 proposals used?"}
-    SCORE["📏 Fractional improvement over NN (Euclidean)"]
-    SVG["🖼️ Side-by-side NN vs improved tour"]
-    INSTANCE --> NN --> OBS
-    INIT --> OBS --> POLICY --> APPLY --> BUDGET
-    BUDGET -- no --> OBS
-    BUDGET -- yes --> SCORE --> SVG
-```
+## What happens
 
-## Supported instances
+1. **The game** is in [`search.rs`](search.rs). NEAT-AI plays anything that is an `Environment`,
+   which can start an episode, and take a step with what a network said.
+   [Cart-Pole](../cart_pole/README.md) explains that, and is the easiest one to start with. Here an
+   episode is a search on a map, and a step is one decision. The maps are in
+   [`common/cities.rs`](../common/cities.rs).
+2. **Evolve.** In every generation each of the 60 networks searches on ten random maps with 50
+   cities, and tries 3000 swaps on each. The next generation gets other maps. The first network has
+   two inputs, one output, no hidden neurons and random weights. Its error is the length of its
+   tours, as a share of those at the start. That never gets to 0, so there is no target, and it is
+   over after 60 generations.
+3. **Check** the champion on 200 new maps, on larger ones with more swaps, and on three real ones.
+   They come from TSPLIB, a collection of maps that people have compared their tours on since 1991,
+   and their shortest tours are known. One is a circuit board that a machine drills 442 holes in.
+4. **Ask** it how big a step back it takes, and when.
+5. **Draw** a film of two searches on the same map, with the same start.
 
-| Name        | Cities | Published optimum | Path through the runner                     |
-| ----------- | -----: | ----------------: | ------------------------------------------- |
-| `burma14`   |     14 |             3,323 | single-`evolveRL` path (default)            |
-| `ulysses22` |     22 |             7,013 | single-`evolveRL` path                      |
-| `pcb442`    |    442 |            50,778 | hybrid orchestrator (memetic + CRISPR + MH) |
+## Run it
 
-## Run instructions
+You need [Rust](https://rustup.rs/) and a clone of this repository, nothing else. From the
+repository's root folder, run:
 
 ```bash
-./tsp_two_opt/run.sh                                              # burma14 (default)
-./tsp_two_opt/run.sh --instance=ulysses22                         # the 22-city instance
-./tsp_two_opt/run.sh --instance=pcb442                            # the 442-city PCB instance
-./tsp_two_opt/run.sh --time-seconds=60                            # bounded "smoke" budget (CI)
-./tsp_two_opt/run.sh --instance=pcb442 --time-seconds=60          # pcb442 60s smoke (wired into quality.sh)
-./tsp_two_opt/run.sh --instance=pcb442 --timeout=480               # pcb442 manual overnight (~8h)
-./tsp_two_opt/run.sh --fresh                                      # wipe prior multi-run state
+cargo run --release --example tsp_two_opt
 ```
 
-The `--time-seconds=<N>` flag converts to `timeoutMinutes = N / 60` and overrides
-`--timeout=<minutes>` when both are supplied (smoke beats human run). When absent, behaviour is
-unchanged from the documented default.
+The first time, Cargo downloads and builds NEAT-AI, which takes a few minutes. After that a run
+takes a few seconds.
 
-A complete run finishes in roughly five minutes wall-clock on a commodity laptop for the `burma14`
-default. The CI quick-mode (used by `./quality.sh`) caps the run via `TSP_TWO_OPT_QUICK=1` and
-writes its ephemeral artefacts under a temp directory so the canonical docs SVG is never
-overwritten.
+## What you will see
 
-## Output artefacts
+```text
+🧭 TSP 2-Opt: when to take a step back
 
-- `docs/screenshots/tsp_two_opt.svg` — side-by-side SVG: nearest- neighbour seed tour on the left,
-  post-evolution improved tour on the right, each labelled with its own tour length and a
-  `× optimum` ratio. An animated playhead at the bottom sweeps across the swap budget.
+Generation  1: the best tours are 15.4% shorter than at the start
+Generation  2: the best tours are 15.4% shorter than at the start
+Generation  5: the best tours are 15.4% shorter than at the start
+Generation 10: the best tours are 16.8% shorter than at the start
+Generation 20: the best tours are 19.1% shorter than at the start
+Generation 50: the best tours are 20.2% shorter than at the start
+Generation 60: the best tours are 20.2% shorter than at the start
 
-> **Note on the published optimum.** `common/tsp_instances.ts` stores the canonical TSPLIB
-> GEO-distance optima (`burma14`: 3,323; `ulysses22`: 7,013) as reference values, but our
-> `tourLength` computes plain two-dimensional Euclidean distance. The two metrics are not
-> interchangeable — for `burma14` the nearest-neighbour seed length under Euclidean is already ~38 —
-> so the demo reports a **fractional improvement over the NN seed** rather than an "x% of optimum"
-> ratio.
+The tours get shorter by     only shorter ones   the network decides
+200 new maps,  50 cities                11.7%                 15.4%
+ 20 new maps, 200 cities                10.8%                 16.9%
 
-- `docs/data/tsp_two_opt/creature.json` — champion creature persisted across runs (resume-friendly).
-- `.synthetic-tsp-two-opt/creatures/champion.json` — local copy of the same champion.
+They are longer than the shortest one by
+Burma, 14 cities                          4.4%                  0.0%
+Ulysses, 22 cities                        5.2%                  0.9%
+circuit board, 442 holes                 12.2%                  4.0%
 
-## Contrast with `tsp_constructive`
+How big a step back does it take?
+With 100% of the swaps still to come: up to 1.43
+With  75% of the swaps still to come: up to 1.11
+With  50% of the swaps still to come: up to 0.78
+With  25% of the swaps still to come: up to 0.46
+With   0% of the swaps still to come: up to 0.13
 
-| Aspect        | `tsp_constructive`        | `tsp_two_opt`                  |
-| ------------- | ------------------------- | ------------------------------ |
-| Episode start | Empty partial tour        | Nearest-neighbour seed tour    |
-| Action        | Pick next unvisited city  | Pick a 2-opt swap              |
-| Per-step cost | One city per tick         | One _attempted_ swap per tick  |
-| Fitness       | Length against an NN tour | Fractional improvement over NN |
-| Paradigm      | Constructive policy       | Learned local-search operator  |
-| Warm start?   | No (random seed only)     | Hand-crafted NN seed tour      |
-
-`tsp_constructive` is in Rust, and has the same cities and distances in `common/cities.rs`.
-
-## Hybrid orchestrator for `pcb442` (issue #482)
-
-The 442-city instance is large enough that pure NEAT struggles inside a sane wall-clock budget, so
-`--instance=pcb442` dispatches to a **hybrid orchestrator** (`tsp_two_opt/hybrid.ts`) that wires
-three NEAT-AI hybrid techniques on top of the learned 2-opt local search:
-
-```mermaid
-flowchart LR
-    SEED["🎲 Random NEAT seed"] --> CHUNK1["🧪 evolveRL chunk #1<br/>strict acceptance"]
-    CHUNK1 --> CHECK{"📈 improvement<br/>over prior chunk?"}
-    CHECK -- "yes" --> ARCHIVE["📦 Append to fittest archive"]
-    CHECK -- "no (stalled)" --> CRISPR["🧬 CRISPR splice<br/>edit gene"]
-    CRISPR --> ARCHIVE
-    ARCHIVE --> RESEED["🧠 Memetic re-seed<br/>from archive"]
-    RESEED --> CHUNK2["🧪 evolveRL chunk #2<br/>MH acceptance"]
-    CHUNK2 --> RESULT["🏁 Champion"]
+The champion and a film of two searches are in .tsp-two-opt.
 ```
 
-| Technique          | Where in `pcb442`                                                                                                                                                                                                                                                                                                       |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🧠 Memetic re-seed | Every chunk after the first is seeded from the previous chunk's exported champion.                                                                                                                                                                                                                                      |
-| 🧬 CRISPR splice   | When a chunk fails to improve over its predecessor (or always on the smoke run, via `forceCrispr`), the champion is spliced with a hand-crafted edit gene before the next chunk. The splicer reuses `injectGene` from [`gene_injection.ts`](gene_injection.ts) — the hand-crafted gene is the demo's exempt warm piece. |
-| 🌡️ MH acceptance   | Chunks after the first run with the Metropolis-Hastings accept rule (`exp(-delta / (T · seedLength))`) so the search can climb out of local optima. At `T → 0` the rule degenerates to strict-improvement.                                                                                                              |
+The two searches in the check have the same start and the same number of swaps, and differ only in
+who decides. On the circuit board the network's tours are 4% longer than the shortest one that
+exists, and the others are 12% longer. It never saw a map like that while it learned.
 
-`burma14` and `ulysses22` still take the single-`evolveRL` path with strict-improvement acceptance —
-the hybrid orchestrator does not touch them.
+Look at **the step back**. At the start the network accepts a tour that is more than a stride
+longer, then it gets stricter and stricter, and at the end it accepts next to nothing. Nobody told
+it to. People found the same rule in the 1980s, and call it simulated annealing, after the metal
+that gets hard and smooth when it cools down slowly. A close relative without chance, which is what
+the network does, is threshold accepting.
 
-The orchestrator emits one of these markers per technique to `stdout` so the harness can grep for
-each on a smoke run:
+The numbers of the generations are about the ten maps of each one. Some tens are easier than others,
+and the best result so far stays, so they look better than the check. The check is what counts.
 
-```
-🧠 memetic re-seed chunk 2/2 seeded from prior champion.
-🧬 CRISPR splice chunk 2/2 spliced edit gene into stalled champion (...).
-🌡️ MH accept chunk 2/2 using MH acceptance T=0.002.
-```
+On the same computer the runs are always the same. Another kind of processor rounds some numbers
+differently, and can take evolution another way.
 
-A 60-second smoke (`./tsp_two_opt/run.sh --instance=pcb442 --time-seconds=60`) exercises every code
-path without expecting SOTA tour lengths — the parent issue's "within 25% of 50,778" target is
-verified by the user's overnight run, not by this orchestrator.
+## How far does it reach?
 
-The three techniques are demonstrated in dedicated examples elsewhere in this repository — the
-pcb442 hybrid wires them together on top of the learned 2-opt local search:
+24 runs, which differ only in the seed, gave these:
 
-- [`crispr_injection/README.md`](../crispr_injection/README.md) — NEAT-AI's own way to put neurons
-  that were designed by hand into a run.
-- [`memetic_evolution/README.md`](../memetic_evolution/README.md) — what NEAT-AI itself remembers of
-  a network that got better, and how it uses that.
-- [`mcmc_acceptance/README.md`](../mcmc_acceptance/README.md) — Metropolis-Hastings acceptance over
-  a synthetic fitness landscape (the analytical analogue of the per-swap MH rule on chunks 2+).
+| Maps                     | only shorter ones            | the run in the middle        | the best | the worst |
+| ------------------------ | ---------------------------- | ---------------------------- | -------- | --------- |
+| 200 new, 50 cities       | 11.7% shorter than the start | 15.0% shorter than the start | 15.4%    | 13.1%     |
+| 20 new, 200 cities       | 10.8% shorter than the start | 16.2% shorter than the start | 16.9%    | 13.8%     |
+| circuit board, 442 holes | 12.2% above the shortest     | 4.0% above the shortest      | 2.5%     | 8.8%      |
 
-### Smoke run output
+Every one of the 24 networks did better than the search that only keeps shorter tours. In 22 of them
+the step back gets smaller and smaller to the end. One accepts the same small step from start to
+finish, and one stops early. They are the two that did worst.
 
-The committed `docs/screenshots/tsp_two_opt_pcb442.svg` is the side-by-side artefact produced by one
-real 60-second smoke run of the hybrid orchestrator (issue #483). It is proof the harness — the
-three hybrid techniques wired on top of the learned 2-opt local search, dispatched through the
-`pcb442` instance path — works end-to-end inside a CI-sized budget. The committed SVG should be read
-as a smoke-only artefact: the improvement ratio is ~2% over the nearest-neighbour seed, not the SOTA
-tour length that the user's overnight (~8h) run is expected to reach.
+We also wrote 30 rules by hand that start with a step of some size and go down to 0 in a straight
+line. The best one started at 1.5 strides, and its tours on the 200 maps were 15.3% shorter than at
+the start. So evolution found a rule that is as good as one that we had to know about first.
 
-The champion artefact bundle from the overnight run — the long-running `creature.json` under
-`docs/data/tsp_two_opt_pcb442/`, the milestones chart, and the SOTA side-by-side SVG — lands via
-follow-up issue [#484](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/484), **not** this
-PR. The pcb442 smoke wired into `quality.sh` inherits the `TSP_TWO_OPT_QUICK=1` discipline so its
-ephemeral artefacts go under a temp directory and the canonical
-`docs/screenshots/tsp_two_opt_pcb442.svg` committed here is never overwritten by CI.
+## The files
+
+Everything is in `.tsp-two-opt`, which git ignores:
+
+- `champion.json`: the network.
+- `film.svg`: the film.
+
+## Things to try
+
+These are in [`tsp_two_opt.rs`](tsp_two_opt.rs) and [`search.rs`](search.rs):
+
+- Let it try ten times as many swaps. With more time it pays to go slower. Does the same network
+  make use of it, or does one that learned with more swaps do better?
+- Start from a tour by chance instead of the one that goes to the nearest city.
+- Show the network a third number, such as how much longer the tour is than the shortest one so far.
+- Start with the tours of [TSP Constructive](../tsp_constructive/README.md). One network plans, and
+  the other one improves the plan.

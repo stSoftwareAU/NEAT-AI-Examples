@@ -42,10 +42,6 @@ run_example() {
 # Like run_example but invokes the runner with environment overrides,
 # used for the "quick" CI budget of an example so the section finishes
 # in seconds without overwriting the canonical docs artefacts.
-#
-# The `script` argument may include positional arguments (e.g.
-# `./tsp_two_opt/run.sh --instance=pcb442 --time-seconds=60`) — they are
-# split on whitespace before invocation.
 run_example_with_env() {
   local name="$1"
   local script="$2"
@@ -152,7 +148,8 @@ rust_examples() {
     cargo run --locked --release --example snake_game &&
     cargo run --locked --release --example maze_navigation &&
     cargo run --locked --release --example lunar_lander &&
-    cargo run --locked --release --example tsp_constructive
+    cargo run --locked --release --example tsp_constructive &&
+    cargo run --locked --release --example tsp_two_opt
 }
 run_example "Rust examples" rust_examples
 
@@ -313,7 +310,8 @@ fi
 # --- Example Programs ---
 # Clean up any previous synthetic data
 echo "Cleaning up previous runs..."
-rm -rf .intelligent-design .synthetic-stock .synthetic-mnist .tsp-constructive
+rm -rf .intelligent-design .synthetic-stock .synthetic-mnist .tsp-constructive \
+  .tsp-two-opt
 echo ""
 
 # The NEAT-AI runtime checks disk space with `df` during some discovery
@@ -361,27 +359,6 @@ run_example_with_env "Stock Market Direction Prediction Example" "./stock_market
 # invocation still uses the realistic 5-minute / target-error=0.001
 # defaults.
 run_example_with_env "MNIST Handwritten-Digit Classification Example" "./mnist_classification/run.sh" "MNIST_QUICK=1"
-
-# Run the tsp_two_opt example (issue #459) — learned 2-opt local-search
-# heuristic on a TSPLIB instance. The CI/quality budget caps the section
-# via `TSP_TWO_OPT_QUICK=1`: the runner forces a tiny iterations cap,
-# writes artefacts under a temp directory, and never overwrites the
-# canonical docs SVG. A direct `./tsp_two_opt/run.sh` invocation still
-# uses the realistic 5-minute / target-error=0.05 defaults.
-run_example_with_env "TSP Two-Opt Local Search Example" "./tsp_two_opt/run.sh" "TSP_TWO_OPT_QUICK=1"
-
-# Run the pcb442 hybrid smoke (issue #483) — exercises the three NEAT-AI
-# hybrid techniques (memetic re-seed, CRISPR splice, MH acceptance) on
-# the 442-city instance with a 60-second wall-clock budget. The smoke
-# inherits the `TSP_TWO_OPT_QUICK=1` discipline so its ephemeral
-# artefacts go under a temp directory and the canonical
-# docs/screenshots/tsp_two_opt.svg (burma14 default) is never
-# overwritten. The committed pcb442 SVG at
-# docs/screenshots/tsp_two_opt_pcb442.svg is produced by the user's
-# manual smoke run, not by quality.sh.
-run_example_with_env "TSP Two-Opt pcb442 Smoke" \
-  "./tsp_two_opt/run.sh --instance=pcb442 --time-seconds=60" \
-  "TSP_TWO_OPT_QUICK=1"
 
 # Summary
 echo "================================================"
