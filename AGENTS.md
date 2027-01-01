@@ -115,9 +115,8 @@ entire point of the demo, so the no-warm-start policy does not apply:
 
 - `crispr_injection` — splices a hand-crafted edit gene into a stalled population.
 - `neuron_pruning` — injects deliberately-constant neurons so pruning has something to remove.
-- `discovery` — labels a binary `.bin` training set from a hand-crafted reference creature (the
-  reference is the demo's hand-crafted state); the NEAT seed itself is the minimal
-  `new Creature(input, output)` per issue #207.
+- `discovery` (Rust) — its training data are the answers of a network made by hand. Evolution itself
+  starts from `Creature::new(4, 1, …)`, with no hidden neurons (issue #207).
 - `discovery_at_scale` — labels a binary `.bin` training set from a hand-crafted reference creature
   built via `buildLargeCreature(...)` (the reference is the demo's hand-crafted state). The NEAT
   seed itself is **factory-adoption exception (issue #535, factory-adoption tracker #517):** built
@@ -395,10 +394,11 @@ crispr_injection/
   run.sh                           — Runner script for the example
 
 discovery/
-  discover_missing_neuron.ts       — Example: recover a removed neuron
+  discovery.rs                     — Example: find a network's structure from its answers, in Rust,
+                                     with its tests
+  discover_missing_neuron.ts       — The TypeScript that it replaces, until the next PR
   discover_missing_neuron_test.ts  — Unit tests for the above
   discover_missing_neuron_bench.ts — Benchmarks for the above
-  run.sh                           — Runner script for the example
 
 intelligent_design/
   intelligent_design.rs            — Example: optimise activation functions, with its tests

@@ -136,7 +136,8 @@ rust_examples() {
     cargo test --locked --release --all-targets &&
     cargo run --locked --release --example getting_started &&
     cargo run --locked --release --example ockham_pruning &&
-    cargo run --locked --release --example intelligent_design
+    cargo run --locked --release --example intelligent_design &&
+    cargo run --locked --release --example discovery
 }
 run_example "Rust examples" rust_examples
 
@@ -297,7 +298,7 @@ fi
 # --- Example Programs ---
 # Clean up any previous synthetic data
 echo "Cleaning up previous runs..."
-rm -rf .synthetic-discovery .intelligent-design .synthetic-suggest-improvements .synthetic-crossover .synthetic-crispr-injection .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-xor .synthetic-stock .synthetic-mnist .synthetic-mcmc .synthetic-memetic-evolution .synthetic-synapse .synthetic-tsp-constructive .neuron-pruning .adaptive-mutation .discovery .discovery-at-scale
+rm -rf .intelligent-design .synthetic-suggest-improvements .synthetic-crossover .synthetic-crispr-injection .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-xor .synthetic-stock .synthetic-mnist .synthetic-mcmc .synthetic-memetic-evolution .synthetic-synapse .synthetic-tsp-constructive .neuron-pruning .adaptive-mutation .discovery-at-scale
 echo ""
 
 # The NEAT-AI runtime checks disk space with `df` during some discovery
@@ -327,14 +328,6 @@ exec "${DENO_BIN}" "\$@"
 EOF
 chmod +x "${DENO_WRAPPER_DIR}/deno"
 export PATH="${DENO_WRAPPER_DIR}:${PATH}"
-
-# Run the Discovery example. The CI/quality budget caps the section via
-# `DISCOVERY_QUICK=1` (issue #375): the runner forces a tiny iterations
-# cap, writes its artefacts under a temp directory, and never overwrites
-# the canonical docs SVG. A direct `./discovery/run.sh` invocation still
-# uses the realistic 15-minute / target-error budget from
-# `DEFAULT_DISCOVERY_CONFIG`.
-run_example_with_env "Discovery Example" "./discovery/run.sh" "DISCOVERY_QUICK=1"
 
 # Run the Discovery-at-Scale demo (issue #84)
 run_example "Discovery at Scale Demo" "./discovery_at_scale/run.sh"

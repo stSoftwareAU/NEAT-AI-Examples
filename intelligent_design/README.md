@@ -89,8 +89,7 @@ the run above:
 
 ![What evolution started with and what it came to](../docs/screenshots/intelligent_design/evolution_summary.svg)
 
-The chart counts inputs and outputs as neurons, and shows numbers to three decimals, so an error of
-0.00009 reads as 0.
+The chart counts inputs and outputs as neurons.
 
 ## The files
 

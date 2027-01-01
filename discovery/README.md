@@ -1,109 +1,113 @@
-# 🔍 Discovery — Evolve Network Structure From a Minimal Seed
+# 🔍 Discovery: find a network's structure from its answers
 
-**The audit (#207) reframes this example; #304 trims its telemetry surface.** The published
-evolution genuinely _learns_ the network structure from a minimal NEAT-AI seed, with no hand-tuned
-topology and no pre-built `network.json`. NEAT discovers on its own how many hidden neurons and
-synapses are needed to fit a ground-truth function — and the README quotes the _measured_ numbers
-from the latest run via a single milestone-summary SVG.
+How many neurons does a problem need, and what should be connected to what? In most kinds of machine
+learning a person decides that before the learning starts. NEAT-AI finds it out.
 
-**Science-driven structural mutation, not random search.** Textbook NEAT grows a network with
-**random** add-node and add-connection mutations and judges each one blindly by fitness.
-[NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery) is **error-driven** instead:
-it analyses every neuron's activation distribution across the dataset — flagging **saturated**,
-**dead**, **dormant**, **bimodal** and **bottleneck** neurons — correlates those signals with the
-loss, and proposes _targeted_ structural changes (rewire, replace, prune, split) through a
-GPU-accelerated pipeline. Upstream
-[`COMPARISON.md`](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md) defines both
-halves: Feature 2 (error-guided structural evolution) and Feature 8 (discovery caching). This
-example runs the _other_ half of that contrast on purpose — since the audit (#207)
-`discover_missing_neuron.ts` grows its minimal seed with `evolveDir`'s ordinary random mutation
-operators — so the numbers below are what unguided structural search achieves, and the framing above
-is what NEAT-AI adds on top of it.
+This example makes a small network, keeps it secret, and shows evolution only its answers. Evolution
+starts with no hidden neurons and has to find a structure that gives the same answers.
 
-```mermaid
-flowchart LR
-    REF["🧬 Hand-crafted reference creature<br/>(only used to label the .bin set)"]
-    DATA["📦 Binary .bin training set"]
-    SEED["🌱 new Creature(4, 1)<br/>minimal seed — no hidden hint"]
-    EVOLVE["🧪 Creature.evolveDir(...)<br/>forward-only, targetError=1e-6,<br/>timeoutMinutes=15"]
-    OUT["🏆 Evolved champion + milestone summary SVG"]
-    REF --> DATA
-    DATA --> EVOLVE
-    SEED --> EVOLVE
-    EVOLVE --> OUT
-    style REF fill:#7ed321,stroke:#333,color:#fff
-    style DATA fill:#4a90d9,stroke:#333,color:#fff
-    style SEED fill:#bd10e0,stroke:#333,color:#fff
-    style EVOLVE fill:#f5a623,stroke:#333,color:#fff
-    style OUT fill:#50e3c2,stroke:#333,color:#fff
-```
+There are two ways to change a structure:
 
-**Acronyms.** _NEAT_ = NeuroEvolution of Augmenting Topologies. _SVG_ = Scalable Vector Graphics.
+- **At random.** Textbook NEAT adds a random neuron or a random connection, and keeps it if the
+  score goes up. That is what this example shows.
+- **Science-driven.** With [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery),
+  structural mutation is error-driven instead. It records what every neuron does with the training
+  data. It finds neurons that are **saturated** (stuck at their limit), **dead** (always 0),
+  **bimodal** (they have two separate jobs) or a **bottleneck** (many connections in, few out), and
+  **dormant** connections that pass on next to nothing. It compares that with the errors, and
+  proposes changes where they should help.
 
-`discover_missing_neuron.ts` runs end-to-end:
+NEAT-AI does both in one evolution where it can. Discovery needs a graphics card, and this example
+runs on any computer, so it leaves that out (`"discoverySampleRate": -1`). What you see here is how
+far chance gets on its own.
 
-1. Build a small hand-crafted reference creature and use it to synthesise a deterministic binary
-   `.bin` training set. The reference is only the _label oracle_ — NEAT-AI never sees it.
-2. Seed evolution with `new Creature(INPUT_COUNT, OUTPUT_COUNT)` — four inputs, one output, no
-   hidden neurons, no warm start.
-3. Call `Creature.evolveDir(dataDir, options)` over the `.bin` directory in forward-only mode until
-   either the per-example `targetError` is reached or the `timeoutMinutes: 15` backstop fires (issue
-   #207 introduced a 5-minute backstop; #375 bumped it to 15 for the Refresh-2026-05 re-evolution).
-4. Capture the milestone-summary fields from `evolveDir`'s return value and render them via the
-   shared `common/evolve_dir_summary.ts` helper (#284) — seed-vs-final topology bars plus numeric
-   callouts for `finalError`, `finalScore`, `generations`, and wall-clock duration.
+If you have not run any example yet, start with [Getting Started](../getting_started/README.md).
 
-## 📈 Latest measured run (`./discovery/run.sh`)
+## What happens
 
-> The numbers below come from the most recent local run committed alongside this README. They are
-> **measured, not estimated**, per the audit rule in #207.
+1. **Make the data.** A network made by hand, the _teacher_, answers 256 random questions. It has
+   four inputs, four hidden neurons and one output. Evolution sees the questions and the answers,
+   never the teacher.
+2. **Evolve.** `Creature::new(4, 1, …)` has four inputs that go straight to the output, with random
+   weights. That is too simple for this data: without hidden neurons the error stays at about
+   0.00018. `evolve` runs until the mean squared error is at most 0.00001, or until five minutes
+   have passed.
+3. **Compare** the structure of the champion with that of the teacher.
+4. **Save** both networks and a chart of the run.
 
-### Milestone summary
+## Run it
 
-![Discovery — milestone summary](../docs/screenshots/discovery/evolution_summary.svg)
-
-Topology genuinely grew: NEAT-AI added hidden neurons and synapses on top of the minimal seed, as
-the seed-vs-final bars in the summary above show. The numeric callouts cover the four milestone
-fields returned by `evolveDir` (`finalError`, `finalScore`, `generations`, wall-clock).
-
-## 🧪 What "reasonable solution" means here
-
-The final per-record error reported in the milestone summary above is below the `targetError` stop
-condition — evolution stopped because the champion is producing labels within that tolerance of the
-reference creature's outputs on average. That is a reasonable solution to the labelled task: the
-evolved creature has reproduced the input → output behaviour of the hand-crafted reference _without
-ever seeing its topology_.
-
-## 🚀 Running the example
+You need [Rust](https://rustup.rs/) and a clone of this repository, nothing else. From the
+repository's root folder, run:
 
 ```bash
-./discovery/run.sh
+cargo run --release --example discovery
 ```
 
-The script writes all artefacts to `.synthetic-discovery/`, a hidden directory ignored by git. You
-will find:
+The first time, Cargo downloads and builds NEAT-AI, which takes a few minutes. After that a run
+takes a few seconds.
 
-- `data/synthetic_*.bin` — Binary training files derived from the reference creature.
-- `creatures/baseline.json` — The hand-crafted reference creature (label oracle only).
-- `creatures/discovered.json` — The evolved champion produced from the minimal seed.
+## What you will see
 
-In addition, the milestone summary SVG is committed under `docs/`:
+```text
+🔍 Discovery: find a network's structure from its answers
 
-- [`docs/screenshots/discovery/evolution_summary.svg`](../docs/screenshots/discovery/evolution_summary.svg)
+Generations: 849
+Error:       0.0000098
 
-## 🧰 NEAT-AI features used
+The start
+  Hidden neurons: none
+  Synapses:       4
 
-- **Minimal NEAT seed** — `new Creature(input, output)` with no hidden hint, no pre-built
-  `network.json` seed; NEAT-AI random-initialises the rest.
-- **`Creature.evolveDir`** over the binary `.bin` training stream (per
-  [`docs/binary_training_stream.md`](../docs/binary_training_stream.md)) — orders of magnitude
-  faster than per-call `activate()`.
-- **Forward-only mutation** — `evolveDir` defaults to forward-only when `feedbackLoop` is not set,
-  matching the audit's stop-condition + topology contract.
-- **Milestone summary** — the demo consumes `evolveDir`'s return value
-  (`{ error, score, time,
-  generation }`) directly and renders it via
-  `common/evolve_dir_summary.ts` (#284). No per-generation telemetry is captured (#304).
+The champion
+  Hidden neurons: SINE, ELU, LeakyReLU, GELU, SQRT, Mish
+  Synapses:       41
 
-See upstream [`COMPARISON.md`](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md)
-for the broader feature catalogue.
+The teacher
+  Hidden neurons: TANH, LeakyReLU, LOGISTIC, SELU
+  Synapses:       14
+
+The teacher, the champion and a chart are in .discovery.
+```
+
+Read it like this:
+
+- An error of 0.00001 means that the champion's answers are about 0.003 off. All answers are between
+  0 and 1.
+- The words are **squashes**: the function that a neuron puts its sum through before it passes the
+  result on.
+- Evolution found a structure that works, and it is not the teacher's. There are many networks that
+  give the same answers, and the answers don't say which one made them.
+- The champion is larger than it has to be. Evolution stops at the first network that is good
+  enough, and doesn't look for the smallest one. [Ockham Pruning](../ockham_pruning/README.md) does.
+
+On the same computer every run gives the same networks. Another kind of processor rounds some
+numbers differently, and can take evolution another way.
+
+The run is summed up in a chart, `.discovery/evolution_summary.svg`. This is the one from the run
+above:
+
+![What evolution started with and what it came to](../docs/screenshots/discovery/evolution_summary.svg)
+
+## The files
+
+Everything is in `.discovery`, which git ignores:
+
+- `data/training.bin`: the questions and answers, in the
+  [binary format](../docs/binary_training_stream.md) that every NEAT-AI tool reads.
+- `teacher.json`: the network that made them.
+- `champion.json`: the network that evolution found.
+- `evolution_summary.svg`: the chart.
+
+## Things to try
+
+All of these are in [`discovery.rs`](discovery.rs):
+
+- Set `costOfGrowth` to 0, so that neurons and synapses cost nothing. How large does the champion
+  get?
+- Set `costOfGrowth` to 0.0001. Now a neuron costs more than it can gain. What happens to the error?
+- Change `seed`. With some seeds the error is down in a few seconds. With others it is still above
+  0.00001 after 2,000 generations.
+- Set `trainPerGen` to 8, so that eight networks in every generation learn with backpropagation too.
+  It often gets there in half the generations, with a smaller champion.
+- Give the teacher another hidden neuron. Does evolution need more of them too?

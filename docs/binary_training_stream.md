@@ -102,7 +102,7 @@ format:
 | Example              | Writer                                             | Working directory                                  |
 | -------------------- | -------------------------------------------------- | -------------------------------------------------- |
 | `xor_classification` | `writeXorDataset(dataDir)` — inline Float32 writer | `.synthetic-xor/data/xor.bin`                      |
-| `discovery`          | `generateSyntheticData(referenceCreature, …)`      | `.synthetic-discovery/data/synthetic_*.bin`        |
+| `discovery`          | `training_data::write(&teacher, …)` (Rust)         | `.discovery/data/training.bin`                     |
 | `discovery_at_scale` | `generateSyntheticData(baseline, …)`               | `.discovery-at-scale/data/synthetic_*.bin`         |
 | `crispr_injection`   | `generateSyntheticData(target, …)`                 | `.synthetic-crispr-injection/data/synthetic_*.bin` |
 | `evolution_showcase` | `training_data::write(&teacher, …)` (Rust)         | `.evolution-showcase/data/training.bin`            |
