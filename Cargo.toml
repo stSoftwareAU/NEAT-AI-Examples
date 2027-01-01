@@ -4,7 +4,7 @@
 
 [package]
 name = "neat-ai-examples"
-version = "0.1.5"
+version = "0.1.6"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -39,4 +39,9 @@ test = true
 [[example]]
 name = "intelligent_design"
 path = "intelligent_design/intelligent_design.rs"
+test = true
+
+[[example]]
+name = "evolution_showcase"
+path = "evolution_showcase/evolution_showcase.rs"
 test = true

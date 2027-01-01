@@ -157,15 +157,11 @@ entire point of the demo, so the no-warm-start policy does not apply:
   NEAT-AI evolution loop, even though the audited second stage seeds NEAT-AI from
   `new Creature(input, output)`.
 - `synthetic_synapse` — densify-train-prune on an evolved sparse creature.
-- `evolution_showcase` — long-form flagship run. **Factory-adoption exception (issue #534,
-  factory-adoption tracker #517):** the fresh-run seed is built via the data-derived
-  `Creature.forDataset(records, { cost: "MSE" })` factory (linear `IDENTITY` output coupled to the
-  regression cost, an output bias warm-started to the target mean, a conservative factory-sized
-  hidden layer, He/Xavier weight-init scaling) rather than the legacy bare `new Creature(4, 1)`.
-  Adopting the factory _is_ the demonstration; seed weights and biases stay random and structural
-  growth beyond the seed still comes purely from `evolveDir`'s unchanged mutation operators. The
-  bare constructor baseline is retained as `buildRandomSeedCreature` for test / resume fixtures. See
-  its README.
+- `evolution_showcase` (Rust) — a long run. **Factory-adoption exception (issue #534,
+  factory-adoption tracker #517):** the first network comes from `Creature::for_dataset`, with the
+  cost `MSE`: an `IDENTITY` output that starts at the average answer, a small hidden layer, and
+  He/Xavier scaling of the random weights. Adopting the factory _is_ the demonstration, and all
+  further growth still comes from evolution's own mutations.
 
 ### Enforcement
 
@@ -254,6 +250,7 @@ reinventing equivalent logic in a new example.
 | `common/working_dirs.ts`               | Standard hidden working-directory layout for examples.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `common/data_cache.ts`                 | Download datasets into hidden directories with on-disk cache.                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `common/evolve_dir_summary.ts`         | Summarise the milestone stats returned by `evolveDir` (from [#284](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/284)).                                                                                                                                                                                                                                                                                                                                                            |
+| `common/by_hand.rs`                    | A network from tables of neurons and synapses, for the teachers of the examples in Rust (#933).                                                                                                                                                                                                                                                                                                                                                                                              |
 | `common/run_chart.rs`                  | The same summary chart for the examples in Rust, byte for byte (#933).                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `common/training_data.rs`              | Random inputs and a teacher network's answers as a `.bin` file, for the examples in Rust (#933).                                                                                                                                                                                                                                                                                                                                                                                             |
 | `common/large_creature.ts`             | Deterministic large creatures (~10k synapses) for size demos.                                                                                                                                                                                                                                                                                                                                                                                                                                |

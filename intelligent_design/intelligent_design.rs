@@ -27,7 +27,7 @@ use neat_ai::evolve::{Judge, Setup, evolve};
 use neat_ai::neat_core::Creature;
 use neat_ai::random::Numbers;
 use neat_ai_examples::run_chart::{RunChart, Size};
-use neat_ai_examples::training_data;
+use neat_ai_examples::{by_hand, training_data};
 use rust_scorer::cost::CostKind;
 
 /// How to evolve. `getting_started` and `ockham_pruning` explain the other options.
@@ -237,19 +237,7 @@ fn teacher() -> Result<Creature, Box<dyn Error>> {
         ("hidden-3", "output-0", -0.5),
         ("hidden-4", "output-0", 0.7),
     ];
-    let neurons = NEURONS.map(|(uuid, squash, bias)| {
-        let kind = uuid.split('-').next().unwrap_or_default();
-        format!(r#"{{"type":"{kind}","uuid":"{uuid}","squash":"{squash}","bias":{bias}}}"#)
-    });
-    let synapses = SYNAPSES.map(|(from, to, weight)| {
-        format!(r#"{{"fromUUID":"{from}","toUUID":"{to}","weight":{weight}}}"#)
-    });
-    let json = format!(
-        r#"{{"input":4,"output":1,"neurons":[{}],"synapses":[{}]}}"#,
-        neurons.join(","),
-        synapses.join(",")
-    );
-    Ok(Creature::from_json(&json)?)
+    by_hand::network(4, &NEURONS, &SYNAPSES)
 }
 
 #[cfg(test)]
