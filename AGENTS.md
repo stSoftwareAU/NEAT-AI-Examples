@@ -97,7 +97,8 @@ These examples exist to demonstrate evolution from noise → competent and must 
   data-derived hidden capacity) rather than uniform-random noise. Adopting the factory _is_ the
   demonstration; structural growth beyond the seed still comes purely from `evolveDir`'s mutation
   operators. The `evolveDir` configuration is unchanged.
-- `lunar_lander`
+- `lunar_lander` (Rust) — starts from the best sixty of a thousand random networks, which it makes
+  itself. Nothing in them comes from an earlier run.
 - `mountain_car` (Rust) — starts from `Creature::new(2, 3, …)`, with random weights.
 - `maze_navigation` (Rust) — starts from `Creature::new(5, 4, …)`, with random weights.
 - `adaptive_mutation` (Rust) — starts from `Creature::for_dataset`, with random weights. Measuring

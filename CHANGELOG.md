@@ -74,6 +74,11 @@ full rationale is one click away.
   where the TypeScript knew a single corridor. Every run starts afresh, all its files are in its own
   working folder, and its `run.sh` is gone, with the `--fresh`, `--timeout` and `--target-error`
   flags (#933).
+- `lunar_lander/` is a Rust program. Run it with `cargo run --release --example lunar_lander`. It
+  evolves from one random network and from the best sixty of a thousand, and lands 988 of 1000 new
+  flights, where the TypeScript landed 18 of 200. The fuel, which could never run out, is gone from
+  the game. Every run starts afresh, all its files are in its own working folder, and its `run.sh`
+  is gone, with the `--fresh`, `--timeout` and `--target-error` flags (#933).
 - `xor_classification/` is a Rust program. Run it with
   `cargo run --release --example xor_classification`. Every run carries on from the last one and
   makes the error at least ten times smaller, all its files are in its own working folder, and its

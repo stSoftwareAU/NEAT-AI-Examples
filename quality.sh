@@ -40,7 +40,7 @@ run_example() {
 }
 
 # Like run_example but invokes the runner with environment overrides,
-# used for the lunar-lander "quick" CI budget so the section finishes
+# used for the "quick" CI budget of TSP Constructive so the section finishes
 # in seconds without overwriting the canonical docs artefacts.
 #
 # The `script` argument may include positional arguments (e.g.
@@ -150,7 +150,8 @@ rust_examples() {
     cargo run --locked --release --example cart_pole &&
     cargo run --locked --release --example mountain_car &&
     cargo run --locked --release --example snake_game &&
-    cargo run --locked --release --example maze_navigation
+    cargo run --locked --release --example maze_navigation &&
+    cargo run --locked --release --example lunar_lander
 }
 run_example "Rust examples" rust_examples
 
@@ -311,7 +312,7 @@ fi
 # --- Example Programs ---
 # Clean up any previous synthetic data
 echo "Cleaning up previous runs..."
-rm -rf .intelligent-design .synthetic-lunar-lander .synthetic-stock .synthetic-mnist .synthetic-tsp-constructive
+rm -rf .intelligent-design .synthetic-stock .synthetic-mnist .synthetic-tsp-constructive
 echo ""
 
 # The NEAT-AI runtime checks disk space with `df` during some discovery
@@ -341,12 +342,6 @@ exec "${DENO_BIN}" "\$@"
 EOF
 chmod +x "${DENO_WRAPPER_DIR}/deno"
 export PATH="${DENO_WRAPPER_DIR}:${PATH}"
-
-# Run the Lunar Lander Descent example in quick mode (issue #201): the
-# CI/quality budget caps the section at ~6 seconds, exits via timeout,
-# and skips writing the canonical docs artefacts. Direct invocations of
-# `./lunar_lander/run.sh` still use the realistic 2-minute defaults.
-run_example_with_env "Lunar Lander Descent Example" "./lunar_lander/run.sh" "LUNAR_QUICK=1"
 
 # Run the TSP Constructive example (issue #458). The CI/quality budget
 # caps the section via `TSP_CONSTRUCTIVE_QUICK=1`: the runner forces a

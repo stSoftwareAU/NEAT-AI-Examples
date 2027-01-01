@@ -4,7 +4,7 @@
 
 [package]
 name = "neat-ai-examples"
-version = "0.1.36"
+version = "0.1.37"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -114,4 +114,9 @@ test = true
 [[example]]
 name = "maze_navigation"
 path = "maze_navigation/maze_navigation.rs"
+test = true
+
+[[example]]
+name = "lunar_lander"
+path = "lunar_lander/lunar_lander.rs"
 test = true

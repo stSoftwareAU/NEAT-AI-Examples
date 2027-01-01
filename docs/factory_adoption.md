@@ -70,18 +70,18 @@ labelled dataset. The data-scan path does not apply; only the Tier-0 factory (`C
 | Example            | Seed today                                                                                                     | Decision                                                                                                                                                                                                                                                               |
 | ------------------ | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `cart_pole`        | Rust: `Creature::new(4, 1, …)`                                                                                 | **No change.** Random weights and no hidden neurons are the example's point, and seven generations are enough.                                                                                                                                                         |
-| `lunar_lander`     | `new Creature(INPUT_COUNT, OUTPUT_COUNT)`                                                                      | **Tier-0 candidate.** Bare seed; clean swap.                                                                                                                                                                                                                           |
+| `lunar_lander`     | Rust: `by_hand::network`, a thousand times                                                                     | **No change.** Many random networks, of which the best are kept, are the example's point.                                                                                                                                                                              |
 | `mountain_car`     | Rust: `Creature::new(2, 3, …)`                                                                                 | **No change.** Random weights and no hidden neurons are the example's point, and thirteen generations are enough.                                                                                                                                                      |
 | `snake_game`       | Rust: `Creature::new(5, 3, …)`                                                                                 | **No change.** Random weights and no hidden neurons are the example's point: what the network sees makes it learn fast.                                                                                                                                                |
 | `maze_navigation`  | Rust: `Creature::new(5, 4, …)`                                                                                 | **No change.** Random weights and no hidden neurons are the example's point: the mazes that a network learns in decide what it learns.                                                                                                                                 |
 | `tsp_constructive` | `new Creature(INPUT_COUNT, OUTPUT_COUNT)`                                                                      | **Tier-0 candidate.** Bare seed; clean swap.                                                                                                                                                                                                                           |
 | `tsp_two_opt`      | `new Creature(INPUT_COUNT, OUTPUT_COUNT, { layers: [{count:16,squash:"TANH"},{count:12,squash:"LOGISTIC"}] })` | **Out of scope (revisit).** The example deliberately hand-picks a two-layer 16/12 `TANH+LOGISTIC` stack as part of the demo. Tier-0 would discard that hand-tuning. Defer until the owner decides whether to keep the hand-layered seed or accept the topology change. |
 
-**Group B summary:** `cart_pole`, `mountain_car`, `snake_game` and `maze_navigation` are in Rust and
-stay as they are. Of the others, all but `tsp_two_opt` are eligible for Tier-0
+**Group B summary:** `cart_pole`, `lunar_lander`, `mountain_car`, `snake_game` and `maze_navigation`
+are in Rust and stay as they are. Of the others, `tsp_constructive` is eligible for Tier-0
 `Creature.forProblem(...)`. Migrations are not blocking the tracking issue acceptance criteria.
-Group A is complete, so these two Tier-0 swaps are one half of the open remainder; they are picked
-up per-example and no follow-up issues are filed for them yet.
+Group A is complete, so this Tier-0 swap is one half of the open remainder, and no follow-up issue
+is filed for it yet.
 
 ### Group C — Mechanic demos
 
@@ -119,7 +119,7 @@ flowchart LR
 
     A --> A_DONE["✅ Group A complete<br/>MNIST · Stock · XOR · adaptive_mutation · discovery_at_scale · memetic_evolution · crossover · evolution_showcase<br/>(merged into milestone/factory)"]
 
-    B --> B_TIER0["2 × Tier-0 swap<br/>(lunar_lander, tsp_constructive)"]
+    B --> B_TIER0["1 × Tier-0 swap<br/>(tsp_constructive)"]
     B --> B_DEFER["tsp_two_opt<br/>(hand-tuned 16/12 layers —<br/>revisit)"]
 
     C --> C_FORDATASET["3 × forDataset<br/>(seed is downstream of<br/>the demo's hand-crafted state)"]

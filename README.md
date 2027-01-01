@@ -50,9 +50,9 @@ error, generations) in a few minutes, using the smallest complete program in thi
 [Neuron Pruning](neuron_pruning/README.md), [Adaptive Mutation](adaptive_mutation/README.md),
 [Synthetic Synapse](synthetic_synapse/README.md),
 [Discovery at Scale](discovery_at_scale/README.md), [Cart-Pole](cart_pole/README.md),
-[Mountain Car](mountain_car/README.md), [Snake](snake_game/README.md) and
-[Maze Navigation](maze_navigation/README.md) are in Rust, and need only [Rust](https://rustup.rs/)
-and this repository:
+[Mountain Car](mountain_car/README.md), [Snake](snake_game/README.md),
+[Maze Navigation](maze_navigation/README.md) and [Lunar Lander](lunar_lander/README.md) are in Rust,
+and need only [Rust](https://rustup.rs/) and this repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
@@ -75,6 +75,7 @@ cargo run --release --example cart_pole
 cargo run --release --example mountain_car
 cargo run --release --example snake_game
 cargo run --release --example maze_navigation
+cargo run --release --example lunar_lander
 ```
 
 The other examples are still in TypeScript, and move to Rust one by one
@@ -307,31 +308,31 @@ flowchart TB
 
 ## 🧬 Examples at a Glance
 
-| Example                                               | Paradigm      | What it shows                                                                                                                                                                                                            | How to run                                         |
-| ----------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| [👋 Getting Started](getting_started/README.md)       | 📊 supervised | The smallest complete program, and the first in Rust: make a random network, evolve it on XOR, ask it for answers, then save it and load it again. Start here.                                                           | one `cargo` command                                |
-| [🧠 XOR](xor_classification/README.md)                | 📊 supervised | The same problem with its data in a file. Every run carries on from the champion of the last one, and draws what the network answers between the four rows.                                                              | `cargo run --release --example xor_classification` |
-| [🎢 Cart-Pole](cart_pole/README.md)                   | 🎮 agent      | Evolve a network that keeps a pole upright on a moving cart, in a gusty wind, and hears only how long it went well. Then see what it does in a thousand new episodes.                                                    | `cargo run --release --example cart_pole`          |
-| [🚀 Lunar Lander](lunar_lander/README.md)             | 🎮 agent      | Evolve a controller that lands a 2D lunar lander softly on a marked pad with limited fuel, plus a milestone-stats chart of best score and topology growth at the `evolverl_milestone` generations emitted by `evolveRL`. | `./lunar_lander/run.sh`                            |
-| [🚗 Mountain Car](mountain_car/README.md)             | 🎮 agent      | Evolve a network that swings a car out of a valley, because its engine is too weak to drive up to the flag. See which hint helps the networks that lost, and which one leads them astray.                                | `cargo run --release --example mountain_car`       |
-| [🐍 Snake](snake_game/README.md)                      | 🎮 agent      | Evolve a network that finds food without running into a wall or itself. See how much faster it learns when it looks from the snake's own head than from a map of the board.                                              | `cargo run --release --example snake_game`         |
-| [🗺️ Maze Navigation](maze_navigation/README.md)       | 🎮 agent      | Evolve networks that walk through mazes. See that the one which learned in a single maze is lost in every other, and that the one which learned in thirty finds the rule of the hand on the wall.                        | `cargo run --release --example maze_navigation`    |
-| [📍 TSP Constructive](tsp_constructive/README.md)     | 🗺️ routing    | Evolve a NEAT controller that builds a TSPLIB tour one city at a time by picking from the K-nearest unvisited cities; renders the champion tour SVG and the milestone-stats chart.                                       | `./tsp_constructive/run.sh`                        |
-| [🧭 TSP 2-Opt](tsp_two_opt/README.md)                 | 🗺️ routing    | Evolve a learned 2-opt local-search operator that improves a nearest-neighbour seed tour within a fixed swap budget; renders the seed vs improved tour side-by-side.                                                     | `./tsp_two_opt/run.sh`                             |
-| [🧬 Intelligent Design](intelligent_design/README.md) | 🛠 technique   | Systematically swap activation functions on hidden neurons to find better squashes than random mutation.                                                                                                                 | `cargo run --release --example intelligent_design` |
-| [🔍 Discovery](discovery/README.md)                   | 🛠 technique   | Find a structure for a network from nothing but answers, starting with no hidden neurons, and compare it with the network that gave them.                                                                                | `cargo run --release --example discovery`          |
-| [🔬 Discovery at Scale](discovery_at_scale/README.md) | 🛠 technique   | Let NEAT-AI copy six networks, the largest with 192 hidden neurons, from their answers alone, and see how much smaller its own ones are.                                                                                 | `cargo run --release --example discovery_at_scale` |
-| [🔀 Crossover](crossover/README.md)                   | 🛠 technique   | Breed a mother and a father that are each half right into a child that is right, and see why two strangers need their neurons matched first.                                                                             | `cargo run --release --example crossover`          |
-| [🧬 CRISPR Injection](crispr_injection/README.md)     | 🛠 technique   | Give evolution a few neurons that you designed, and see that a good idea saves it most of the work while a wrong one does little harm.                                                                                   | `cargo run --release --example crispr_injection`   |
-| [📈 Stock Market](stock_market/README.md)             | 📊 supervised | Evolve a tiny network that predicts next-period S&P 500 direction from a window of recent returns.                                                                                                                       | `./stock_market/run.sh`                            |
-| [🔢 MNIST](mnist_classification/README.md)            | 📊 supervised | Evolve a 784 → 10 logistic classifier on the full 28×28 MNIST training set (60 000 images) and render an animated grid of predictions.                                                                                   | `./mnist_classification/run.sh`                    |
-| [🌡️ MCMC Acceptance](mcmc_acceptance/README.md)       | 🛠 technique   | See when a search should take a step down, in a walk that finds the best share by itself and in a real run of NEAT-AI.                                                                                                   | `cargo run --release --example mcmc_acceptance`    |
-| [🧠 Memetic Evolution](memetic_evolution/README.md)   | 🛠 technique   | See how much sooner a search is done when it remembers what made its best network better, by itself and in a real run of NEAT-AI.                                                                                        | `cargo run --release --example memetic_evolution`  |
-| [🧬 Synthetic Synapse](synthetic_synapse/README.md)   | 🛠 technique   | Train ten sparse networks with and without the synapses that they lack, and compare what is left of the error.                                                                                                           | `cargo run --release --example synthetic_synapse`  |
-| [✂️ Neuron Pruning](neuron_pruning/README.md)         | 🛠 technique   | Take neurons out of an evolved network, and see how many more can go when others stand in for them.                                                                                                                      | `cargo run --release --example neuron_pruning`     |
-| [✂️ Ockham Pruning](ockham_pruning/README.md)         | 🛠 technique   | Evolve a parity network, then hand it to NEAT-AI-Ockham, which removes synapses and neurons only when the score improves.                                                                                                | one `cargo` command                                |
-| [🧬 Adaptive Mutation](adaptive_mutation/README.md)   | 🛠 technique   | See how NEAT-AI changes a large network in other ways than a small one, and what happens when it does so too early.                                                                                                      | `cargo run --release --example adaptive_mutation`  |
-| [🌱 Evolution Showcase](evolution_showcase/README.md) | 📊 supervised | A long run from a first network that `Creature::for_dataset` makes for the data. It tells how the score rises and the networks grow, and ends at the target error.                                                       | `cargo run --release --example evolution_showcase` |
+| Example                                               | Paradigm      | What it shows                                                                                                                                                                                     | How to run                                         |
+| ----------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [👋 Getting Started](getting_started/README.md)       | 📊 supervised | The smallest complete program, and the first in Rust: make a random network, evolve it on XOR, ask it for answers, then save it and load it again. Start here.                                    | one `cargo` command                                |
+| [🧠 XOR](xor_classification/README.md)                | 📊 supervised | The same problem with its data in a file. Every run carries on from the champion of the last one, and draws what the network answers between the four rows.                                       | `cargo run --release --example xor_classification` |
+| [🎢 Cart-Pole](cart_pole/README.md)                   | 🎮 agent      | Evolve a network that keeps a pole upright on a moving cart, in a gusty wind, and hears only how long it went well. Then see what it does in a thousand new episodes.                             | `cargo run --release --example cart_pole`          |
+| [🚀 Lunar Lander](lunar_lander/README.md)             | 🎮 agent      | Evolve a network that lands on a pad on the moon. See that sixty copies of one random network never learn it, and that the best sixty of a thousand random networks learn it in seconds.          | `cargo run --release --example lunar_lander`       |
+| [🚗 Mountain Car](mountain_car/README.md)             | 🎮 agent      | Evolve a network that swings a car out of a valley, because its engine is too weak to drive up to the flag. See which hint helps the networks that lost, and which one leads them astray.         | `cargo run --release --example mountain_car`       |
+| [🐍 Snake](snake_game/README.md)                      | 🎮 agent      | Evolve a network that finds food without running into a wall or itself. See how much faster it learns when it looks from the snake's own head than from a map of the board.                       | `cargo run --release --example snake_game`         |
+| [🗺️ Maze Navigation](maze_navigation/README.md)       | 🎮 agent      | Evolve networks that walk through mazes. See that the one which learned in a single maze is lost in every other, and that the one which learned in thirty finds the rule of the hand on the wall. | `cargo run --release --example maze_navigation`    |
+| [📍 TSP Constructive](tsp_constructive/README.md)     | 🗺️ routing    | Evolve a NEAT controller that builds a TSPLIB tour one city at a time by picking from the K-nearest unvisited cities; renders the champion tour SVG and the milestone-stats chart.                | `./tsp_constructive/run.sh`                        |
+| [🧭 TSP 2-Opt](tsp_two_opt/README.md)                 | 🗺️ routing    | Evolve a learned 2-opt local-search operator that improves a nearest-neighbour seed tour within a fixed swap budget; renders the seed vs improved tour side-by-side.                              | `./tsp_two_opt/run.sh`                             |
+| [🧬 Intelligent Design](intelligent_design/README.md) | 🛠 technique   | Systematically swap activation functions on hidden neurons to find better squashes than random mutation.                                                                                          | `cargo run --release --example intelligent_design` |
+| [🔍 Discovery](discovery/README.md)                   | 🛠 technique   | Find a structure for a network from nothing but answers, starting with no hidden neurons, and compare it with the network that gave them.                                                         | `cargo run --release --example discovery`          |
+| [🔬 Discovery at Scale](discovery_at_scale/README.md) | 🛠 technique   | Let NEAT-AI copy six networks, the largest with 192 hidden neurons, from their answers alone, and see how much smaller its own ones are.                                                          | `cargo run --release --example discovery_at_scale` |
+| [🔀 Crossover](crossover/README.md)                   | 🛠 technique   | Breed a mother and a father that are each half right into a child that is right, and see why two strangers need their neurons matched first.                                                      | `cargo run --release --example crossover`          |
+| [🧬 CRISPR Injection](crispr_injection/README.md)     | 🛠 technique   | Give evolution a few neurons that you designed, and see that a good idea saves it most of the work while a wrong one does little harm.                                                            | `cargo run --release --example crispr_injection`   |
+| [📈 Stock Market](stock_market/README.md)             | 📊 supervised | Evolve a tiny network that predicts next-period S&P 500 direction from a window of recent returns.                                                                                                | `./stock_market/run.sh`                            |
+| [🔢 MNIST](mnist_classification/README.md)            | 📊 supervised | Evolve a 784 → 10 logistic classifier on the full 28×28 MNIST training set (60 000 images) and render an animated grid of predictions.                                                            | `./mnist_classification/run.sh`                    |
+| [🌡️ MCMC Acceptance](mcmc_acceptance/README.md)       | 🛠 technique   | See when a search should take a step down, in a walk that finds the best share by itself and in a real run of NEAT-AI.                                                                            | `cargo run --release --example mcmc_acceptance`    |
+| [🧠 Memetic Evolution](memetic_evolution/README.md)   | 🛠 technique   | See how much sooner a search is done when it remembers what made its best network better, by itself and in a real run of NEAT-AI.                                                                 | `cargo run --release --example memetic_evolution`  |
+| [🧬 Synthetic Synapse](synthetic_synapse/README.md)   | 🛠 technique   | Train ten sparse networks with and without the synapses that they lack, and compare what is left of the error.                                                                                    | `cargo run --release --example synthetic_synapse`  |
+| [✂️ Neuron Pruning](neuron_pruning/README.md)         | 🛠 technique   | Take neurons out of an evolved network, and see how many more can go when others stand in for them.                                                                                               | `cargo run --release --example neuron_pruning`     |
+| [✂️ Ockham Pruning](ockham_pruning/README.md)         | 🛠 technique   | Evolve a parity network, then hand it to NEAT-AI-Ockham, which removes synapses and neurons only when the score improves.                                                                         | one `cargo` command                                |
+| [🧬 Adaptive Mutation](adaptive_mutation/README.md)   | 🛠 technique   | See how NEAT-AI changes a large network in other ways than a small one, and what happens when it does so too early.                                                                               | `cargo run --release --example adaptive_mutation`  |
+| [🌱 Evolution Showcase](evolution_showcase/README.md) | 📊 supervised | A long run from a first network that `Creature::for_dataset` makes for the data. It tells how the score rises and the networks grow, and ends at the target error.                                | `cargo run --release --example evolution_showcase` |
 
 ## 🌟 Unique Features Showcase
 
@@ -369,15 +370,13 @@ last one. It learned only the four corners; the rest is its own guess. See
 An episode that the champion had not played before, in a wind that is nearly twice as strong as its
 own pushes. Evolution took seven generations. See [cart_pole/README.md](cart_pole/README.md).
 
-### 🚀 Lunar Lander — descent trajectory
+### 🚀 Lunar Lander — the champion at work
 
-![Lunar Lander champion descent on an unseen validation scenario — the lander's trajectory above the lunar surface, ending with a colour-coded outcome badge in the top-right corner](docs/screenshots/lunar_lander.svg)
+![A lander falls towards the moon, leans to the side, slows down with its big engine and comes to the ground on the pad](docs/screenshots/lunar_lander.svg)
 
-The lander's descent on a **representative held-out validation scenario** — not the canonical
-training launch — so the SVG always shows the controller handling an unseen state. The marked pad
-shows the target touchdown zone; the lander's tilt and thruster bursts trace the controller's
-behaviour, and the top-right badge surfaces the per-scenario `landed` / `crashed` / `out_of_bounds`
-/ `flying` outcome.
+A flight that the champion had not flown before. It is a descendant of the best sixty of a thousand
+random networks. The same evolution from a single random network never landed once. See
+[lunar_lander/README.md](lunar_lander/README.md).
 
 ### 🚗 Mountain Car — the champion at work
 
@@ -478,7 +477,7 @@ flowchart TD
 
     XOR["🧠 XOR<br/>Hello World of NEAT —<br/>learn the XOR truth table"]
     CART["🎢 Cart-Pole<br/>Balance an inverted pole<br/>on a moving cart"]
-    LUNAR["🚀 Lunar Lander<br/>Land softly on a flat<br/>pad with limited fuel"]
+    LUNAR["🚀 Lunar Lander<br/>Land softly on a pad,<br/>from a good beginning"]
     MCAR["🚗 Mountain Car<br/>Swing up an under-powered<br/>car to crest the goal flag"]
     SNAKE["🐍 Snake<br/>Play the classic Snake<br/>grid game"]
     ID["🧬 Intelligent Design<br/>Optimise activation functions<br/>for hidden neurons"]
@@ -828,7 +827,6 @@ deno check **/*.ts
 
 # Benchmarks (run in isolation, not part of quality.sh)
 deno bench --allow-read --allow-write --allow-env
-deno bench --allow-read --allow-write --allow-env lunar_lander/
 ```
 
 The formatter (configured in [`deno.json`](deno.json)) uses 2-space indentation, 100-character line
