@@ -4,7 +4,7 @@
 
 [package]
 name = "neat-ai-examples"
-version = "0.1.15"
+version = "0.1.16"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -29,6 +29,11 @@ path = "common/lib.rs"
 [[example]]
 name = "getting_started"
 path = "getting_started/hello_neat.rs"
+test = true
+
+[[example]]
+name = "xor_classification"
+path = "xor_classification/xor_classification.rs"
 test = true
 
 [[example]]

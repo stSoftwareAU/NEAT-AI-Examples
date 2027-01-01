@@ -135,6 +135,7 @@ rust_examples() {
     cargo clippy --locked --release --all-targets -- -D warnings &&
     cargo test --locked --release --all-targets &&
     cargo run --locked --release --example getting_started &&
+    cargo run --locked --release --example xor_classification &&
     cargo run --locked --release --example ockham_pruning &&
     cargo run --locked --release --example intelligent_design &&
     cargo run --locked --release --example discovery &&
@@ -301,7 +302,7 @@ fi
 # --- Example Programs ---
 # Clean up any previous synthetic data
 echo "Cleaning up previous runs..."
-rm -rf .intelligent-design .synthetic-suggest-improvements .synthetic-crispr-injection .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-xor .synthetic-stock .synthetic-mnist .synthetic-synapse .synthetic-tsp-constructive .neuron-pruning .adaptive-mutation .discovery-at-scale
+rm -rf .intelligent-design .synthetic-suggest-improvements .synthetic-crispr-injection .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-stock .synthetic-mnist .synthetic-synapse .synthetic-tsp-constructive .neuron-pruning .adaptive-mutation .discovery-at-scale
 echo ""
 
 # The NEAT-AI runtime checks disk space with `df` during some discovery
@@ -388,14 +389,6 @@ run_example_with_env "Maze Navigation Example" "./maze_navigation/run.sh" "MAZE_
 # A direct `./tsp_constructive/run.sh` invocation still uses the
 # realistic 5-minute / target-error=0.05 defaults on burma14.
 run_example_with_env "TSP Constructive Example" "./tsp_constructive/run.sh" "TSP_CONSTRUCTIVE_QUICK=1"
-
-# Run the XOR Classification example. The CI/quality budget caps the
-# section via `XOR_QUICK=1` (issue #326): the runner forces a low
-# iterations cap, writes its artefacts under a temp directory, and never
-# overwrites the canonical docs creature/milestones/charts. A direct
-# `./xor_classification/run.sh` invocation still uses the realistic
-# 5-minute / target-error=0.05 defaults.
-run_example_with_env "XOR Classification Example" "./xor_classification/run.sh" "XOR_QUICK=1"
 
 # Run the Stock Market Direction Prediction example. The CI/quality
 # budget caps the section via `STOCK_QUICK=1` (issue #328): the runner

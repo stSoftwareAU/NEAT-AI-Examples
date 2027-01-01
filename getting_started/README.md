@@ -106,8 +106,8 @@ so.
 The other examples each add one idea. Most are still in TypeScript, and
 [👋 Start here](../README.md#-start-here) says what they need. A good order:
 
-1. [🧠 XOR Classification](../xor_classification/README.md): the same problem, with data written to
-   disk for `evolveDir`, saved progress between runs, and charts of the error and network size.
+1. [🧠 XOR Classification](../xor_classification/README.md): the same problem, with its data in a
+   file, and runs that each carry on where the last one stopped.
 2. [🎢 Cart-Pole](../cart_pole/README.md): learning by playing. There is no table of right answers;
    the network controls a cart and is scored on how long it keeps a pole upright (`evolveRL`).
 3. [📈 Stock Market](../stock_market/README.md) and [🔢 MNIST](../mnist_classification/README.md):

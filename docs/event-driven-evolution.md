@@ -15,7 +15,7 @@ is the difference between calling `evolveDir()` and calling `evolveRL()`.
 | Example                                                     | Paradigm                        | API                                        |
 | ----------------------------------------------------------- | ------------------------------- | ------------------------------------------ |
 | [`mnist_classification`](../mnist_classification/README.md) | 📊 Supervised batch             | `Creature.evolveDir()` / `evolveDataSet()` |
-| [`xor_classification`](../xor_classification/README.md)     | 📊 Supervised batch             | `Creature.evolveDir()` / `evolveDataSet()` |
+| [`xor_classification`](../xor_classification/README.md)     | 📊 Supervised batch             | `neat_ai::evolve` (Rust)                   |
 | [`stock_market`](../stock_market/README.md)                 | 📊 Supervised batch             | `Creature.evolveDir()` / `evolveDataSet()` |
 | [`cart_pole`](../cart_pole/README.md)                       | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |
 | [`mountain_car`](../mountain_car/README.md)                 | 🎮 Reinforcement / event-driven | `Creature.evolveRL()`                      |

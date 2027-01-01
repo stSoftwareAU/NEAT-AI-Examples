@@ -99,15 +99,15 @@ These examples produce `.bin` chunks at runtime via the shared writer (`common/s
 or `common/training_data.rs` in Rust) or, in the XOR case, an inline writer that emits the identical
 format:
 
-| Example              | Writer                                             | Working directory                                  |
-| -------------------- | -------------------------------------------------- | -------------------------------------------------- |
-| `xor_classification` | `writeXorDataset(dataDir)` — inline Float32 writer | `.synthetic-xor/data/xor.bin`                      |
-| `discovery`          | `training_data::write(&teacher, …)` (Rust)         | `.discovery/data/training.bin`                     |
-| `discovery_at_scale` | `generateSyntheticData(baseline, …)`               | `.discovery-at-scale/data/synthetic_*.bin`         |
-| `crispr_injection`   | `generateSyntheticData(target, …)`                 | `.synthetic-crispr-injection/data/synthetic_*.bin` |
-| `evolution_showcase` | `training_data::write(&teacher, …)` (Rust)         | `.evolution-showcase/data/training.bin`            |
-| `crossover`          | `training_data::write(&teacher, …)` (Rust)         | `.crossover/data/training.bin`                     |
-| `intelligent_design` | `training_data::write(&teacher, …)` (Rust)         | `.intelligent-design/data/training.bin`            |
+| Example              | Writer                                     | Working directory                                  |
+| -------------------- | ------------------------------------------ | -------------------------------------------------- |
+| `xor_classification` | one file, written by the program (Rust)    | `.xor-classification/data/xor.bin`                 |
+| `discovery`          | `training_data::write(&teacher, …)` (Rust) | `.discovery/data/training.bin`                     |
+| `discovery_at_scale` | `generateSyntheticData(baseline, …)`       | `.discovery-at-scale/data/synthetic_*.bin`         |
+| `crispr_injection`   | `generateSyntheticData(target, …)`         | `.synthetic-crispr-injection/data/synthetic_*.bin` |
+| `evolution_showcase` | `training_data::write(&teacher, …)` (Rust) | `.evolution-showcase/data/training.bin`            |
+| `crossover`          | `training_data::write(&teacher, …)` (Rust) | `.crossover/data/training.bin`                     |
+| `intelligent_design` | `training_data::write(&teacher, …)` (Rust) | `.intelligent-design/data/training.bin`            |
 
 `mnist_classification` emits its stream from real data rather than a synthetic generator — see the
 table below.
@@ -148,8 +148,8 @@ target network, whose outputs become the labels.
 ## 🔗 See also
 
 - [`common/synthetic_data.ts`](../common/synthetic_data.ts) — the shared Float32-record writer.
-- [`xor_classification/xor_classification.ts`](../xor_classification/xor_classification.ts) —
-  `writeXorDataset(...)`, an inline writer that emits the identical format for a single small file.
+- [`xor_classification/xor_classification.rs`](../xor_classification/xor_classification.rs) — writes
+  four records in the identical format, in a few lines of Rust.
 - [`mnist_classification/mnist_classification.ts`](../mnist_classification/mnist_classification.ts)
   — `writeMnistTrainingBin(...)`, the IDX → `.bin` encoder for the 60 000-record MNIST training set.
 - Issue [#182](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/182) — the original "make

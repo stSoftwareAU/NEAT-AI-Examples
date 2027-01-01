@@ -38,6 +38,6 @@ RUN (deno test --frozen --no-check -A --reporter=dot \
       common/data_cache_test.ts common/tsp_instances_test.ts \
       xor_classification/xor_classification_test.ts \
       || echo "WARNING: smoke tests reported failures") \
-    && (XOR_QUICK=1 ./xor_classification/run.sh \
-      || echo "WARNING: XOR quick example reported failures") \
-    && rm -rf .synthetic-xor
+    && (CART_POLE_QUICK=1 ./cart_pole/run.sh \
+      || echo "WARNING: Cart-Pole quick example reported failures") \
+    && rm -rf .synthetic-cart-pole

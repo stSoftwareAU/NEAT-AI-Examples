@@ -34,6 +34,10 @@ full rationale is one click away.
 - `memetic_evolution/` is a Rust program. Run it with
   `cargo run --release --example memetic_evolution`. It now shows NEAT-AI's own memory of what made
   a network better, by itself and in a run, and its `run.sh` is gone (#933).
+- `xor_classification/` is a Rust program. Run it with
+  `cargo run --release --example xor_classification`. Every run carries on from the last one and
+  makes the error at least ten times smaller, all its files are in its own working folder, and its
+  `run.sh` is gone, with the `--fresh`, `--timeout` and `--target-error` flags (#933).
 - `common/` has its first code in Rust, which the examples share: `run_chart.rs`, the chart that
   sums up an evolution, `line_chart.rs`, a chart of lines, `by_hand.rs`, which makes a network from
   tables of neurons and synapses, and `training_data.rs`, which writes the data that such a network

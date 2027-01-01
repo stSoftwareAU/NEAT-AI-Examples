@@ -78,7 +78,9 @@ for the decision record.
 
 These examples exist to demonstrate evolution from noise → competent and must obey the policy:
 
-- `xor_classification`
+- `xor_classification` (Rust) — its first run starts from `Creature::for_dataset` with
+  `BINARY_CROSS_ENTROPY` (issue #520): random weights, a LOGISTIC output. Every later run carries on
+  from the champion of the one before, which is what the example shows.
 - `cart_pole`
 - `snake_game`
 - `mnist_classification` — **exception (issue #518, factory-adoption tracker #517):** the fresh-run

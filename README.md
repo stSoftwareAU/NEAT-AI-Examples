@@ -42,8 +42,8 @@ error, generations) in a few minutes, using the smallest complete program in thi
 
 ### What you need
 
-[Getting Started](getting_started/README.md), [Ockham Pruning](ockham_pruning/README.md),
-[Intelligent Design](intelligent_design/README.md),
+[Getting Started](getting_started/README.md), [XOR](xor_classification/README.md),
+[Ockham Pruning](ockham_pruning/README.md), [Intelligent Design](intelligent_design/README.md),
 [Evolution Showcase](evolution_showcase/README.md), [Discovery](discovery/README.md),
 [Crossover](crossover/README.md), [MCMC Acceptance](mcmc_acceptance/README.md) and
 [Memetic Evolution](memetic_evolution/README.md) are in Rust, and need only
@@ -53,6 +53,7 @@ error, generations) in a few minutes, using the smallest complete program in thi
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
 cd NEAT-AI-Examples
 cargo run --release --example getting_started
+cargo run --release --example xor_classification
 cargo run --release --example ockham_pruning
 cargo run --release --example intelligent_design
 cargo run --release --example evolution_showcase
@@ -82,7 +83,7 @@ git clone https://github.com/stSoftwareAU/NEAT-AI-Backpropagation   # required: 
 git clone https://github.com/stSoftwareAU/NEAT-AI-scorer            # optional: fast native scoring
 git clone https://github.com/stSoftwareAU/NEAT-AI-Discovery         # optional: Discovery at Scale
 cd NEAT-AI-Examples
-./xor_classification/run.sh
+./cart_pole/run.sh
 ```
 
 The NEAT-AI clone is required only to build NEAT-AI's Rust library, `libneat_ai`; the TypeScript
@@ -96,8 +97,8 @@ with its built-in WebAssembly engine; without NEAT-AI-Discovery, Discovery at Sc
 ### A suggested order
 
 1. [👋 Getting Started](getting_started/README.md): the five steps every program takes.
-2. [🧠 XOR](xor_classification/README.md): the same problem with data on disk, progress saved
-   between runs, and charts.
+2. [🧠 XOR](xor_classification/README.md): the same problem with data on disk, and progress saved
+   between runs.
 3. [🎢 Cart-Pole](cart_pole/README.md): learning by playing a game instead of from a table of
    answers.
 4. [📈 Stock Market](stock_market/README.md) and [🔢 MNIST](mnist_classification/README.md): larger
@@ -294,7 +295,7 @@ flowchart TB
 | Example                                                   | Paradigm      | What it shows                                                                                                                                                                                                                                             | How to run                                         |
 | --------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | [👋 Getting Started](getting_started/README.md)           | 📊 supervised | The smallest complete program, and the first in Rust: make a random network, evolve it on XOR, ask it for answers, then save it and load it again. Start here.                                                                                            | one `cargo` command                                |
-| [🧠 XOR](xor_classification/README.md)                    | 📊 supervised | The "Hello World" of neuroevolution — evolve a tiny network that learns the XOR truth table, plus a milestone-stats chart of best score and topology growth at the milestone generations returned by `evolveDir`.                                         | `./xor_classification/run.sh`                      |
+| [🧠 XOR](xor_classification/README.md)                    | 📊 supervised | The same problem with its data in a file. Every run carries on from the champion of the last one, and draws what the network answers between the four rows.                                                                                               | `cargo run --release --example xor_classification` |
 | [🎢 Cart-Pole](cart_pole/README.md)                       | 🎮 agent      | Evolve a controller that balances an inverted pole on a moving cart, render the run as an SVG strip, and chart the `evolverl_milestone` stats (best score, neuron / synapse counts) at each milestone generation.                                         | `./cart_pole/run.sh`                               |
 | [🚀 Lunar Lander](lunar_lander/README.md)                 | 🎮 agent      | Evolve a controller that lands a 2D lunar lander softly on a marked pad with limited fuel, plus a milestone-stats chart of best score and topology growth at the `evolverl_milestone` generations emitted by `evolveRL`.                                  | `./lunar_lander/run.sh`                            |
 | [🚗 Mountain Car](mountain_car/README.md)                 | 🎮 agent      | Evolve a swing-up controller that drives an under-powered car up a sinusoidal hill to the goal flag.                                                                                                                                                      | `./mountain_car/run.sh`                            |
@@ -343,8 +344,9 @@ running the code locally.
 
 ![XOR decision boundary — a 2D scatter of the four XOR truth-table points overlaid on the champion network's learnt decision surface](docs/screenshots/xor_decision_boundary.svg)
 
-The champion network's learnt decision surface, sampled across the unit square. The four XOR
-truth-table points sit on opposite corners of the boundary.
+What the champion answers to every input from 0 to 1, after five runs that each carried on from the
+last one. It learned only the four corners; the rest is its own guess. See
+[xor_classification/README.md](xor_classification/README.md).
 
 ### 🎢 Cart-Pole — balancing run
 

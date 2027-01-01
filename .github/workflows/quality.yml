@@ -164,6 +164,9 @@ jobs:
       - name: Run Getting Started
         run: cargo run --locked --release --example getting_started
 
+      - name: Run XOR
+        run: cargo run --locked --release --example xor_classification
+
       - name: Run Ockham Pruning
         run: cargo run --locked --release --example ockham_pruning
 
