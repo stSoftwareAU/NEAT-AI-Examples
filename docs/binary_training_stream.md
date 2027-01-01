@@ -146,6 +146,7 @@ to them.
 ## 🔗 See also
 
 - [`common/synthetic_data.ts`](../common/synthetic_data.ts) — the shared Float32-record writer.
+- [`common/training_data.rs`](../common/training_data.rs) — the writer that the Rust examples share.
 - [`xor_classification/xor_classification.rs`](../xor_classification/xor_classification.rs) — writes
   four records in the identical format, in a few lines of Rust.
 - [`mnist_classification/mnist_classification.ts`](../mnist_classification/mnist_classification.ts)

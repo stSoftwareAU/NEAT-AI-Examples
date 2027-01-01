@@ -178,6 +178,10 @@ full rationale is one click away.
 
 ### Removed
 
+- `synthetic_synapse/synthetic_synapse_example.ts`, its `svg.ts`, its benchmark and its 20 tests.
+  The Rust program's two tests, and the tests of NEAT-AI and NEAT-AI-core, replace them. Nothing
+  else used `common/feed_forward_network.ts`, or `writeBinaryDataset` and `generateNetworkDataset`
+  of `common/synthetic_data.ts`, so they are gone too (#933).
 - `adaptive_mutation/adaptive_mutation.ts`, its `classification_task.ts` and `svg.ts`, and their 46
   tests. The Rust program's five tests replace them (#933).
 - `neuron_pruning/neuron_pruning.ts`, its `svg.ts` and its 29 tests. The Rust program's three tests

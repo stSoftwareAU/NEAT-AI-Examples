@@ -1,10 +1,9 @@
 /**
  * Shared builder for large, deterministic NEAT creatures.
  *
- * Several planned demos (discovery-at-scale, synthetic synapse pruning,
- * adaptive mutation, neuron pruning — see issue #75) need a consistent way
- * to spawn realistically-sized creatures with hundreds of hidden neurons and
- * thousands of synapses. `buildLargeCreature(opts)` returns such a creature
+ * Discovery at scale and some tests need realistically-sized creatures with
+ * hundreds of hidden neurons and thousands of synapses (see issue #75).
+ * `buildLargeCreature(opts)` returns such a creature
  * deterministically — the same seed and options produce a byte-identical
  * `Creature` across machines, because the construction is driven by the
  * shared seeded PRNG in `common/deterministic_random.ts`.
