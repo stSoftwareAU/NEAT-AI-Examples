@@ -187,7 +187,7 @@ mod tests {
     }
 
     /// Plays an episode, pushing to the right wherever `right` says so. Gives the sum of
-    /// the rewards too.
+    /// the rewards too. What the network gets to see is always where the cart is.
     fn episode(seed: u32, right: impl Fn(&[f32]) -> bool) -> (Balance, f64) {
         let (mut game, mut seen, mut total) = (Balance::new(), [0.0; 4], 0.0);
         game.reset(seed, &mut seen).expect("it starts");
@@ -195,6 +195,13 @@ mod tests {
             let output = if right(&seen) { 1.0 } else { -1.0 };
             let step = game.step(&[output], &mut seen).expect("a step");
             total += step.reward;
+            let Cart {
+                place,
+                speed,
+                lean,
+                fall,
+            } = game.cart;
+            assert_eq!(seen, [place, speed, lean, fall].map(|number| number as f32));
             if step.terminated {
                 break;
             }
@@ -217,6 +224,26 @@ mod tests {
             } = episode(seed, always).0.seen[0];
             let start = [place, speed, lean, fall];
             assert!(start.iter().all(|number| number.abs() <= 0.1), "{start:?}");
+        }
+    }
+
+    #[test]
+    fn a_gust_comes_in_three_steps_of_ten_from_either_side() {
+        let (mut left, mut right, mut all) = (0, 0, 0);
+        for seed in 0..200 {
+            let game = episode(seed, |_| true).0;
+            for step in game.seen.windows(2) {
+                let after = |force| step[0].after(force) == step[1];
+                let (gust_left, gust_right) = (after(PUSH - WIND), after(PUSH + WIND));
+                assert!(gust_left || gust_right || after(PUSH), "{step:?}");
+                left += u32::from(gust_left);
+                right += u32::from(gust_right);
+                all += 1;
+            }
+        }
+        for gusts in [left, right] {
+            let share = f64::from(gusts) / f64::from(all);
+            assert!((0.12..0.18).contains(&share), "{share}");
         }
     }
 

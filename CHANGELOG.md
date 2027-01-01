@@ -187,6 +187,8 @@ full rationale is one click away.
 
 ### Removed
 
+- `cart_pole/cart_pole.ts`, `physics.ts`, `svg.ts` and their 41 tests. The Rust program's nine tests
+  and those of `common/film.rs` replace them (#933).
 - `discovery_at_scale/discovery_at_scale.ts`, its `svg.ts`, its benchmark and its 27 tests. The Rust
   program's four tests replace them. Nothing else used `common/synthetic_data.ts`, so it is gone
   too, with its 8 tests (#933).

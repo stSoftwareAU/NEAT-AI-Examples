@@ -1,7 +1,7 @@
 /**
  * Shared episode-rollout helper for NEAT-AI agent examples.
  *
- * Every agent example (`cart_pole`, `snake_game`, `mountain_car`,
+ * Every agent example (`snake_game`, `mountain_car`,
  * `lunar_lander`, `maze_navigation`, …) reimplements the same loop:
  *
  *   for (let i = 0; i < maxSteps; i++) {
