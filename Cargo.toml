@@ -10,7 +10,7 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
-neat-ai = { git = "https://github.com/stSoftwareAU/NEAT-AI", tag = "v9.1.212" }
+neat-ai = { git = "https://github.com/stSoftwareAU/NEAT-AI", tag = "v9.1.214" }
 
 [lints.rust]
 missing_docs = "deny"
