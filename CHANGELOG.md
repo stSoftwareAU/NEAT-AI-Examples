@@ -15,6 +15,11 @@ full rationale is one click away.
   closes it once the advisory no longer applies (#954).
 - The jobs that hold a secret or a write token in `quality.yml`, `deno-security-update.yml` and
   `deno-audit.yml` first bring the runner's Ubuntu packages up to their security fixes (#955).
+- `getting_started/` is a Rust program, the first of the examples to move. Run it with
+  `cargo run --release --example getting_started`. It needs only Rust and this repository; its
+  `run.sh` is gone (#931).
+- A Cargo workspace pinned to a NEAT-AI release, and a CI job in `quality.yml` that checks, tests
+  and runs the Rust examples (#931).
 - `common/ensure_neat_ai_library.sh` — every runner now finds or builds NEAT-AI's own Rust library,
   `libneat_ai`, and stops with instructions when it is missing (#944).
 - A CI job in `quality.yml` that builds `libneat_ai` once, from the NEAT-AI release `deno.json`

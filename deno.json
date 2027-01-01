@@ -11,7 +11,8 @@
     "NEAT-AI-scorer",
     "NEAT-AI-core",
     "NEAT-AI-Backpropagation",
-    ".coverage"
+    ".coverage",
+    "target"
   ],
   "minimumDependencyAge": {
     "age": "P1D",
@@ -47,7 +48,8 @@
       "NEAT-AI-scorer",
       "NEAT-AI-core",
       "NEAT-AI-Backpropagation",
-      ".coverage"
+      ".coverage",
+      "target"
     ]
   }
 }
