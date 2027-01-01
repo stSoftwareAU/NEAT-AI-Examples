@@ -1,12 +1,12 @@
 ## Summary
 
 Before: CI installed whatever the newest Deno 2.x was at run time, because the shared
-[`setup-deno-env`](../../../.github/actions/setup-deno-env/action.yml) action passed
-`deno-version: v2.x`. Two runs of the same commit could use different Deno releases.
+`setup-deno-env` action passed `deno-version: v2.x`. Two runs of the same commit could use different
+Deno releases.
 
-After: CI installs exactly Deno 2.9.9, read from [`.deno-version`](../../../.deno-version) at the
-repository root, the same file hosts read. Moving to a new Deno is a one-line change. This is phase
-0 ("freeze") of the Deno migration.
+After: CI installs exactly Deno 2.9.9, read from `.deno-version` at the repository root, the same
+file hosts read. Moving to a new Deno is a one-line change. This is phase 0 ("freeze") of the Deno
+migration.
 
 ## What changed
 

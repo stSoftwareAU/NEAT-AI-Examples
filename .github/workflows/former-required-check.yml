@@ -1,0 +1,24 @@
+# Does nothing. The branch rules of Develop still ask for a check with the name
+# of this job, from the time when it updated Deno's dependencies (#934). Until
+# an administrator takes the name out of the rules, no pull request could merge
+# without it. Delete this file then.
+name: Former required check
+
+on:
+  pull_request:
+    # Draft PRs are work in progress (owner, 2026-10-23): CI runs
+    # once, when the PR is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [Develop]
+
+permissions: {}
+
+jobs:
+  former:
+    if: ${{ !github.event.pull_request.draft }}
+    name: Auto-bump Deno dependencies on PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say that there is nothing to do
+        run: echo "Cargo's dependencies are updated by cargo-upgrade.yml."

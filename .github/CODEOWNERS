@@ -5,10 +5,9 @@
 # branch-protection rule is enabled on the default branch (Develop). This
 # closes the poisoned-pipeline / secret-exfiltration path where a workflow
 # edit runs with privileged secrets the moment CI fires — before a human
-# necessarily notices the workflow diff. The workflows here reference
-# secrets beyond the default GITHUB_TOKEN: the write-capable ACTIONS_PUSH
-# PAT (deno-security-update.yml, deno-outdated.yml) and CODECOV_TOKEN
-# (quality.yml).
+# necessarily notices the workflow diff. One workflow here references a
+# secret beyond the default GITHUB_TOKEN: the write-capable ACTIONS_PUSH
+# PAT (cargo-upgrade.yml).
 #
 # Owner teams MUST have write (push) access to this repository, otherwise
 # GitHub silently ignores the rule. @stSoftwareAU/developers is the
@@ -29,8 +28,7 @@
 /.github/CODEOWNERS  @stSoftwareAU/developers
 
 # Supply-chain scripts — same blast radius as the workflows that run them.
-/bump-deps.sh  @stSoftwareAU/developers
-/bump_deps.ts  @stSoftwareAU/developers
+/scripts/      @stSoftwareAU/developers
 /quality.sh    @stSoftwareAU/developers
 # The checks that guard the workflows above.
 /checks/       @stSoftwareAU/developers

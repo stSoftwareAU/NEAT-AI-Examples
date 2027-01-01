@@ -1,0 +1,72 @@
+# Once a week, moves the examples to NEAT-AI's newest release and its crates to
+# their newest compatible versions, and raises that as a pull request. The
+# checks judge it like any other.
+#
+# The commits of NEAT-AI-Ockham and the scorer in Cargo.toml are moved by hand:
+# the scorer's must be the one that NEAT-AI takes.
+name: Cargo Dependency Updates
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  CARGO_EDIT_VERSION: "0.13.6"
+
+concurrency:
+  group: cargo-upgrade
+  cancel-in-progress: true
+
+jobs:
+  upgrade:
+    name: Upgrade Cargo dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: Develop
+          persist-credentials: false
+
+      - name: Verify Ubuntu advisory package floors
+        id: ubuntu_security_floors
+        timeout-minutes: 4
+        shell: bash
+        run: bash .github/scripts/ensure-ubuntu-security-floors.sh
+
+      # rust-toolchain.toml names the release.
+      - name: Install the Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Install cargo-edit
+        uses: taiki-e/install-action@7a79fe8c3a13344501c80d99cae481c1c9085912 # v2.81.10
+        with:
+          tool: cargo-edit@${{ env.CARGO_EDIT_VERSION }}
+
+      # A version from crates.io waits until it is 24 hours old. NEAT-AI's own
+      # releases don't wait: a release is how a fix gets here.
+      - name: Move NEAT-AI and the crates
+        run: |
+          set -euo pipefail
+          ./scripts/family-pins.sh
+          cp Cargo.lock "$RUNNER_TEMP/Cargo.lock.before"
+          cargo upgrade --incompatible=ignore --pinned=ignore
+          cargo update
+          ./scripts/family-pins.sh --hold-fresh "$RUNNER_TEMP/Cargo.lock.before"
+          git diff --stat -- Cargo.toml checks/Cargo.toml Cargo.lock
+
+      - name: Create pull request
+        uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v7
+        with:
+          token: ${{ secrets.ACTIONS_PUSH || secrets.GITHUB_TOKEN }}
+          commit-message: "🪒 update Cargo dependencies"
+          title: "🪒 update Cargo dependencies"
+          branch: chore/cargo-upgrade
+          base: Develop
+          body: "Automated weekly update of NEAT-AI and the other Cargo dependencies. CI decides."

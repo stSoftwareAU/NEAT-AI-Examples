@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Quality Assurance Script
 #
-# This script runs linting, formatting checks, unit tests, and all
+# This script checks the format, runs the lints and the tests, and runs the
 # example programs to verify they work correctly. It should be run
 # before committing changes to ensure the examples remain functional.
 
@@ -39,22 +39,6 @@ run_example() {
   fi
 }
 
-# --- Formatting ---
-echo "----------------------------------------"
-echo "Running: Deno Format"
-echo "----------------------------------------"
-
-if deno fmt; then
-  echo ""
-  echo "SUCCESS: Deno Format"
-  echo ""
-else
-  echo ""
-  echo "FAILED: Deno Format"
-  echo ""
-  FAILED=1
-fi
-
 # --- Bash Syntax ---
 # Parses every committed shell script with `bash -n` (Issue #768), the
 # same gate the ShellCheck workflow runs on pull requests.
@@ -69,25 +53,6 @@ if ./quality/bash_syntax.sh; then
 else
   echo ""
   echo "FAILED: Bash Syntax"
-  echo ""
-  FAILED=1
-fi
-
-# --- Deno Pin ---
-# Every setup-deno step reads `.deno-version`, which holds one exact
-# 2.9.x release. The checker is NEAT-AI-core's canonical copy
-# (NEAT-AI-core#1059); never edit it here.
-echo "----------------------------------------"
-echo "Running: Deno Pin"
-echo "----------------------------------------"
-
-if ./scripts/check-deno-pin.sh; then
-  echo ""
-  echo "SUCCESS: Deno Pin"
-  echo ""
-else
-  echo ""
-  echo "FAILED: Deno Pin"
   echo ""
   FAILED=1
 fi
@@ -135,66 +100,6 @@ repository_checks() {
     cargo test --locked --package neat-ai-examples-checks
 }
 run_example "Repository checks" repository_checks
-
-# --- Linting ---
-echo "----------------------------------------"
-echo "Running: Deno Lint"
-echo "----------------------------------------"
-
-if deno lint; then
-  echo ""
-  echo "SUCCESS: Deno Lint"
-  echo ""
-else
-  echo ""
-  echo "FAILED: Deno Lint"
-  echo ""
-  FAILED=1
-fi
-
-# --- Type Checking ---
-echo "----------------------------------------"
-echo "Running: Deno Type Check"
-echo "----------------------------------------"
-
-if deno check ./**/*.ts; then
-  echo ""
-  echo "SUCCESS: Deno Type Check"
-  echo ""
-else
-  echo ""
-  echo "FAILED: Deno Type Check"
-  echo ""
-  FAILED=1
-fi
-
-# --- Unit Tests ---
-echo "----------------------------------------"
-echo "Running: Unit Tests"
-echo "----------------------------------------"
-
-DENO_TEST_FLAGS=(
-  --frozen
-  --no-check
-  --allow-read
-  --allow-write
-  --allow-env
-  --allow-net
-  --allow-run="bash,git,deno"
-  # Quiet on success; failures still print in full (#885).
-  --reporter=dot
-)
-
-if deno test --parallel "${DENO_TEST_FLAGS[@]}"; then
-  echo ""
-  echo "SUCCESS: Unit Tests"
-  echo ""
-else
-  echo ""
-  echo "FAILED: Unit Tests"
-  echo ""
-  FAILED=1
-fi
 
 # Summary
 echo "================================================"

@@ -8,9 +8,8 @@ the workflow deliberately carries no cron — "never as scheduled bot noise" (#3
 when an advisory (CVE) lands against a pin that is already current, nothing proactively raises a
 fix, so the team had to notice it manually.
 
-This PR adds [`.github/workflows/deno-audit.yml`](../../../.github/workflows/deno-audit.yml), a
-**security-only** channel that is distinct from routine version churn so the maintainers' "no
-scheduled bump noise" stance is preserved:
+This PR adds `.github/workflows/deno-audit.yml`, a **security-only** channel that is distinct from
+routine version churn so the maintainers' "no scheduled bump noise" stance is preserved:
 
 - Runs `deno audit` on a weekly cron (and on demand via `workflow_dispatch`).
 - The channel is **advisory-driven** — a clean audit produces no PR and no issue, so it does not

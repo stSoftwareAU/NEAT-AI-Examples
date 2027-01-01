@@ -19,13 +19,12 @@ that the runner itself grows its seed with `evolveDir`'s ordinary random mutatio
 #207 / #208 rule) rather than calling `Creature.discoveryDir(...)`, so the contrast frames the
 measured run instead of misdescribing it.
 
-A new [`discovery_readme_framing_test.ts`](../../../discovery_readme_framing_test.ts) enforces the
-framing so the next rewrite cannot silently drop it again, and the four
-[`docs/neat_ai_feature_audit.md`](../../neat_ai_feature_audit.md) rows that recorded the gap (the
-Error-Guided Structural Evolution and GPU-Accelerated Discovery capability rows, plus the register
-rows for both examples) are flipped to ✅ Resolved. The two matching "phrasings to fix" rows,
-reporter point 3, and the regression note are updated for the same reason — leaving them would make
-the audit contradict its own resolved rows.
+A new `discovery_readme_framing_test.ts` enforces the framing so the next rewrite cannot silently
+drop it again, and the four [`docs/neat_ai_feature_audit.md`](../../neat_ai_feature_audit.md) rows
+that recorded the gap (the Error-Guided Structural Evolution and GPU-Accelerated Discovery
+capability rows, plus the register rows for both examples) are flipped to ✅ Resolved. The two
+matching "phrasings to fix" rows, reporter point 3, and the regression note are updated for the same
+reason — leaving them would make the audit contradict its own resolved rows.
 
 Closes #797.
 

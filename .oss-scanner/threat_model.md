@@ -23,7 +23,8 @@ Most important:
 - `mnist_classification/digits.rs`: the digest check, the `.part` file and the parser of the IDX
   format; a bypass that lets unverified bytes through matters;
 - SVG emitters, since some of the SVGs are committed and rendered on GitHub;
-- `bump_deps.ts` and `.github/workflows/`, which update dependencies with CI credentials.
+- `.github/workflows/`, above all `cargo-upgrade.yml`, and `scripts/family-pins.sh`, which update
+  the dependencies with CI credentials.
 
 Lower priority: the training logic and simulators inside each example directory (numeric code on
 local data) and `docs/` prose. NEAT-AI itself lives in a separate repository; report library bugs
@@ -31,10 +32,11 @@ only through how these examples call it.
 
 ## How to exercise it
 
-From `/src`: `deno test --frozen --no-check -A --reporter=dot` runs the repository's checks on its
-documents and workflows, and `deno check .` type-checks them. The examples and their tests are in
-Rust (`cargo test --locked --release --all-targets`, `cargo run --release --example <name>`);
-`quality.sh` lists them all. The image has no Rust toolchain, so read the examples there.
+From `/src`: `cargo test --locked --workspace --all-targets` runs the tests of the examples and the
+repository's checks on its documents and workflows, and
+`cargo run --locked --release --example
+<name>` runs one example. `quality.sh` lists them all. Of
+these, `mnist_classification` downloads its data and so can't run offline.
 
 ## How you rate severity
 

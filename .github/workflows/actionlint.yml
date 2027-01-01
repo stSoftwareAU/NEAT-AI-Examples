@@ -70,12 +70,10 @@ jobs:
 
       # Pin actionlint to an exact release AND to the SHA-256 of that
       # release's asset: a release asset is mutable, so the version alone
-      # does not fix which bytes arrive (Issue #748). The deno-outdated
-      # bot does not bump non-Deno CI tools, so bumps here are manual —
-      # raise the version and the digest together (take the digest from
-      # the upstream `actionlint_<version>_checksums.txt`), and allow the
-      # project quarantine window (`VIBE_BUMP_QUARANTINE_HOURS`, default
-      # 24h) to elapse after the new release before merging.
+      # does not fix which bytes arrive (Issue #748). Nothing bumps this
+      # tool by itself: raise the version and the digest together (take the
+      # digest from the upstream `actionlint_<version>_checksums.txt`), and
+      # let a new release be 24 hours old before merging.
       - name: Install actionlint
         run: |
           set -euo pipefail

@@ -1,0 +1,51 @@
+# Looks in the RustSec database for known problems in the crates that
+# Cargo.lock names. The weekly run finds an advisory that came out after the
+# last merge. `cargo-advisory-tracking.yml` keeps an issue for each.
+name: Cargo Audit
+
+on:
+  pull_request:
+    # Draft PRs are work in progress (owner, 2026-10-23): CI runs
+    # once, when the PR is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: ["**"]
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit the locked crates
+    needs: changes
+    if: (!cancelled() && needs.changes.outputs.changed != 'false') && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      # A finished program, so nothing is compiled.
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@7a79fe8c3a13344501c80d99cae481c1c9085912 # v2.81.10
+        with:
+          tool: cargo-audit@0.22.2
+
+      - name: Audit Cargo.lock
+        run: cargo audit
+
+  # Classifies the changed paths for the gate above (Issue #888), through the
+  # job every gated workflow shares (Issue #924).
+  changes:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    uses: ./.github/workflows/detect-changes.yml
+    with:
+      mode: code

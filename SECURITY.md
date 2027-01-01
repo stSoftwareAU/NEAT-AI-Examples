@@ -17,41 +17,29 @@ we investigate and remediate.
 
 ## 🚑 Emergency dependency-bump procedure
 
-Dependency bumps normally pass through a 24-hour supply-chain quarantine window (see
-[`bump-deps.sh`](bump-deps.sh) and the `VIBE_BUMP_QUARANTINE_HOURS` override it documents). When a
-security fix must land faster than that window allows, fast-track it as follows:
+The weekly update ([`cargo-upgrade.yml`](.github/workflows/cargo-upgrade.yml)) leaves out every
+version from crates.io that has been public for less than 24 hours. A security fix need not wait for
+that. Update the one crate by hand, to the version that the advisory names:
 
 ```bash
-# Skip the quarantine window for this run, then bump and verify.
-VIBE_BUMP_QUARANTINE_HOURS=0 ./bump-deps.sh
+cargo update --package <crate> --precise <fixed version>
 ./quality.sh
 ```
 
-Review the resulting `deno.json` / `deno.lock` diff, confirm `./quality.sh` passes, then commit and
-merge. Use the `VIBE_BUMP_QUARANTINE_HOURS=0` override **only** for a genuine security fast-track;
-routine bumps must respect the default 24-hour quarantine.
-
-### Auditable CI fast-lane
-
-The same override is exposed as a manual **workflow_dispatch** input on the
-[`Deno Dependency Auto-Bump`](.github/workflows/deno-outdated.yml) workflow, so the bypass is logged
-against a run rather than improvised. Trigger it from the Actions tab (or `gh workflow run`) and set
-`quarantine_hours` to `0`:
+Look at what changed in `Cargo.lock`, then raise a pull request with only that change, and name the
+advisory in it. A fix in NEAT-AI itself never waits. This moves `Cargo.toml` and `Cargo.lock` to its
+newest release:
 
 ```bash
-# Dispatch the auto-bump workflow on a branch with the quarantine window zeroed.
-gh workflow run deno-outdated.yml --ref <branch> -f quarantine_hours=0
+./scripts/family-pins.sh
 ```
-
-The input defaults to `24`, so an ordinary dispatch keeps the full quarantine; only an explicit `0`
-opens the fast-lane, and the chosen value is recorded in the run for audit.
 
 ```mermaid
 flowchart LR
     R["🚨 Suspected issue"] --> C["📣 Email service@stsoftware.com.au"]
-    C --> Q["🚑 VIBE_BUMP_QUARANTINE_HOURS=0 ./bump-deps.sh"]
+    C --> Q["🚑 Update the one crate"]
     Q --> V["✅ ./quality.sh passes"]
-    V --> M["🔀 Commit & merge fix"]
+    V --> M["🔀 Pull request with the fix"]
 
     style R fill:#f8d7da,stroke:#dc3545,color:#333
     style C fill:#fff3cd,stroke:#f5a623,color:#333
@@ -63,5 +51,5 @@ flowchart LR
 ## 🔗 Related documents
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) — contribution workflow and the quality gate.
-- [bump-deps.sh](bump-deps.sh) — supply-chain-aware dependency updater and quarantine knob.
+- [README.md](README.md#dependency-updates) — how dependencies are updated and audited.
 - [AGENTS.md](AGENTS.md) — guidelines for humans and AI agents.

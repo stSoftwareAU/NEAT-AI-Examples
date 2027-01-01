@@ -270,8 +270,7 @@ fn the_quality_gate_waits_for_every_other_job() {
     let needs = list(&gate["needs"]);
     let script = steps_of(gate)[0].run();
     for (id, _) in &jobs {
-        // Coverage is only for information.
-        if ["quality", "coverage-upload"].contains(id) {
+        if *id == "quality" {
             continue;
         }
         assert!(needs.contains(id), "the gate does not wait for '{id}'");
@@ -314,5 +313,37 @@ fn cargo_builds_the_branch_that_the_run_started_on_without_a_cache() {
         for step in checkouts(steps) {
             assert!(step.yaml["with"]["ref"].is_badvalue(), "{id}");
         }
+    }
+}
+
+#[test]
+fn the_locked_crates_are_audited_every_week_and_for_every_pull_request() {
+    let document = workflow("cargo-audit.yml");
+    let on = &document["on"];
+    assert!(on["schedule"][0]["cron"].as_str().is_some());
+    assert_eq!(list(&on["pull_request"]["branches"]), ["**"]);
+    let audits = |step: &Step| step.run() == "cargo audit";
+    assert!(all_steps(&document).iter().any(audits));
+}
+
+#[test]
+fn the_weekly_update_moves_neat_ai_and_holds_back_what_is_new_on_crates_io() {
+    let document = workflow("cargo-upgrade.yml");
+    assert!(document["on"]["schedule"][0]["cron"].as_str().is_some());
+    let script: String = all_steps(&document).iter().map(|step| step.run()).collect();
+    let moves = script.find("./scripts/family-pins.sh\n").expect("NEAT-AI");
+    let updates = script.find("cargo update\n").expect("the other crates");
+    let holds = script.find("./scripts/family-pins.sh --hold-fresh ");
+    let holds = holds.expect("the 24 hours");
+    assert!(moves < updates && updates < holds);
+}
+
+#[test]
+fn no_workflow_needs_deno() {
+    // The branch rules still ask for this job's old name.
+    let old_name = "former-required-check.yml";
+    for Document { path, .. } in documents() {
+        let text = neat_ai_examples_checks::read(&path).to_lowercase();
+        assert!(!text.contains("deno") || path.ends_with(old_name), "{path}");
     }
 }

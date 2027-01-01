@@ -59,12 +59,15 @@ pub fn without_strict_mode(document: &Yaml) -> Vec<String> {
 }
 
 /// Downloads that do not go through [`INSTALLER`] with a digest in the step. A
-/// release can be replaced under the same version number.
+/// release can be replaced under the same version number. What goes straight to
+/// `jq` is data to read, not a program.
 pub fn unverified_downloads(document: &Yaml) -> Vec<String> {
     let (download, digest) = (regex(r"\b(curl|wget)\b"), regex(r"\b[0-9a-f]{64}\b"));
+    let read = regex(r"\bcurl\b[^|;&\n]*\|\s*jq\b");
     places(all_steps(document).into_iter().filter(|step| {
         let run = step.run();
-        download.is_match(run) && !(run.contains(INSTALLER) && digest.is_match(run))
+        let verified = run.contains(INSTALLER) && digest.is_match(run);
+        !verified && download.is_match(&read.replace_all(run, ""))
     }))
 }
 
@@ -97,7 +100,7 @@ pub fn expressions_in_scripts(document: &Yaml) -> Vec<String> {
 pub fn runs_pull_request_code(step: &Step) -> bool {
     let run = step.run();
     step.uses().starts_with("./")
-        || ["cargo ", "quality.sh", "bump-deps.sh", "deno test"]
+        || ["cargo ", "quality.sh"]
             .iter()
             .any(|command| run.contains(command))
 }
@@ -308,10 +311,12 @@ runs:
       - {{ name: No digest, run: \"curl https://example.test/sums -o s; {INSTALLER} x $(cat s) tool\" }}
       - {{ name: Digest, run: \"{INSTALLER} https://example.test/curl {digest} tool\" }}
       - {{ name: No download, run: cargo test }}
+      - {{ name: Data, run: \"curl https://example.test/list |\\n  jq .name\" }}
+      - {{ name: Both, run: \"curl https://example.test/list | jq .name; curl https://example.test/a -o a\" }}
 "
         )));
-        let expected =
-            ["By hand", "Wget", "No digest"].map(|name| format!("job 'lint' step '{name}'"));
+        let expected = ["By hand", "Wget", "No digest", "Both"]
+            .map(|name| format!("job 'lint' step '{name}'"));
         assert_eq!(found, expected);
     }
 

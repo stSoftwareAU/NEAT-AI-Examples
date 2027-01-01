@@ -1,12 +1,11 @@
 ## Summary
 
 Extracted the copy-pasted Deno environment setup into one local composite action,
-[`.github/actions/setup-deno-env`](../../../.github/actions/setup-deno-env/action.yml). The
-`denoland/setup-deno` call — and, in `quality.yml`, the identical `actions/cache` +
-`deno install --frozen` block — was duplicated across six job definitions in four workflows, so the
-Deno version policy, the cache key recipe, and two manually-bumped SHA pins each had six edit sites.
-Drift between copies failed nothing: a job quietly caching differently, or lagging a pin, was
-invisible. Closes #682.
+`.github/actions/setup-deno-env`. The `denoland/setup-deno` call — and, in `quality.yml`, the
+identical `actions/cache` + `deno install --frozen` block — was duplicated across six job
+definitions in four workflows, so the Deno version policy, the cache key recipe, and two
+manually-bumped SHA pins each had six edit sites. Drift between copies failed nothing: a job quietly
+caching differently, or lagging a pin, was invisible. Closes #682.
 
 The action takes two inputs:
 

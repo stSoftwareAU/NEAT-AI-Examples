@@ -1,16 +1,13 @@
 ## Summary
 
 Before: this repository checked its Deno pin with its own tests, the "deno pin" tests in
-[`.github/workflow_pin_policy_test.ts`](../../../.github/workflow_pin_policy_test.ts), their
-`unpinnedDenoSetups()` helper and a pin test in
-[`.github/setup_deno_env_action_test.ts`](../../../.github/setup_deno_env_action_test.ts). Each
-NEAT-AI family repository wrote the same rules again, so they could drift.
+`.github/workflow_pin_policy_test.ts`, their `unpinnedDenoSetups()` helper and a pin test in
+`.github/setup_deno_env_action_test.ts`. Each NEAT-AI family repository wrote the same rules again,
+so they could drift.
 
-After: the check is NEAT-AI-core's canonical
-[`scripts/check-deno-pin.sh`](../../../scripts/check-deno-pin.sh), copied here byte-for-byte and run
-by [`quality.sh`](../../../quality.sh) and, in CI, by
-[`.github/deno_pin_check_test.ts`](../../../.github/deno_pin_check_test.ts). A Deno upgrade or a
-change to the rules is made once, in NEAT-AI-core (NEAT-AI-core#1059).
+After: the check is NEAT-AI-core's canonical `scripts/check-deno-pin.sh`, copied here byte-for-byte
+and run by [`quality.sh`](../../../quality.sh) and, in CI, by `.github/deno_pin_check_test.ts`. A
+Deno upgrade or a change to the rules is made once, in NEAT-AI-core (NEAT-AI-core#1059).
 
 ## What changed
 

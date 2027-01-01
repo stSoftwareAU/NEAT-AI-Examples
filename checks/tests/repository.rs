@@ -77,6 +77,7 @@ fn a_change_to_what_ci_runs_needs_an_owners_review() {
         "/.github/scripts/",
         "/.github/CODEOWNERS",
         "/checks/",
+        "/scripts/",
         "/quality.sh",
         "/Cargo.toml",
         "/Cargo.lock",
@@ -86,6 +87,15 @@ fn a_change_to_what_ci_runs_needs_an_owners_review() {
         let path = root().join(path.trim_start_matches('/'));
         assert!(path.exists(), "{} is gone", path.display());
     }
+}
+
+#[test]
+fn the_scanners_image_has_the_release_of_rust_that_the_examples_use() {
+    let toolchain = read("rust-toolchain.toml");
+    let release = Regex::new(r#"channel = "([0-9.]+)""#).unwrap();
+    let release = &release.captures(&toolchain).expect("a release")[1];
+    let image = format!("FROM rust:{release}-");
+    assert!(read(".oss-scanner/Dockerfile").contains(&image));
 }
 
 #[test]
@@ -115,6 +125,8 @@ fn the_security_policy_says_whom_to_tell() {
     let text = read("SECURITY.md").to_lowercase();
     assert!(text.contains("service@stsoftware.com.au"));
     assert!(text.contains("vulnerab"));
+    // How to bring in a fix before the weekly update would.
+    assert!(text.contains("cargo update --package"));
 }
 
 #[test]

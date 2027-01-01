@@ -6,7 +6,6 @@
 
 [![Quality Check](https://github.com/stSoftwareAU/NEAT-AI-Examples/actions/workflows/quality.yml/badge.svg?event=pull_request)](https://github.com/stSoftwareAU/NEAT-AI-Examples/actions/workflows/quality.yml)
 [![Licence](https://img.shields.io/badge/licence-Apache%202.0-blue.svg)](LICENSE)
-[![Deno](https://img.shields.io/badge/Deno-2.x-black?logo=deno)](https://deno.land/)
 
 Worked examples for [`NEAT-AI`](https://github.com/stSoftwareAU/NEAT-AI), a library that builds
 neural networks by evolution. NEAT stands for **NeuroEvolution of Augmenting Topologies**, the
@@ -508,13 +507,11 @@ the examples share:
 
 ## 📋 Prerequisites
 
-- [Rust](https://rustup.rs/) (stable) and this repository. Cargo fetches and builds NEAT-AI.
-- To change something here, [Deno](https://deno.land/) too. The repository's checks of its
-  documents, scripts and workflows are written for it. No example needs it.
+[Rust](https://rustup.rs/) (stable) and this repository. Cargo fetches and builds NEAT-AI.
 
 ## ✅ Quality Check
 
-Run linting, formatting, type checks, unit tests, and every example end-to-end:
+Check the format, run the lints and the tests, and run every example:
 
 ```bash
 ./quality.sh
@@ -522,44 +519,25 @@ Run linting, formatting, type checks, unit tests, and every example end-to-end:
 
 ```mermaid
 flowchart LR
-    BASH["🐚 Bash Syntax<br/>quality/bash_syntax.sh"]
-    PIN["📌 Deno Pin<br/>scripts/check-deno-pin.sh"]
-    LINT["🔎 Lint<br/>deno lint"]
-    FMT["✨ Format Check<br/>deno fmt --check"]
-    CHECK["🧐 Type Check<br/>deno check"]
-    TEST["🧪 Unit Tests<br/>deno test"]
-    EX["🚀 Rust Examples<br/>cargo test and cargo run"]
-    PASS["✅ All Passed"]
+    BASH["🐚 Bash syntax<br/>quality/bash_syntax.sh"]
+    EX["🚀 Rust examples<br/>format, lints, tests, cargo run"]
+    REPO["📋 Repository checks<br/>documents, scripts, workflows"]
+    PASS["✅ All passed"]
     FAIL["❌ Failed"]
 
-    BASH -->|pass| PIN
-    PIN -->|pass| LINT
-    LINT -->|pass| FMT
-    FMT -->|pass| CHECK
-    CHECK -->|pass| TEST
-    TEST -->|pass| EX
-    EX -->|pass| PASS
-    BASH -->|fail| FAIL
-    PIN -->|fail| FAIL
-    LINT -->|fail| FAIL
-    FMT -->|fail| FAIL
-    CHECK -->|fail| FAIL
-    TEST -->|fail| FAIL
-    EX -->|fail| FAIL
+    BASH --> EX --> REPO
+    REPO -->|every part passed| PASS
+    REPO -->|any part failed| FAIL
 
     style BASH fill:#34495e,stroke:#333,color:#fff
-    style PIN fill:#7f8c8d,stroke:#333,color:#fff
-    style LINT fill:#3498db,stroke:#333,color:#fff
-    style FMT fill:#9b59b6,stroke:#333,color:#fff
-    style CHECK fill:#f39c12,stroke:#333,color:#fff
-    style TEST fill:#e67e22,stroke:#333,color:#fff
     style EX fill:#1abc9c,stroke:#333,color:#fff
+    style REPO fill:#3498db,stroke:#333,color:#fff
     style PASS fill:#2ecc71,stroke:#333,color:#fff
     style FAIL fill:#e74c3c,stroke:#333,color:#fff
 ```
 
 A GitHub Actions workflow ([`.github/workflows/quality.yml`](.github/workflows/quality.yml)) runs
-the same pipeline on every push and pull request to `Develop`. Failing checks block merges.
+the same checks on every pull request. Failing checks block merges.
 
 ### Bash syntax gate
 
@@ -573,110 +551,27 @@ gates are needed. The script takes an optional root directory argument and fails
 is missing or the scan finds no scripts at all, so a broken discovery pattern can never report a
 vacuous pass.
 
-### Deno pin
+### Repository checks
 
-The whole NEAT-AI family installs one Deno release, pinned in NEAT-AI-core's `.deno-version`. This
-repository carries byte-for-byte copies of that file and of NEAT-AI-core's checker,
-[`scripts/check-deno-pin.sh`](scripts/check-deno-pin.sh). The checker fails when `.deno-version` is
-not one exact 2.9.x release, or when a `denoland/setup-deno` step in a workflow or local composite
-action does not read `deno-version-file: .deno-version`. `quality.sh` runs it locally, and
-[`.github/deno_pin_check_test.ts`](.github/deno_pin_check_test.ts) runs it in CI's unit tests. Never
-edit either copy here; change NEAT-AI-core instead
-([NEAT-AI-core#1059](https://github.com/stSoftwareAU/NEAT-AI-core/issues/1059)).
+The crate [`checks/`](checks/) tests what no example does: that every action in a workflow is pinned
+to a commit, that no secret is beside a pull request's code, that every link in the documents leads
+somewhere, and more. It runs in seconds:
 
-### Shared Deno environment setup
-
-Every CI job that needs Deno sets it up through one local composite action,
-[`.github/actions/setup-deno-env`](.github/actions/setup-deno-env/action.yml), rather than repeating
-the block per job (Issue #682). The Deno version pin, the dependency cache recipe, and the
-`deno install --frozen` policy therefore have a single source of truth — a version-policy change or
-a manual SHA re-pin touches one file instead of six copies that could silently drift apart.
-
-Jobs that only need the Deno binary (the audit and bump channels resolve or rewrite the lockfile
-themselves) opt out of the cache and install with `install-deps: "false"`:
-
-```yaml
-- name: Set up Deno environment
-  uses: ./.github/actions/setup-deno-env
-  with:
-    install-deps: "false" # omit for the default "true"
+```bash
+cargo test --package neat-ai-examples-checks
 ```
 
-Each job still runs its own `actions/checkout` first — a local `./` action is unresolvable until the
-repository is on disk.
+### Dependency updates
 
-```mermaid
-flowchart LR
-    subgraph JOBS["Jobs that need Deno"]
-        SC[quality.yml<br/>static-checks]
-        UT[quality.yml<br/>unit-tests]
-        AU[deno-audit.yml]
-        OD[deno-outdated.yml]
-        SU[deno-security-update.yml]
-    end
-
-    SC --> ACT
-    UT --> ACT
-    AU --> ACT
-    OD --> ACT
-    SU --> ACT
-
-    ACT["./.github/actions/setup-deno-env<br/>single version pin + cache key"]
-    ACT --> DENO[denoland/setup-deno v2.x]
-    ACT -->|install-deps: true| CACHE[Cache ~/.cache/deno]
-    CACHE --> FROZEN[deno install --frozen]
-
-    style ACT fill:#3498db,stroke:#333,color:#fff
-    style DENO fill:#2ecc71,stroke:#333,color:#fff
-    style FROZEN fill:#e67e22,stroke:#333,color:#fff
-```
-
-### Dependency-update channels
-
-Dependency hygiene runs on three deliberately separate channels:
-
-- **Routine version bumps** — [`deno-outdated.yml`](.github/workflows/deno-outdated.yml) runs
-  `./bump-deps.sh` only when a pull request is opened against `Develop`. It has no cron, so routine
-  refreshes never arrive as scheduled bot noise (Issue #364). External pins are held for the routine
-  24h supply-chain quarantine (`VIBE_BUMP_QUARANTINE_HOURS`, Issue #441). Runs that Dependabot
-  triggers are skipped, because GitHub gives them no Actions secrets to push the bump with.
-- **Advisory detection** — [`deno-audit.yml`](.github/workflows/deno-audit.yml) runs `deno audit` on
-  a weekly cron (and on demand via `workflow_dispatch`). This channel is _advisory-driven_: a clean
-  audit produces nothing, so it does not re-introduce bump noise. Its `track` job keeps one open
-  issue per known advisory and package in `deno.lock`, and closes it once the advisory no longer
-  applies (Issues #573, #954). Advisory feeds do not cover JSR packages, so only npm packages can be
-  found there.
-- **Advisory-driven security updates** —
-  [`deno-security-update.yml`](.github/workflows/deno-security-update.yml) is the out-of-band
-  _remediation_ channel (Issue #601). It runs `deno audit` on a daily cron (and on demand) and, when
-  an advisory is found, fast-tracks a patch through the existing `./bump-deps.sh` updater with
-  `VIBE_BUMP_QUARANTINE_HOURS=0` — security fixes bypass the routine 24h quarantine because a
-  disclosed advisory means the currently-pinned version _is_ the risk. The patch is pushed to a
-  fresh `security/` branch and a PR is opened, independently of the PR-time bumper, so a CVE is
-  patched without waiting for an unrelated PR to touch dependencies.
-
-```mermaid
-flowchart LR
-    PR[PR opened to Develop] --> BUMP[deno-outdated.yml<br/>bump-deps.sh<br/>quarantine 24h]
-    BUMP --> PINS[Pins refreshed on the PR]
-
-    CRON[Weekly cron / manual] --> AUDIT[deno-audit.yml<br/>deno audit]
-    AUDIT -->|advisory found| ISSUE[Open or update<br/>one issue per advisory]
-    AUDIT -->|clean| QUIET[No issue — no noise]
-
-    DAILY[Daily cron / manual] --> SEC[deno-security-update.yml<br/>deno audit]
-    SEC -->|advisory found| FAST[bump-deps.sh<br/>quarantine 0h] --> SECPR[Open security PR to Develop]
-    SEC -->|clean| QUIET2[No PR — no noise]
-
-    style BUMP fill:#3498db,stroke:#333,color:#fff
-    style AUDIT fill:#e67e22,stroke:#333,color:#fff
-    style ISSUE fill:#e74c3c,stroke:#333,color:#fff
-    style QUIET fill:#2ecc71,stroke:#333,color:#fff
-    style SEC fill:#e67e22,stroke:#333,color:#fff
-    style FAST fill:#9b59b6,stroke:#333,color:#fff
-    style SECPR fill:#e74c3c,stroke:#333,color:#fff
-    style QUIET2 fill:#2ecc71,stroke:#333,color:#fff
-```
+- **Updates:** [`cargo-upgrade.yml`](.github/workflows/cargo-upgrade.yml) opens one pull request a
+  week. It moves the examples to NEAT-AI's newest release and the other crates to their newest
+  compatible versions. A version from crates.io waits until it has been public for 24 hours
+  (`VIBE_BUMP_QUARANTINE_HOURS`, #441).
+- **Advisories:** [`cargo-audit.yml`](.github/workflows/cargo-audit.yml) looks for known problems in
+  the crates that `Cargo.lock` names, on every pull request and once a week.
+  [`cargo-advisory-tracking.yml`](.github/workflows/cargo-advisory-tracking.yml) keeps one open
+  issue for each advisory, says in it when a fixed version is out, and closes it once the advisory
+  no longer applies.
 
 ### Secrets never share a job with pull-request code
 
@@ -688,53 +583,11 @@ JavaScript action) onto `PATH` and have it run inside the secret-bearing step, r
 credential straight out of that step's process environment. `persist-credentials: false` does not
 help — the credential is never in the workspace to begin with.
 
-Issue #747 removed the last two instances by splitting the secret-bearing step into its own job. A
-fresh job means a fresh runner, so neither `$GITHUB_PATH` nor `$GITHUB_ENV` carries over, and the
-payload crosses the boundary as an artefact — inert data rather than an environment:
-
-```mermaid
-flowchart LR
-    subgraph OUT["deno-outdated.yml"]
-        AB["auto-bump<br/>runs PR bump-deps.sh<br/>no secrets"]
-        AB -->|artefact: deno.json + deno.lock| PB["push-bump<br/>checkout only, no PR code<br/>secrets.ACTIONS_PUSH"]
-    end
-
-    subgraph QC["quality.yml"]
-        UT["unit-tests<br/>runs the PR's deno test suite<br/>no secrets"]
-        UT -->|artefact: coverage.lcov| CU["coverage-upload<br/>checkout only, no PR code<br/>secrets.CODECOV_TOKEN"]
-    end
-
-    style AB fill:#e67e22,stroke:#333,color:#fff
-    style UT fill:#e67e22,stroke:#333,color:#fff
-    style PB fill:#2ecc71,stroke:#333,color:#fff
-    style CU fill:#2ecc71,stroke:#333,color:#fff
-```
-
-`workflow_secret_job_isolation_test.ts` enforces the invariant: no job in either workflow may
-contain both a step that executes workspace code (a local `./` composite action, `bump-deps.sh`,
-`deno test`, `quality.sh`) and a step that references `secrets.`.
-
-<details>
-<summary>🧪 Running tests, lint, and fmt independently</summary>
-
-```bash
-# All unit tests
-deno test --no-check --allow-read --allow-write --allow-env
-
-# A single test file
-deno test --no-check --allow-read --allow-write --allow-env docs/archive_test.ts
-
-# Lint, format check, and type check
-deno lint
-deno fmt --check
-deno check **/*.ts
-```
-
-The formatter (configured in [`deno.json`](deno.json)) uses 2-space indentation, 100-character line
-width, and double quotes. See [AGENTS.md](AGENTS.md) for the full testing philosophy and the
-unit-tests-vs-benchmarks rules.
-
-</details>
+So a step that needs a secret gets a job of its own. A fresh job means a fresh runner, and neither
+`$GITHUB_PATH` nor `$GITHUB_ENV` carries over (#747). What the first job made crosses as an
+artefact, which is only data. Today no workflow for pull requests needs such a pair, and
+[`checks/tests/workflows.rs`](checks/tests/workflows.rs) keeps it so: no job of theirs may both run
+the pull request's code and hold a secret.
 
 ## Related Repositories
 
@@ -819,11 +672,10 @@ passages still need rewording so they no longer read as if NEAT-AI were "just te
 [#182](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/182)).
 
 Its verdicts and its per-README register are re-checked against this repository by
-`docs/neat_ai_feature_audit_test.ts`; rows whose follow-up has landed are marked **✅ Resolved**
-with the superseded wording struck through. Quoted passages that are _not_ struck through are
-verbatim snapshots as at the audit date — later rewrites may have reworded them, so re-read the
-README before acting on a quote
-([#790](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/790)).
+`checks/tests/documents.rs`; rows whose follow-up has landed are marked **✅ Resolved** with the
+superseded wording struck through. Quoted passages that are _not_ struck through are verbatim
+snapshots as at the audit date — later rewrites may have reworded them, so re-read the README before
+acting on a quote ([#790](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/790)).
 
 ## 🤝 Contributing
 

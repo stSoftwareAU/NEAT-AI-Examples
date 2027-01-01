@@ -11,6 +11,9 @@ full rationale is one click away.
 
 ### Added
 
+- `cargo-upgrade.yml` opens a weekly pull request that moves NEAT-AI and the other crates to newer
+  versions, `cargo-audit.yml` looks for known problems in the locked crates, and
+  `cargo-advisory-tracking.yml` keeps an issue for each (#934).
 - `checks/`, a small crate that checks the documents, scripts and workflows in Rust. Run it with
   `cargo test --package neat-ai-examples-checks` (#934).
 - A `track` job in `deno-audit.yml` that keeps one open issue per known advisory in `deno.lock` and
@@ -233,6 +236,10 @@ full rationale is one click away.
 
 ### Removed
 
+- Deno: `deno.json`, `deno.lock`, `.deno-version`, `bump-deps.sh`, `bump_deps.ts`, the workflows
+  `deno-audit.yml`, `deno-outdated.yml`, `deno-pin-sync.yml` and `deno-security-update.yml`, and the
+  last 54 test files in TypeScript. Nothing formats the Markdown documents any more, and nothing
+  measures coverage: it only measured those tests (#934).
 - The TypeScript and the shell scripts in `common/` that no example uses any more, with their 215
   tests, and `.oss-scanner/warm_cache.ts`. What the examples share is the Rust library in the same
   folder (#933).

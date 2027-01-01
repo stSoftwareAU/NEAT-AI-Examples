@@ -12,14 +12,20 @@ were the first application and are now closed; nothing here is specific to them.
 
 Defect issues may be filed in the following `stSoftwareAU/*` repos:
 
-- [`stSoftwareAU/NEAT-AI`](https://github.com/stSoftwareAU/NEAT-AI) — the main library, published as
-  `@stsoftware/neat-ai` on JSR.
-- [`stSoftwareAU/NEAT-AI-core`](https://github.com/stSoftwareAU/NEAT-AI-core) — the Rust core,
-  referenced as the `neatCore` field in NEAT-AI's `deno.json`.
-- [`stSoftwareAU/TagsTS`](https://github.com/stSoftwareAU/TagsTS) — published as `@stsoftware/tags`
-  on JSR and consumed by NEAT-AI.
+- [`stSoftwareAU/NEAT-AI`](https://github.com/stSoftwareAU/NEAT-AI) — the library itself, the crate
+  `neat-ai`.
+- [`stSoftwareAU/NEAT-AI-core`](https://github.com/stSoftwareAU/NEAT-AI-core) — the creature, its
+  activation, mutation and crossover.
+- [`stSoftwareAU/NEAT-AI-Backpropagation`](https://github.com/stSoftwareAU/NEAT-AI-Backpropagation)
+  — the trainer.
+- [`stSoftwareAU/NEAT-AI-scorer`](https://github.com/stSoftwareAU/NEAT-AI-scorer) — scores a
+  population on a folder of data.
+- [`stSoftwareAU/NEAT-AI-Discovery`](https://github.com/stSoftwareAU/NEAT-AI-Discovery) — suggests
+  changes of structure.
+- [`stSoftwareAU/NEAT-AI-Ockham`](https://github.com/stSoftwareAU/NEAT-AI-Ockham) — trims a finished
+  network, in the example `ockham_pruning`.
 
-**Out of scope.** Third-party dependencies (`@std/*`, anything not under the `stSoftwareAU/*` GitHub
+**Out of scope.** Third-party dependencies (anything not under the `stSoftwareAU/*` GitHub
 organisation) are explicitly out of scope. Do not raise defect issues against them — record the
 symptom on the originating campaign issue instead.
 
@@ -28,16 +34,9 @@ symptom on the originating campaign issue instead.
 The list above must track NEAT-AI's own dependency graph. To refresh it without letting the doc
 silently rot, a future contributor should:
 
-1. Open NEAT-AI's [`deno.json`](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/deno.json)
-   (NEAT-AI's default branch is `Develop`, not `main`).
-2. Note the `neatCore` field — this is the `stSoftwareAU/NEAT-AI-core` revision and stays in scope.
-3. Scan the `imports` map for every `@stsoftware/*` JSR specifier. Each one maps to an
-   `stSoftwareAU/*` repo on GitHub (for example, `@stsoftware/tags` ↔ `stSoftwareAU/TagsTS`).
-4. Add any new `stSoftwareAU/*` repo to section 1 above and remove any that NEAT-AI no longer
-   depends on.
-
-Third-party JSR or npm specifiers (`@std/*`, anything outside the `@stsoftware/*` scope) stay out of
-scope.
+1. Run `grep -A 2 '^name = ' Cargo.lock | grep stSoftwareAU | sort -u`. It lists every repository of
+   `stSoftwareAU` that the examples are built from.
+2. Add any new one to section 1 above and remove any that is no longer there.
 
 ## 2. What counts as an abnormal event
 
@@ -84,7 +83,7 @@ Use this body when raising a new issue in a target repo:
 ## Originating run
 
 - Campaign issue: stSoftwareAU/NEAT-AI-Examples#<NNN> (the campaign's tracked issue for this run)
-- NEAT-AI version: <the version pinned for this campaign, e.g. @stsoftware/neat-ai@x.y.z>
+- NEAT-AI version: <the version pinned for this campaign, the tag in Cargo.toml>
 - NEAT-AI-core revision: <commit SHA, if relevant>
 
 ## Error signature
