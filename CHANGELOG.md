@@ -216,6 +216,10 @@ full rationale is one click away.
 
 ### Removed
 
+- `tsp_two_opt/tsp_two_opt.ts`, `agent.ts`, `environment.ts`, `gene_injection.ts`, `hybrid.ts`,
+  `svg.ts` and their 61 tests. The Rust program's seven tests, and those of `common/cities.rs`,
+  replace them. `common/tsp_instances.ts`, which no example used any more, is gone too, with its 21
+  tests, and so is `legacyJSONFromCreature` in `common/legacy_types.ts`, with its two (#933).
 - `tsp_constructive/tsp_constructive.ts`, `agent.ts`, `environment.ts`, `svg.ts` and their 49 tests.
   The Rust program's nine tests, and those of `common/cities.rs`, replace them.
   `common/milestone_chart.ts`, which no example used any more, is gone too, with its eight tests
