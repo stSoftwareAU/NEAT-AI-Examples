@@ -49,9 +49,9 @@ error, generations) in a few minutes, using the smallest complete program in thi
 [Memetic Evolution](memetic_evolution/README.md), [CRISPR Injection](crispr_injection/README.md),
 [Neuron Pruning](neuron_pruning/README.md), [Adaptive Mutation](adaptive_mutation/README.md),
 [Synthetic Synapse](synthetic_synapse/README.md),
-[Discovery at Scale](discovery_at_scale/README.md), [Cart-Pole](cart_pole/README.md) and
-[Mountain Car](mountain_car/README.md) are in Rust, and need only [Rust](https://rustup.rs/) and
-this repository:
+[Discovery at Scale](discovery_at_scale/README.md), [Cart-Pole](cart_pole/README.md),
+[Mountain Car](mountain_car/README.md) and [Snake](snake_game/README.md) are in Rust, and need only
+[Rust](https://rustup.rs/) and this repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
@@ -72,6 +72,7 @@ cargo run --release --example synthetic_synapse
 cargo run --release --example discovery_at_scale
 cargo run --release --example cart_pole
 cargo run --release --example mountain_car
+cargo run --release --example snake_game
 ```
 
 The other examples are still in TypeScript, and move to Rust one by one
@@ -311,7 +312,7 @@ flowchart TB
 | [🎢 Cart-Pole](cart_pole/README.md)                   | 🎮 agent      | Evolve a network that keeps a pole upright on a moving cart, in a gusty wind, and hears only how long it went well. Then see what it does in a thousand new episodes.                                                    | `cargo run --release --example cart_pole`          |
 | [🚀 Lunar Lander](lunar_lander/README.md)             | 🎮 agent      | Evolve a controller that lands a 2D lunar lander softly on a marked pad with limited fuel, plus a milestone-stats chart of best score and topology growth at the `evolverl_milestone` generations emitted by `evolveRL`. | `./lunar_lander/run.sh`                            |
 | [🚗 Mountain Car](mountain_car/README.md)             | 🎮 agent      | Evolve a network that swings a car out of a valley, because its engine is too weak to drive up to the flag. See which hint helps the networks that lost, and which one leads them astray.                                | `cargo run --release --example mountain_car`       |
-| [🐍 Snake](snake_game/README.md)                      | 🎮 agent      | Evolve a controller that plays the classic Snake grid game and render the playthrough as an animated SVG.                                                                                                                | `./snake_game/run.sh`                              |
+| [🐍 Snake](snake_game/README.md)                      | 🎮 agent      | Evolve a network that finds food without running into a wall or itself. See how much faster it learns when it looks from the snake's own head than from a map of the board.                                              |                                                    |
 | [🗺️ Maze Navigation](maze_navigation/README.md)       | 🎮 agent      | Evolve an agent to navigate a fixed grid maze from start to goal using local wall + heading sensors.                                                                                                                     | `./maze_navigation/run.sh`                         |
 | [📍 TSP Constructive](tsp_constructive/README.md)     | 🗺️ routing    | Evolve a NEAT controller that builds a TSPLIB tour one city at a time by picking from the K-nearest unvisited cities; renders the champion tour SVG and the milestone-stats chart.                                       | `./tsp_constructive/run.sh`                        |
 | [🧭 TSP 2-Opt](tsp_two_opt/README.md)                 | 🗺️ routing    | Evolve a learned 2-opt local-search operator that improves a nearest-neighbour seed tour within a fixed swap budget; renders the seed vs improved tour side-by-side.                                                     | `./tsp_two_opt/run.sh`                             |
@@ -384,14 +385,12 @@ An episode that the champion had not played before. Its engine is too weak to dr
 it swings. Evolution found that out in thirteen generations. See
 [mountain_car/README.md](mountain_car/README.md).
 
-### 🐍 Snake — animated playthrough
+### 🐍 Snake — the champion at work
 
-![Snake champion playthrough — an animated SVG of the snake moving across a 12×12 board, growing visibly when it eats food](docs/screenshots/snake_game.svg)
+![A snake goes from one piece of food to the next, and grows with each](docs/screenshots/snake_game.svg)
 
-A NEAT-AI controller plays the classic Snake grid game on a 12×12 board. The snake is rendered as a
-chain of rounded rectangles (a yellow head and green body); the food cell pulses via opacity
-animation; the score counter ticks up via SMIL `<set>` overlays whenever the snake eats. A bottom
-playhead progress bar sweeps left-to-right to mark the loop.
+An episode that the champion had not played before. It sees the board from the snake's own head, so
+what it learned about one wall holds for all four. See [snake_game/README.md](snake_game/README.md).
 
 ### 🗺️ Maze Navigation — agent traverses the maze
 

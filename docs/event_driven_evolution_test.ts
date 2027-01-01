@@ -24,7 +24,7 @@ const RL_EXAMPLES = [
 ] as const;
 
 /** The event-driven examples that are in Rust already. Their API is `neat_ai::episodes`. */
-const RUST_EXAMPLES = ["cart_pole", "mountain_car"];
+const RUST_EXAMPLES = ["cart_pole", "mountain_car", "snake_game"];
 
 /** Every example the paradigm table must list as calling `evolveRL()`. */
 const EVOLVE_RL_EXAMPLES = [

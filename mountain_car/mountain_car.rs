@@ -25,7 +25,7 @@ use neat_ai::evolve::events::{Happening, Milestone, Note};
 use neat_ai::evolve::{Judge, Setup, evolve};
 use neat_ai::neat_core::Creature;
 use neat_ai::random::Numbers;
-use neat_ai_examples::film::{Film, animate, moments};
+use neat_ai_examples::film::{Film, moments};
 use neat_ai_examples::line_chart::{Line, LineChart};
 
 /// How to evolve. `cart_pole` explains the options.
@@ -171,10 +171,19 @@ fn film(seen: &[Car]) -> String {
     let (flag, foot) = (across(FLAG), down(FLAG));
 
     let steps = seen.len() - 1;
+    let film = Film {
+        title: "Mountain Car: the champion at work",
+        about: "A car rolls back and forth in a valley, higher each time, until it reaches \
+                the flag on the hill to the right.",
+        note: &format!("{steps} steps"),
+        width: 480,
+        height: 320,
+        seconds: 6,
+    };
     // The car is quick at the bottom, and so needs more moments than other films.
     let seen = moments(seen, 100);
-    let lefts = animate("cx", seen.iter().map(|car| across(car.place)));
-    let tops = animate("cy", seen.iter().map(|car| down(car.place) - RADIUS));
+    let lefts = film.glide("cx", seen.iter().map(|car| across(car.place)));
+    let tops = film.glide("cy", seen.iter().map(|car| down(car.place) - RADIUS));
     let (left, top) = (across(seen[0].place), down(seen[0].place) - RADIUS);
     let shapes = format!(
         r##"  <polygon points="30,290 {} 450,290" fill="#a5d6a7" stroke="#33691e"/>
@@ -189,14 +198,6 @@ fn film(seen: &[Car]) -> String {
         foot - 28.0,
         foot - 20.0,
     );
-    let film = Film {
-        title: "Mountain Car: the champion at work",
-        about: "A car rolls back and forth in a valley, higher each time, until it reaches \
-                the flag on the hill to the right.",
-        note: &format!("{steps} steps"),
-        width: 480,
-        height: 320,
-    };
     film.svg(&shapes)
 }
 

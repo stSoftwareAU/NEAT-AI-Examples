@@ -4,7 +4,7 @@
 
 [package]
 name = "neat-ai-examples"
-version = "0.1.32"
+version = "0.1.33"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -104,4 +104,9 @@ test = true
 [[example]]
 name = "mountain_car"
 path = "mountain_car/mountain_car.rs"
+test = true
+
+[[example]]
+name = "snake_game"
+path = "snake_game/snake_game.rs"
 test = true

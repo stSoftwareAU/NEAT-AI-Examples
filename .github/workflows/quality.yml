@@ -206,6 +206,9 @@ jobs:
       - name: Run Mountain Car
         run: cargo run --locked --release --example mountain_car
 
+      - name: Run Snake
+        run: cargo run --locked --release --example snake_game
+
   # NEAT-AI 9 refuses to start an evolveDir run that trains
   # (trainPerGen > 0) when libneat_ai_backpropagation cannot be loaded
   # (NEAT-AI #4262), so the unit tests need the library as much as the

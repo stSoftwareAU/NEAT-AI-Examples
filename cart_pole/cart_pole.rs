@@ -25,7 +25,7 @@ use neat_ai::evolve::events::{Happening, Milestone, Note};
 use neat_ai::evolve::{Judge, Setup, evolve};
 use neat_ai::neat_core::Creature;
 use neat_ai::random::Numbers;
-use neat_ai_examples::film::{Film, animate, moments};
+use neat_ai_examples::film::{Film, moments};
 use neat_ai_examples::line_chart::{Line, LineChart};
 
 /// How to evolve. `getting_started` and `intelligent_design` explain the other options.
@@ -159,17 +159,25 @@ fn film(seen: &[Cart]) -> String {
     const POLE: f64 = 140.0;
 
     let seen_all = seen.len() - 1;
+    let film = Film {
+        title: "Cart-Pole: the champion at work",
+        about: "A cart moves left and right under a pole, so that the pole stays up.",
+        note: &format!("{seen_all} steps"),
+        width: 480,
+        height: 320,
+        seconds: 6,
+    };
     let seen = moments(seen, 60);
     let middle = |cart: &Cart| 240.0 + cart.place * METRE;
     let places = || seen.iter().map(middle);
     let (left, hub) = (
-        animate("x", places().map(|place| place - 30.0)),
-        animate("cx", places()),
+        film.glide("x", places().map(|place| place - 30.0)),
+        film.glide("cx", places()),
     );
-    let foot = animate("x1", places());
+    let foot = film.glide("x1", places());
     let tip = |cart: &Cart| middle(cart) + cart.lean.sin() * POLE;
-    let tips = animate("x2", seen.iter().map(tip));
-    let heights = animate("y2", seen.iter().map(|cart| TOP - cart.lean.cos() * POLE));
+    let tips = film.glide("x2", seen.iter().map(tip));
+    let heights = film.glide("y2", seen.iter().map(|cart| TOP - cart.lean.cos() * POLE));
     // What does not play films shows the cart in the middle.
     let shapes = format!(
         r##"  <line x1="30" y1="{GROUND}" x2="450" y2="{GROUND}" stroke="#888" stroke-width="2"/>
@@ -179,13 +187,6 @@ fn film(seen: &[Cart]) -> String {
 "##,
         TOP - POLE
     );
-    let film = Film {
-        title: "Cart-Pole: the champion at work",
-        about: "A cart moves left and right under a pole, so that the pole stays up.",
-        note: &format!("{seen_all} steps"),
-        width: 480,
-        height: 320,
-    };
     film.svg(&shapes)
 }
 
