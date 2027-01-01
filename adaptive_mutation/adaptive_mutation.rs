@@ -281,6 +281,7 @@ fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use neat_ai_examples::by_hand;
 
     /// An empty folder, for one test only.
     fn temp(name: &str) -> std::path::PathBuf {
@@ -322,6 +323,33 @@ mod tests {
         assert_eq!(records[14], [0.0, 1.0, 1.0, 1.0, 0.0]);
         let even = records.iter().filter(|record| record[4] == 1.0);
         assert_eq!(even.count(), 8);
+    }
+
+    #[test]
+    fn right_counts_the_answers_on_the_right_side_of_a_half() {
+        // For a sum of 0, 1, 2, 3 or 4, each neuron turns the line at one of 1, 2 and 3.
+        let neurons = [
+            ("hidden-0", "RELU", -1.0),
+            ("hidden-1", "RELU", -2.0),
+            ("hidden-2", "RELU", -3.0),
+            ("output-0", "IDENTITY", 1.0),
+        ];
+        let inputs = ["input-0", "input-1", "input-2", "input-3"];
+        let mut synapses = Vec::new();
+        for input in inputs {
+            synapses.push((input, "hidden-0", 1.0));
+            synapses.push((input, "hidden-1", 1.0));
+            synapses.push((input, "hidden-2", 1.0));
+            synapses.push((input, "output-0", -1.0));
+        }
+        synapses.push(("hidden-0", "output-0", 2.0));
+        synapses.push(("hidden-1", "output-0", -2.0));
+        let almost = by_hand::network(4, &neurons, &synapses).expect("a network");
+        synapses.push(("hidden-2", "output-0", 2.0));
+        let whole = by_hand::network(4, &neurons, &synapses).expect("a network");
+        // Without the last synapse, four ones give -1 in place of 1.
+        assert_eq!(right(&almost).expect("answers"), 15);
+        assert_eq!(right(&whole).expect("answers"), 16);
     }
 
     #[test]

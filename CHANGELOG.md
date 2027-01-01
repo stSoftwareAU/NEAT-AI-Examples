@@ -174,6 +174,8 @@ full rationale is one click away.
 
 ### Removed
 
+- `adaptive_mutation/adaptive_mutation.ts`, its `classification_task.ts` and `svg.ts`, and their 46
+  tests. The Rust program's five tests replace them (#933).
 - `neuron_pruning/neuron_pruning.ts`, its `svg.ts` and its 29 tests. The Rust program's three tests
   and NEAT-AI-core's own tests of pruning replace them (#933).
 - `suggest_improvements/`. Its seven suggestions were fixed text, and all of them were carried out
