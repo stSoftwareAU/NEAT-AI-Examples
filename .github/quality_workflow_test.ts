@@ -128,6 +128,9 @@ Deno.test("quality workflow — Suggest Improvements example runs in quick mode 
 
 // The three real work jobs that run in parallel.
 const WORK_JOBS = ["static-checks", "unit-tests", "examples"] as const;
+// The Rust examples need Cargo and nothing else, so the Deno set-up checks on
+// WORK_JOBS do not apply to them (Issue #931).
+const RUST_JOB = "rust-examples";
 
 // The aggregate gate job that fans in on the work jobs to report the
 // required status context.
@@ -158,11 +161,12 @@ Deno.test("quality workflow — three parallel work jobs that never wait on each
       "neat-ai-library",
       "neat-ai-release",
       "quality",
+      "rust-examples",
       "static-checks",
       "training-library",
       "unit-tests",
     ],
-    "quality workflow must define the static-checks, unit-tests, and examples work jobs, the aggregate 'quality' gate, the secret-bearing coverage-upload job, the 'changes' classifier, the training-library and neat-ai-library builds, and the neat-ai-release reader (Issues #582, PR #585, Issue #747, Issue #888, PR #908, Issue #944)",
+    "quality workflow must define the static-checks, unit-tests, examples and rust-examples work jobs, the aggregate 'quality' gate, the secret-bearing coverage-upload job, the 'changes' classifier, the training-library and neat-ai-library builds, and the neat-ai-release reader (Issues #582, PR #585, Issue #747, Issue #888, PR #908, Issues #944, #931)",
   );
   // No work job depends on another — they run in parallel so the
   // critical path is the slowest job, not the sum of all steps. The only
@@ -184,6 +188,11 @@ Deno.test("quality workflow — three parallel work jobs that never wait on each
       );
     }
   }
+  assertEquals(
+    [(jobs[RUST_JOB] as { needs?: string | string[] }).needs].flat(),
+    [CHANGES_JOB],
+    "rust-examples must 'needs:' only the changes classifier",
+  );
   // The training-library job checks out only NEAT-AI-Backpropagation and
   // must not depend on anything, so it starts at once.
   assertEquals(
@@ -424,7 +433,7 @@ Deno.test("quality workflow — the pin step fails when deno.json does not impor
   assertEquals(result.output, "");
 });
 
-Deno.test("quality workflow — aggregate 'quality' gate fans in on the three work jobs", async () => {
+Deno.test("quality workflow — aggregate 'quality' gate fans in on every work job", async () => {
   const wf = await loadWorkflow(WORKFLOW);
   const jobs = wf.jobs as Record<string, Record<string, unknown>>;
   const gate = jobs[GATE_JOB];
@@ -444,8 +453,8 @@ Deno.test("quality workflow — aggregate 'quality' gate fans in on the three wo
   const needs = [...((gate.needs as string[] | undefined) ?? [])].sort();
   assertEquals(
     needs,
-    [...WORK_JOBS, CHANGES_JOB].sort(),
-    "aggregate gate must 'needs:' exactly the three work jobs and 'changes'",
+    [...WORK_JOBS, RUST_JOB, CHANGES_JOB].sort(),
+    "aggregate gate must 'needs:' exactly the work jobs and 'changes'",
   );
   // It must always run so the required context reports even when a
   // dependency fails or is skipped (#677, Issue #888).
@@ -459,7 +468,7 @@ Deno.test("quality workflow — aggregate 'quality' gate fans in on the three wo
 Deno.test("quality workflow — each job sets its own timeout with headroom", async () => {
   const wf = await loadWorkflow(WORKFLOW);
   const jobs = wf.jobs as Record<string, { "timeout-minutes"?: number }>;
-  for (const key of ["static-checks", "unit-tests", "examples"]) {
+  for (const key of [...WORK_JOBS, RUST_JOB]) {
     const timeout = jobs[key]?.["timeout-minutes"];
     assert(
       typeof timeout === "number" && timeout >= 10,
@@ -611,4 +620,25 @@ Deno.test("quality workflow — every work job preserves the bump-aware checkout
       `job '${key}' must pass install-deps: "true" so deps are cached and installed with the frozen lockfile (#418)`,
     );
   }
+});
+
+Deno.test("quality workflow — rust-examples builds the ref the run started on, without a cache", async () => {
+  const wf = await loadWorkflow(WORKFLOW);
+  const jobs = wf.jobs as Record<string, Record<string, unknown>>;
+  const steps = (jobs[RUST_JOB].steps ?? []) as Array<Record<string, unknown>>;
+  const checkout = steps.find((s) =>
+    (s.uses as string | undefined)?.startsWith("actions/checkout@")
+  );
+  assert(checkout, "rust-examples must check out the repository");
+  // A run started on the default branch must not build another branch's code:
+  // that code could fill a cache the default branch reads (Issue #921).
+  assertEquals(
+    (checkout.with as { ref?: string }).ref,
+    undefined,
+    "rust-examples must check out the ref the run started on",
+  );
+  assert(
+    !steps.some((s) => /^(actions\/cache|Swatinem\/rust-cache)@/.test((s.uses as string) ?? "")),
+    "rust-examples must have no cache",
+  );
 });

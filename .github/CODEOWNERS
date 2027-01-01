@@ -29,3 +29,6 @@
 /bump-deps.sh  @stSoftwareAU/developers
 /bump_deps.ts  @stSoftwareAU/developers
 /quality.sh    @stSoftwareAU/developers
+/Cargo.toml    @stSoftwareAU/developers
+/Cargo.lock    @stSoftwareAU/developers
+/rust-toolchain.toml  @stSoftwareAU/developers

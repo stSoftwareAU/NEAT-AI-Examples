@@ -1,0 +1,25 @@
+# The examples in Rust (#930). Each one is a program of its own:
+#
+#     cargo run --release --example <name>
+
+[package]
+name = "neat-ai-examples"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+neat-ai = { git = "https://github.com/stSoftwareAU/NEAT-AI", tag = "v9.1.214" }
+
+[lints.rust]
+missing_docs = "deny"
+unused = "deny"
+
+[lints.clippy]
+all = "deny"
+
+[[example]]
+name = "getting_started"
+path = "getting_started/hello_neat.rs"
+test = true

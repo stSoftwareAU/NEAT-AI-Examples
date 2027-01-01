@@ -25,8 +25,7 @@ learns the shape. It works like breeding:
 
 NEAT-AI calls each network a **creature**. On top of plain NEAT it adds gradient training
 (backpropagation, written in Rust), targeted structural changes (Discovery), pruning, and more. You
-don't need any of that to start: `evolveDataSet` (or `evolveDir`, for data stored on disk) runs the
-whole loop for you.
+don't need any of that to start: one call, `evolve`, runs the whole loop for you.
 
 ## 🧠 The example: learn XOR
 
@@ -45,73 +44,67 @@ cannot draw that pattern. Evolution has to find another shape: usually it grows 
 neurons, and sometimes it gives a neuron a bump-shaped squash instead. That makes XOR the
 traditional first test of any NEAT implementation.
 
-[`hello_neat.ts`](hello_neat.ts) is about 200 lines, most of them comments. It:
+[`hello_neat.rs`](hello_neat.rs) is a short Rust program, and much of it is comments. It:
 
-1. writes the four rows above as training examples;
-2. creates `new Creature(2, 1)`: two inputs, one output, random weights, no hidden neurons;
-3. calls `creature.evolveDataSet(examples, options)` until the error is small or the time runs out;
-4. asks the champion for its answer to each row with `creature.activate(...)`;
-5. saves the champion with `exportJSON()` and loads it back with `Creature.fromJSON(...)`.
+1. writes the four rows above as records: inputs, and the right answer;
+2. makes a first network with `Creature::new(2, 1, …)`: two inputs, one output, random weights, no
+   hidden neurons;
+3. calls `evolve(…)`, which runs until the error is small or the time is up, and gives back the
+   champion;
+4. asks the champion for its answer to each row with `champion.activate(…)`;
+5. saves the champion with `to_json()` and loads it again with `Creature::from_json(…)`.
 
 ## 🚀 Run it
 
-You need [Deno](https://deno.land/) 2.x, [Rust](https://rustup.rs/), and clones of
-[NEAT-AI](https://github.com/stSoftwareAU/NEAT-AI) and
-[NEAT-AI-Backpropagation](https://github.com/stSoftwareAU/NEAT-AI-Backpropagation) next to this
-repository; [👋 Start here](../README.md#-start-here) gives the exact commands. Then, from this
+You need [Rust](https://rustup.rs/) and a clone of this repository, nothing else. From the
 repository's root folder, run:
 
 ```bash
-./getting_started/run.sh
+cargo run --release --example getting_started
 ```
 
-The first run downloads NEAT-AI from [JSR](https://jsr.io/@stsoftware/neat-ai), so it takes a little
-longer; after that a run usually takes between a few seconds and half a minute.
-
-The first lines are set-up messages: the runner checks that NEAT-AI's two Rust libraries (its own
-and the training one) are installed (and builds them the first time), and Deno reports what it
-downloads. NEAT-AI may also print a line or two of its own while it works. The program's summary
-comes at the end, and looks like this real run:
+The first time, Cargo downloads and builds NEAT-AI, which takes a few minutes. After that a run
+takes a few seconds. It looks like this:
 
 ```text
-Generations run:  156
-Final error:      0.0070 (0 is perfect)
-Network size:     3 neurons / 2 synapses at the start → 4 neurons / 5 synapses now
+Generations:  66
+Error:        0.0199 (0 is perfect)
+At the start: 0 hidden neurons, 2 synapses
+Now:          2 hidden neurons, 9 synapses
 
 What the champion answers:
-  0 XOR 0 = 0   network says -0.043 → 0
-  0 XOR 1 = 1   network says 0.929 → 1
-  1 XOR 0 = 1   network says 0.856 → 1
-  1 XOR 1 = 0   network says 0.017 → 0
+  0 XOR 0 = 0   it says 0.153 → 0
+  0 XOR 1 = 1   it says 0.802 → 1
+  1 XOR 0 = 1   it says 0.871 → 1
+  1 XOR 1 = 0   it says -0.010 → 0
 
-4 of 4 answers correct.
+4 of 4 answers are right.
 
-Saved the champion to .getting-started/champion.json.
-Reloaded copy gives the same answer for 0 XOR 1: 0.929
+The champion is saved in .getting-started/champion.json.
+Loaded again, it says 0.802 to 0 XOR 1.
 ```
 
 Your numbers will differ. Evolution is random, and although the example sets a seed, NEAT-AI also
-does work in parallel, so no two runs are quite the same. The neuron count includes the two input
-neurons and the output neuron, so "4 neurons" means evolution grew one hidden neuron. The answers
-are rounded to the nearest whole number to decide whether they are right, which is why `-0.043`
-counts as 0.
+does work in parallel, so no two runs are quite the same. The answers are rounded to 0 or 1 to
+decide whether they are right.
 
-The champion is saved to `.getting-started/champion.json`; open it to see the neurons, synapses,
-weights and biases as plain JSON. Occasionally a run stops before every answer is right; the program
-says so, and running it again (or raising `maxGenerations`) usually fixes it.
+The champion is saved to `.getting-started/champion.json`. Open it to see the neurons, synapses,
+weights and biases as plain JSON. If a run ever stops before every answer is right, the program says
+so.
 
 ## 🔧 Things to try
 
-- Change `targetError` in `DEFAULT_HELLO_OPTIONS` to `0.001` and see how much longer it takes.
+- Change `targetError` in `OPTIONS` to `0.001` and see how much longer it takes.
 - Drop `populationSize` from 100 to 20. Each generation is quicker, but runs get stuck more often,
   because a small population explores fewer ideas at once.
-- Replace XOR with AND (`[1, 1] → 1`, everything else `→ 0`). AND needs no hidden neurons, so the
+- Replace XOR with AND (`1, 1 → 1`, everything else `→ 0`). AND needs no hidden neurons, so the
   network should stay small.
 - Add a third input and make the target "exactly one of the three inputs is 1".
 
 ## 🧭 Where to go next
 
-The other examples each add one idea. A good order:
+The other examples each add one idea. They are still in TypeScript, and
+[👋 Start here](../README.md#-start-here) says what they need. A good order:
 
 1. [🧠 XOR Classification](../xor_classification/README.md): the same problem, with data written to
    disk for `evolveDir`, saved progress between runs, and charts of the error and network size.

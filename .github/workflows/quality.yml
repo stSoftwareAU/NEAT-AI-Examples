@@ -126,6 +126,42 @@ jobs:
         # — the new actionlint CI gate (#508) enforces this going forward.
         run: deno check -- **/*.ts
 
+  # The examples that are in Rust already (Issue #930). They take NEAT-AI from
+  # its release tag through Cargo, so this job needs no other checkout.
+  # It has no cache, and checks out the ref the run started on, not
+  # `pr_head_ref`: CodeQL reports a run from the default branch that builds
+  # another branch's code as cache poisoning (Issue #921). For a manual run,
+  # choose the branch to check in "Use workflow from".
+  rust-examples:
+    name: Rust examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: changes
+    if: (!cancelled() && needs.changes.outputs.changed != 'false') && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+
+    steps:
+      # persist-credentials: false: nothing here pushes (Issue #815).
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      # rust-toolchain.toml names the release.
+      - name: Install the Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Check the format
+        run: cargo fmt --check
+
+      - name: Lint
+        run: cargo clippy --locked --release --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked --release --all-targets
+
+      - name: Run Getting Started
+        run: cargo run --locked --release --example getting_started
+
   # NEAT-AI 9 refuses to start an evolveDir run that trains
   # (trainPerGen > 0) when libneat_ai_backpropagation cannot be loaded
   # (NEAT-AI #4262), so the unit tests need the library as much as the
@@ -589,7 +625,7 @@ jobs:
     name: Run quality checks
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [changes, static-checks, unit-tests, examples]
+    needs: [changes, static-checks, rust-examples, unit-tests, examples]
     if: ${{ always() }}
     steps:
       - name: Verify all quality jobs passed
@@ -599,12 +635,14 @@ jobs:
           STATIC_CHECKS_RESULT: ${{ needs.static-checks.result }}
           UNIT_TESTS_RESULT: ${{ needs.unit-tests.result }}
           EXAMPLES_RESULT: ${{ needs.examples.result }}
+          RUST_EXAMPLES_RESULT: ${{ needs.rust-examples.result }}
         run: |
           set -euo pipefail
           echo "changes:       ${CHANGES_RESULT} (changed=${CODE_CHANGED})"
           echo "static-checks: ${STATIC_CHECKS_RESULT}"
           echo "unit-tests:    ${UNIT_TESTS_RESULT}"
           echo "examples:      ${EXAMPLES_RESULT}"
+          echo "rust-examples: ${RUST_EXAMPLES_RESULT}"
           examples_ok=false
           if [ "${EXAMPLES_RESULT}" = "success" ]; then
             examples_ok=true
@@ -612,9 +650,16 @@ jobs:
             echo "examples skipped: docs-only change (Issue #888)"
             examples_ok=true
           fi
+          rust_examples_ok=false
+          if [ "${RUST_EXAMPLES_RESULT}" = "success" ]; then
+            rust_examples_ok=true
+          elif [ "${RUST_EXAMPLES_RESULT}" = "skipped" ] && [ "${CODE_CHANGED}" = "false" ]; then
+            rust_examples_ok=true
+          fi
           if [ "${CHANGES_RESULT}" != "success" ] || \
              [ "${STATIC_CHECKS_RESULT}" != "success" ] || \
              [ "${UNIT_TESTS_RESULT}" != "success" ] || \
+             [ "${rust_examples_ok}" != "true" ] || \
              [ "${examples_ok}" != "true" ]; then
             echo "One or more quality jobs did not succeed" >&2
             exit 1
