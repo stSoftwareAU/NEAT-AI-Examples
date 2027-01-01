@@ -396,9 +396,6 @@ crispr_injection/
 discovery/
   discovery.rs                     — Example: find a network's structure from its answers, in Rust,
                                      with its tests
-  discover_missing_neuron.ts       — The TypeScript that it replaces, until the next PR
-  discover_missing_neuron_test.ts  — Unit tests for the above
-  discover_missing_neuron_bench.ts — Benchmarks for the above
 
 intelligent_design/
   intelligent_design.rs            — Example: optimise activation functions, with its tests
