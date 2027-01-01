@@ -128,8 +128,10 @@ jobs:
 
   # The examples that are in Rust already (Issue #930). They take NEAT-AI from
   # its release tag through Cargo, so this job needs no other checkout.
-  # It has no cache: CodeQL reports a cache that a pull request's code can fill
-  # as cache poisoning (Issue #921).
+  # It has no cache, and checks out the ref the run started on, not
+  # `pr_head_ref`: CodeQL reports a run from the default branch that builds
+  # another branch's code as cache poisoning (Issue #921). For a manual run,
+  # choose the branch to check in "Use workflow from".
   rust-examples:
     name: Rust examples
     runs-on: ubuntu-latest
@@ -142,7 +144,6 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          ref: ${{ inputs.pr_head_ref || github.ref }}
           persist-credentials: false
 
       # rust-toolchain.toml names the release.
