@@ -5,8 +5,7 @@
  * the learned 2-opt local search for the `pcb442` instance:
  *
  *   1. **Memetic re-seed** — chunk `N+1` starts from chunk `N`'s
- *      exported champion (mirrors `memetic_evolution/memetic_evolution.ts`
- *      — two chained `evolve*` calls).
+ *      exported champion, in two chained `evolve*` calls.
  *   2. **CRISPR splice**  — when chunk `N` produces no improvement over
  *      the previous chunk (stalled), the champion is spliced with a
  *      hand-crafted edit gene before chunk `N+1` begins. The splicer
