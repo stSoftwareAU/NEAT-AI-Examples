@@ -82,8 +82,6 @@ jobs:
           done < <(
             find . -name '*.sh' -type f \
               -not -path './.git/*' \
-              -not -path './NEAT-AI-core/*' \
-              -not -path './NEAT-AI-scorer/*' \
               -not -path '*/node_modules/*' \
               -print0
           )

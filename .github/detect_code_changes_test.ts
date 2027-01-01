@@ -48,7 +48,7 @@ Deno.test("code mode — a docs-only change needs no code checks", async () => {
 Deno.test("code mode — any source file among docs needs the code checks", async () => {
   for (
     const codePath of [
-      "common/chart_scale.ts",
+      "common/run_chart.rs",
       "quality.sh",
       "deno.json",
       ".github/workflows/quality.yml",
@@ -92,7 +92,7 @@ Deno.test("markdown mode — a Markdown or lint-config change needs markdown-lin
       ".github/workflows/detect-changes.yml",
     ]
   ) {
-    const result = await classify(["markdown"], ["common/chart_scale.ts", path]);
+    const result = await classify(["markdown"], ["common/run_chart.rs", path]);
     assertEquals(result.code, 0);
     assertEquals(result.stdout, "true", `${path} must trigger markdown-lint`);
   }
@@ -100,7 +100,7 @@ Deno.test("markdown mode — a Markdown or lint-config change needs markdown-lin
 
 Deno.test("markdown mode — a non-ASCII or git-quoted Markdown path needs markdown-lint", async () => {
   for (const path of ["docs/café.md", '"docs/caf\\303\\251.md"', '"docs/a\\"b.txt"']) {
-    const result = await classify(["markdown"], ["common/chart_scale.ts", path]);
+    const result = await classify(["markdown"], ["common/run_chart.rs", path]);
     assertEquals(result.code, 0);
     assertEquals(result.stdout, "true", `${path} must trigger markdown-lint`);
   }
@@ -108,7 +108,7 @@ Deno.test("markdown mode — a non-ASCII or git-quoted Markdown path needs markd
 
 Deno.test("markdown mode — a code-only change needs no markdown-lint", async () => {
   const result = await classify(["markdown"], [
-    "common/chart_scale.ts",
+    "common/run_chart.rs",
     "docs/screenshots/chart.svg",
     "docs/markdownlint_notes.txt",
   ]);

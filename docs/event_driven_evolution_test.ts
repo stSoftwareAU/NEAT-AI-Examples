@@ -1,15 +1,12 @@
 import { assert } from "@std/assert";
-import { Creature } from "@stsoftware/neat-ai";
 
 /**
  * Verify the event-driven navigation doc matches reality (Issue #787).
  *
- * The doc is the published artefact, so these are "what" tests — they assert
- * on its content and cross-check the API names it advertises against the
- * NEAT-AI dependency the examples actually call. The migration scoreboard is
- * the part that rots: every reinforcement example shipped on
- * `Creature.evolveRL()` long ago, so a doc still showing unticked boxes or
- * naming a different migration target actively misleads a reader.
+ * The doc is the published artefact, so these are "what" tests: they assert on its
+ * content. The migration scoreboard is the part that rots. Every reinforcement example
+ * moved to NEAT-AI's own episodes long ago, so a doc that still shows unticked boxes or
+ * names another target misleads a reader.
  */
 
 const DOC_PATH = "docs/event-driven-evolution.md";
@@ -59,17 +56,6 @@ function paradigmRowsFor(text: string, example: string): string[] {
 
 Deno.test("event-driven doc exists", () => {
   assert(Deno.statSync(DOC_PATH).isFile, `Expected ${DOC_PATH} to be a file`);
-});
-
-Deno.test("event-driven doc names the API the dependency actually exposes", () => {
-  const proto = Creature.prototype as unknown as Record<string, unknown>;
-  assert(
-    typeof proto.evolveRL === "function",
-    "Expected Creature.prototype.evolveRL to be a function",
-  );
-
-  const text = readDoc();
-  assert(text.includes("evolveRL"), `Expected ${DOC_PATH} to name evolveRL()`);
 });
 
 Deno.test("paradigm table names neat_ai::episodes for every reinforcement example", () => {

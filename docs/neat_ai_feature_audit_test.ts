@@ -36,9 +36,7 @@ function tableRows(text: string): string[] {
 
 /**
  * Directories that are not this repository's own source: the support directories, plus every
- * path `deno.json` excludes. CI checks sibling repositories (NEAT-AI-core, NEAT-AI-scorer)
- * *into* the workspace, and those carry their own README.md — reusing the `exclude` list keeps
- * this test agreeing with the config that already declares them foreign.
+ * path `deno.json` excludes, such as Cargo's builds.
  */
 function nonExampleDirectories(): Set<string> {
   const excluded: string[] = JSON.parse(Deno.readTextFileSync("deno.json")).exclude ?? [];

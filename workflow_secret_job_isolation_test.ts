@@ -54,8 +54,7 @@ const WORKSPACE_CODE_MARKERS = [
   "bump-deps.sh",
   "deno test",
   "quality.sh",
-  "run.sh",
-  'source "common/',
+  "cargo ",
 ];
 
 /** Does this step execute code that the pull request controls? */

@@ -134,6 +134,10 @@ full rationale is one click away.
 
 ### Changed
 
+- The unit tests of the pull request check need Deno only. The jobs that built NEAT-AI-scorer,
+  NEAT-AI-Backpropagation and NEAT-AI's own library for them are gone (#933).
+- `README.md`, `CONTRIBUTING.md` and `AGENTS.md` say how to run, write and test an example in Rust
+  (#933).
 - `@stsoftware/neat-ai` is pinned to `9.1.154`, which needs its Rust library `libneat_ai` to evolve,
   score a folder or run discovery (#944).
 - **The dependency bump is pushed by NEAT-AI-core's shared action (NEAT-AI-core#1105).**
@@ -227,6 +231,9 @@ full rationale is one click away.
 
 ### Removed
 
+- The TypeScript and the shell scripts in `common/` that no example uses any more, with their 215
+  tests, and `.oss-scanner/warm_cache.ts`. What the examples share is the Rust library in the same
+  folder (#933).
 - `tsp_two_opt/tsp_two_opt.ts`, `agent.ts`, `environment.ts`, `gene_injection.ts`, `hybrid.ts`,
   `svg.ts` and their 61 tests. The Rust program's seven tests, and those of `common/cities.rs`,
   replace them. `common/tsp_instances.ts`, which no example used any more, is gone too, with its 21

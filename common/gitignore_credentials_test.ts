@@ -103,7 +103,7 @@ Deno.test("ordinary repository files are still tracked (issue #422)", async () =
       "README.md",
       "deno.json",
       "quality.sh",
-      "common/working_dirs.ts",
+      "common/run_chart.rs",
     ];
     const missed = await notIgnored(tmpDir, tracked);
     // For tracked files we expect ALL of them to come back as "not

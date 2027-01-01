@@ -8,9 +8,6 @@
     ]
   },
   "exclude": [
-    "NEAT-AI-scorer",
-    "NEAT-AI-core",
-    "NEAT-AI-Backpropagation",
     ".coverage",
     "target"
   ],
@@ -45,9 +42,6 @@
     "singleQuote": false,
     "exclude": [
       "**/*.svg",
-      "NEAT-AI-scorer",
-      "NEAT-AI-core",
-      "NEAT-AI-Backpropagation",
       ".coverage",
       "target"
     ]

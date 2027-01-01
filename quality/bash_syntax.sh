@@ -26,17 +26,14 @@ if [ ! -d "${ROOT}" ]; then
   exit 1
 fi
 
-# Mirrors the ShellCheck workflow's discovery: skip VCS internals, the
-# in-workspace NEAT-AI-core / NEAT-AI-scorer checkouts, and vendored
-# dependencies — none of those are ours to gate.
+# Mirrors the ShellCheck workflow's discovery: skip VCS internals and vendored
+# dependencies — neither is ours to gate.
 scripts=()
 while IFS= read -r -d '' script; do
   scripts+=("${script}")
 done < <(
   find "${ROOT}" -name '*.sh' -type f \
     -not -path '*/.git/*' \
-    -not -path '*/NEAT-AI-core/*' \
-    -not -path '*/NEAT-AI-scorer/*' \
     -not -path '*/node_modules/*' \
     -print0
 )

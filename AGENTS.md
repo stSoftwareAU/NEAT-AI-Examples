@@ -23,9 +23,8 @@ Every test in this project must be a **"what" test** — it verifies _what_ the 
 - Assert that one function calls another.
 - Check that a specific algorithm or data structure is used internally.
 - Inspect function bodies or count lines of code.
-- Assert reference identity between an input and a result (e.g. `result.champion === seed`) — that
-  pins an in-place-mutation detail, not observable behaviour. Assert what the result _is_ instead,
-  via [`common/champion_contract.ts`](common/champion_contract.ts)
+- Assert that a result _is_ the very object that went in. That pins how it was made, not what came
+  out. Assert what the result does instead
   ([#725](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/725)).
 - Pin a renderer's exact colour hex literals — or any other expected value pasted straight from
   current output — when the contract is structural. Select SVG elements by their semantic `class`
@@ -36,16 +35,12 @@ Every test in this project must be a **"what" test** — it verifies _what_ the 
 **Why?** "How" tests break whenever the implementation is refactored, even when behaviour is
 unchanged. They add maintenance cost without catching real bugs.
 
-### 🧬 Never hand-roll a `CreatureExport`
+### 🧬 Never write a creature's JSON by hand
 
-`CreatureExport` is a plain value object, not a boundary. A hand-rolled literal agrees with whatever
-the test asserts, hiding field-name typos, missing fields, and drift in the exported shape — and
-`as unknown as CreatureExport` stops the compiler warning at all. Build fixtures with
-`makeCreatureExport({ input, output, hidden?, seed? })` from
-[`common/creature_export_fixture.ts`](common/creature_export_fixture.ts), which exports a genuine
-`Creature`. Omit `hidden` for a fresh seed (`new Creature(input, output)`, random weights each
-call); pass `hidden` with a `seed` for a deterministic evolved-style topology. See
-[#722](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/722).
+A creature's JSON is a plain value, not a boundary. Written by hand in a test it agrees with
+whatever the test asserts, and hides a misspelt or missing field. Make a real one: `Creature::new`
+or `Creature::with_layers` with a seeded random source, or [`by_hand::network`](common/by_hand.rs)
+when the neurons matter ([#722](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/722)).
 
 ## 🌱 No warm starts — evolution must start from random noise
 
@@ -69,10 +64,9 @@ Any of the following disqualifies the first generation as "random noise":
 
 Gen 1 is little better than noise; the example evolves to a competent solution from there. The
 captured milestones (typically generations 1, 10, 100, 1000, and 10000) are the demo — they show the
-network growing structure and finding weights as evolution progresses. Milestones — surfaced via the
-return value of `evolveDir` and the `evolverl_milestone` events emitted by `evolveRL` — are the
-supported telemetry surface; see [#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298)
-for the decision record.
+network growing structure and finding weights as evolution progresses. An example reads them from
+the notes that `evolve` sends to its caller (`neat_ai::evolve::events`); see
+[#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298) for the decision record.
 
 ### In-scope examples (must start from random noise)
 
@@ -138,8 +132,8 @@ entire point of the demo, so the no-warm-start policy does not apply:
 The no-warm-start policy is enforced by **review and agent instructions** — humans and AI agents
 read this section before touching an example. It is **not** enforced by a CI test, because the only
 way a test could detect a warm start is by inspecting source code for specific patterns (e.g.
-`importJSON`, hand-coded synapse arrays). That would be a "how" test and is explicitly forbidden by
-the [Testing Philosophy](#-testing-philosophy) above.
+`Creature::from_json`, hand-coded synapse arrays). That would be a "how" test and is explicitly
+forbidden by the [Testing Philosophy](#-testing-philosophy) above.
 
 If you are adding or modifying an in-scope example, confirm in the PR description that the first
 generation is initialised from uniform-random noise.
@@ -147,10 +141,9 @@ generation is initialised from uniform-random noise.
 ### Milestone-sanctioned exception — NEAT-AI factory adoption (#517)
 
 The factory-adoption tracker ([#517](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/517))
-deliberately departs from the no-warm-start policy: examples migrated to
-`Creature.forDataset(records, { cost })` (or the Tier-0
-`Creature.forProblem({ inputs, outputs, cost })` sibling) have a factory-derived topology and
-weight-init scaling before evolution begins, instead of a bare `new Creature(input, output)`.
+deliberately departs from the no-warm-start policy: examples migrated to `Creature::for_dataset` (or
+its sibling `Creature::for_problem`) have a factory-derived topology and weight-init scaling before
+evolution begins, instead of a bare `Creature::new`.
 
 Seed weights and biases remain random — only topology and scaling are factory-derived — and all
 structural growth beyond the seed still comes from the unchanged mutation operators. Every
@@ -158,39 +151,25 @@ factory-adoption PR must call out the deliberate departure in its summary. See
 [`docs/factory_adoption.md`](docs/factory_adoption.md) for the per-example adoption status and the
 group-by-group decisions for supervised (A), RL/control (B), and mechanic-demo (C) examples.
 
-## ⚡ Unit Tests vs Benchmarks
+## ⚡ Unit tests measure no time
 
-| Aspect                 | Unit test                      | Benchmark                       |
-| ---------------------- | ------------------------------ | ------------------------------- |
-| **Purpose**            | Verify correct results         | Measure execution time          |
-| **Runs in parallel?**  | Yes (via `deno test`)          | No — run in isolation           |
-| **Timing assertions?** | Never                          | Always                          |
-| **Location**           | `*_test.ts` next to the module | `*_bench.ts` next to the module |
-| **Runner**             | `deno test`                    | `deno bench`                    |
+Tests run beside each other, so any time they measure is unreliable.
 
-### 🤔 Why separate them?
-
-Unit tests run in parallel with other tests, so any timing measurement is unreliable. If you switch
-"quick sort" to "bubble sort", the unit tests should still pass (the output is the same), but a
-benchmark will expose the regression.
-
-### 📏 Rules
-
-1. **Do not put timing assertions in unit tests.** If a test checks `performance.now()` or
-   `Date.now()` deltas it belongs in a benchmark.
-2. **Do not reduce iteration counts to make a "performance test" faster.** That defeats the purpose.
-   Write a proper benchmark instead.
-3. **Benchmarks are expected to take time.** That is their job.
+1. **No timing assertions in tests.** A test that compares two moments in time belongs in a program
+   that is run by itself.
+2. **Do not make a performance test faster by giving it less to do.** That defeats its purpose.
 
 ## ✍️ Writing Tests
 
-- Place test files next to the module they test, named `<module>_test.ts`.
-- Use `Deno.test(...)` with descriptive names.
-- Import the functions under test directly — do not shell out or grep files.
-- Each test must exercise real code: import a function, call it with test data, and assert on
-  results, exit codes, or side effects.
-- Clean up temporary files in a `finally` block.
-- Use `Deno.makeTempDirSync()` for any file I/O so tests never pollute the working tree.
+- An example's tests are in its own file, in `#[cfg(test)] mod tests`, and so are those of the
+  modules in `common/`. `cargo test --release --all-targets` runs them.
+- The checks of the documents, scripts and workflows are `*_test.ts` files, which `deno test` runs.
+- Give a test a name that says what must hold.
+- Each test must exercise real code: call a function with test data, and assert on results, exit
+  codes, or side effects.
+- Write files only to a temporary folder, so that tests never change the working tree.
+- Seed what is random. Two kinds of processor can still take a seeded evolution different ways, so
+  ask for a result that most seeds reach, or try several.
 
 ## ✅ Running Quality Checks
 
@@ -208,148 +187,53 @@ under `../../screenshots/`.
 
 ## 📦 Shared Utilities
 
-The `common/` directory holds helpers that every example may reuse. Reach for these before
-reinventing equivalent logic in a new example.
+The `common/` folder is the Rust library `neat_ai_examples`, which every example may use. Reach for
+these before writing the same thing again in a new example. A module belongs there once two examples
+need it.
 
-| Module                                 | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `common/champion_contract.ts`          | Behavioural assertions for an evolved champion — validates, keeps the seed's arity, activates to finite output (from [#725](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/725)).                                                                                                                                                                                                                                                                                                   |
-| `common/deterministic_random.ts`       | Seeded PRNG for reproducible data generation.                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `common/working_dirs.ts`               | Standard hidden working-directory layout for examples.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `common/data_cache.ts`                 | Download datasets into hidden directories with on-disk cache.                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `common/evolve_dir_summary.ts`         | Summarise the milestone stats returned by `evolveDir` (from [#284](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/284)).                                                                                                                                                                                                                                                                                                                                                            |
-| `common/by_hand.rs`                    | A network from tables of neurons and synapses, for the teachers of the examples in Rust (#933).                                                                                                                                                                                                                                                                                                                                                                                              |
-| `common/run_chart.rs`                  | The same summary chart for the examples in Rust, byte for byte (#933).                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `common/line_chart.rs`                 | A chart of lines over whole numbers, with a log scale, for the examples in Rust (#933).                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `common/training_data.rs`              | Random inputs and a teacher network's answers as a `.bin` file, for the examples in Rust (#933).                                                                                                                                                                                                                                                                                                                                                                                             |
-| `common/large_creature.ts`             | Deterministic large creatures (~10k synapses) for size demos.                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `common/multi_run_state.ts`            | Multi-run persistence helper: load/save champion + merged milestones across runs, plus a `--fresh` / `--timeout` / `--target-error` CLI flag parser (from [#318](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/318)). Snaps sub-`1e-6` "regressions" in recorded `error` between successive milestones to the prior value so float-jitter on a resumed champion does not produce spurious monitoring alerts ([#447](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/447)). |
-| `common/multi_run_error_chart.ts`      | Multi-run error-curve SVG renderer plotting error vs cumulative generation with faint run-boundary markers (from [#319](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/319)).                                                                                                                                                                                                                                                                                                       |
-| `common/multi_run_complexity_chart.ts` | Multi-run complexity-curve SVG renderer plotting neuron + synapse counts vs cumulative generation with faint run-boundary markers (from [#320](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/320)).                                                                                                                                                                                                                                                                                |
-| `common/chart_scale.ts`                | Shared chart-geometry maths for every SVG chart renderer — extents (`minBy` / `maxBy`), the linear and log-X scales, and tick generation (`niceTicks` / `logTicks` / `niceStep`) (from [#776](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/776)).                                                                                                                                                                                                                                 |
-| `common/chart_axis.ts`                 | Shared axis renderers (`renderXAxis` / `renderLeftAxis` / `renderRightAxis`, with label, group class and integer-tick mode as parameters) (from [#776](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/776)).                                                                                                                                                                                                                                                                        |
-| `common/chart_run_boundaries.ts`       | Shared run-boundary detection (`detectRunBoundaries`), run segmentation (`segmentSamplesByRun`) and `<g class="run-boundaries">` emission (`renderRunBoundaries`) for both multi-run renderers (from [#780](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/780)).                                                                                                                                                                                                                   |
-| `common/svg_text.ts`                   | Shared XML escaping (`escapeText` / `escapeAttr`) and deterministic number formatting (`fmt` two decimals, `formatScore` three) for every SVG emitter under `common/` (from [#778](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/778)).                                                                                                                                                                                                                                            |
-| `common/legacy_types.ts`               | Index-based creature JSON types, plus `legacyJSONFromCreature`, which projects a live creature with the neuron names its export uses (from [#946](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/946)).                                                                                                                                                                                                                                                                             |
+| Module                    | Purpose                                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| `common/by_hand.rs`       | A network from tables of neurons and synapses, for teachers made by hand.                    |
+| `common/training_data.rs` | Random inputs and a teacher's answers as a `.bin` file, and a first network that suits them. |
+| `common/trainer.rs`       | NEAT-AI's trainer, for one network without evolution.                                        |
+| `common/run_chart.rs`     | The chart that sums up one evolution.                                                        |
+| `common/line_chart.rs`    | A chart of lines over whole numbers, with a log scale.                                       |
+| `common/film.rs`          | A film of what a network did, as an SVG picture that moves.                                  |
+| `common/grid.rs`          | Steps on a board of cells, for the games that are played on one.                             |
+| `common/cities.rs`        | Maps of cities, and how long a tour through them is.                                         |
 
-### `common/data_cache.ts`
+### Downloading data
 
-`fetchDataset(opts)` downloads a dataset file into a hidden per-example directory (e.g.
-`.synthetic-mnist/data/train.csv`) and caches it on disk so subsequent runs do not re-download. Pass
-a single URL or an array of mirror URLs and (optionally) a SHA-256 digest:
+One example downloads something: [`mnist_classification/digits.rs`](mnist_classification/digits.rs).
+An example that needs a dataset does as it does:
 
-```ts
-import { fetchDataset } from "../common/data_cache.ts";
+- The address is a constant in the source and starts with `https://`. Never take it from a file, an
+  argument or the environment ([#420](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/420)).
+- The bytes go to a `.part` file, which gets its final name only once all of them are there. So a
+  download that was cut short never looks complete
+  ([#421](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/421)).
+- A file that is already there is not downloaded again. Every run checks its SHA-256 digest before
+  it reads it.
 
-await fetchDataset({
-  url: [
-    "https://primary.example.com/mnist/train.csv",
-    "https://mirror.example.com/mnist/train.csv",
-  ],
-  path: ".synthetic-mnist/data/train.csv",
-  sha256: "abc123…",
-});
-```
+### Progress of an evolution
 
-Behaviour:
-
-- Skips the download when the file already exists (and, when a digest is supplied, when the on-disk
-  digest matches).
-- Streams the response body to a sibling `<path>.part` scratch file and only renames it onto the
-  final path after the body is fully received (and the digest verified, when one is supplied). A
-  process kill or full disk mid-download cannot leave a truncated file at the final path.
-- Verifies the digest after writing; on mismatch the scratch file is deleted and the call rejects.
-- Tries each mirror in turn; an HTTP error or network failure on one mirror falls back to the next,
-  and the final error message lists every URL that was tried.
-- Abandons a mirror that goes silent: when no data arrives for `timeoutMs` (default `60_000`) —
-  before the response headers or between body chunks — the attempt is aborted and the next mirror is
-  tried. The timer resets on every chunk, so a slow download that keeps making progress is never cut
-  off ([#886](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/886)).
-- Reports progress through the optional `onProgress(bytesWritten)` callback — invoked once per
-  chunk, after that chunk's write to the scratch file has been awaited, with the cumulative byte
-  count. It never fires for a cache hit or a rejected URL, so the first call is proof the download
-  is under way ([#852](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/852)).
-
-The helper relies on Deno's built-in `fetch` and `crypto.subtle` — no extra dependencies are added.
-
-**Security — URL provenance (issue #420).** `fetchDataset` validates every supplied URL before
-invoking `fetch`:
-
-- Only `https://` URLs are accepted (plain `http://` is tolerated only against loopback hosts so the
-  in-process test server keeps working).
-- Schemes other than `http`/`https` — `file://`, `ftp://`, `data:` — are rejected.
-- Literal-IP hostnames in RFC1918 private ranges, the IPv4 link-local range (`169.254.0.0/16`, where
-  the AWS / GCP / Azure metadata service lives), IPv6 link-local (`fe80::/10`), IPv6 unique-local
-  (`fc00::/7`), and the `metadata.google.internal` DNS alias are rejected.
-- `fetch` is invoked with `redirect: "error"` so a 3xx response is reported as a per-URL failure
-  instead of transparently followed.
-
-These defences block accidental misuse but do not replace careful URL hygiene — callers must still
-supply URLs from a trusted source (hard-coded constants or a digest-pinned manifest) and should set
-`sha256` whenever the bytes come from a third party.
-
-### Milestone telemetry helpers
-
-NEAT-AI does not expose telemetry on every generation — examples chart only the milestone statistics
-returned by `evolveDir` or emitted by `evolveRL`. Reach for this helper when an example needs to
-report or visualise progress:
-
-- [`common/evolve_dir_summary.ts`](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/284) —
-  summarise the milestone stats returned by `evolveDir` (final score, milestone generations,
-  wall-clock time) into a deterministic JSON record an example can write next to its other
-  artefacts.
-
-See [#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298) for the canonical decision
-record on the milestone-only telemetry surface.
+Chart what `evolve` tells its caller, or the milestones of episodes, and keep the number of points
+small. See [#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298) for why the examples
+don't draw every generation of a long run.
 
 ## 📂 Project Structure
 
 ```
+<example>/
+  <example>.rs                     — One example: a program in Rust, with its tests
+  *.rs, *.json                     — What it is made of, where one file would be too long
+  README.md                        — What it shows and how to run it
+
 common/
-  deterministic_random.ts          — Seeded PRNG for reproducible data generation
-  deterministic_random_test.ts     — Unit tests for the PRNG
-  working_dirs.ts                  — Shared working directory setup
-  working_dirs_test.ts             — Unit tests for directory setup
-  data_cache.ts                    — Hidden-directory dataset download with on-disk cache
-  data_cache_test.ts               — Unit tests for the dataset cache
-  large_creature.ts                — Deterministic large creature builder for size-adaptive demos
-  large_creature_test.ts           — Unit tests for the large creature builder
-  evolve_dir_summary.ts            — SVG summary chart for evolveDir() return values
-  evolve_dir_summary_test.ts       — Unit tests for the evolveDir summary renderer
-  multi_run_state.ts               — Multi-run persistence helper (cross-run evolution)
-  multi_run_state_test.ts          — Unit tests for the multi-run state helper
-  multi_run_error_chart.ts         — SVG renderer: error vs cumulative generations across runs
-  multi_run_error_chart_test.ts    — Unit tests for the multi-run error chart renderer
-  multi_run_complexity_chart.ts    — SVG renderer: neurons + synapses vs cumulative generations across runs
-  multi_run_complexity_chart_test.ts — Unit tests for the multi-run complexity chart renderer
-  multi_run_boundary_thinning.ts   — Shared run-boundary label/tick thinning policy for both renderers
-  multi_run_boundary_thinning_test.ts — Unit tests for the boundary thinning policy
-  chart_scale.ts                   — Shared chart geometry: extents, linear/log scales, tick generation
-  chart_scale_test.ts              — Unit tests for the shared chart geometry
-  chart_axis.ts                    — Shared axis renderers
-  chart_axis_test.ts               — Unit tests for the shared axis renderers
-  chart_run_boundaries.ts          — Shared run-boundary detection, segmentation and SVG emission
-  chart_run_boundaries_test.ts     — Unit tests for the shared run-boundary helpers
-  svg_text.ts                      — Shared XML escaping + deterministic SVG number formatting
-  svg_text_test.ts                 — Unit tests for the shared SVG text/number helpers
-  legacy_types.ts                  — Index-based creature JSON types and live-creature projection
-  legacy_types_test.ts             — Unit tests for the legacy creature JSON helpers
+  *.rs                             — What several examples share (see Shared Utilities)
+  *_test.ts                        — Two checks of the repository's settings
 
-crossover/
-  crossover.rs                     — Example: breed a child that is better than both of its parents,
-                                     in Rust, with its tests
-
-crispr_injection/
-  crispr_injection.rs              — Example: put neurons designed by hand into an evolution, in
-                                     Rust, with its tests
-  compare.json, wave.json          — The two designs: a good one and a wrong one
-
-discovery/
-  discovery.rs                     — Example: find a network's structure from its answers, in Rust,
-                                     with its tests
-
-intelligent_design/
-  intelligent_design.rs            — Example: optimise activation functions, with its tests
+Cargo.toml                         — Names every example and the release of NEAT-AI they use
 
 docs/archive/pr-summaries/
   pr-summary-<PR>.md               — Every PR summary; the whole archive lives here (#792)
@@ -357,5 +241,5 @@ docs/archive/pr-summaries/
 quality.sh                         — Runs all tests and examples
 quality/bash_syntax.sh             — `bash -n` syntax gate for every *.sh file
 scripts/check-deno-pin.sh          — Deno pin check; a copy of NEAT-AI-core's, never edit here
-deno.json                          — Deno configuration and dependencies
+deno.json                          — Deno configuration, for the checks
 ```

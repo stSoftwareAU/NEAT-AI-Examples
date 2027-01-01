@@ -102,8 +102,8 @@ Deno.test("pull_request still triggers on Develop PRs", () => {
 // longer runs on push to the default branch. The previous test here asserted
 // the opposite (`push.branches` must include `Develop`); that post-merge run
 // only duplicated the run that already gated the pull request — the most
-// expensive duplicate in the repository, since it rebuilds rust_scorer and
-// re-runs the whole Deno suite — and could leave a red tick on `Develop` for
+// expensive duplicate in the repository, since it rebuilds and runs
+// every Rust example — and could leave a red tick on `Develop` for
 // a check that had already passed. The assertion is inverted rather than
 // deleted so the trigger stays pinned in both directions.
 Deno.test("push does not re-run the gate on Develop", () => {

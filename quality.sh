@@ -163,36 +163,14 @@ echo "----------------------------------------"
 echo "Running: Unit Tests"
 echo "----------------------------------------"
 
-# shellcheck source=common/ensure_neat_ai_backpropagation.sh
-source "${SCRIPT_DIR}/common/ensure_neat_ai_backpropagation.sh"
-ensure_neat_ai_backpropagation
-# shellcheck source=common/ensure_neat_ai_library.sh
-source "${SCRIPT_DIR}/common/ensure_neat_ai_library.sh"
-ensure_neat_ai_library
-# shellcheck source=common/ensure_neat_ai_native_scorer.sh
-source "${SCRIPT_DIR}/common/ensure_neat_ai_native_scorer.sh"
-ensure_neat_ai_native_scorer
-rust_scorer_allow_run_args
-# Do NOT default to "true" here: with no NEAT-AI-scorer clone the helper
-# unsets the variable so NEAT-AI uses its built-in WebAssembly scorer.
-export NEAT_AI_RUST_SCORER_ENABLED="${NEAT_AI_RUST_SCORER_ENABLED:-false}"
-export NEAT_AI_RUST_SCORER_BINARY_PATH="${NEAT_AI_RUST_SCORER_BINARY_PATH:-}"
-
-DENO_TEST_ALLOW_RUN="df,bash,git,deno"
-if [[ -n "${NEAT_AI_RUST_SCORER_BINARY_PATH:-}" ]]; then
-  DENO_TEST_ALLOW_RUN="${DENO_TEST_ALLOW_RUN},${NEAT_AI_RUST_SCORER_BINARY_PATH}"
-fi
-
 DENO_TEST_FLAGS=(
   --frozen
-  --v8-flags=--max-old-space-size=8192
   --no-check
   --allow-read
   --allow-write
   --allow-env
   --allow-net
-  --allow-ffi
-  --allow-run="${DENO_TEST_ALLOW_RUN}"
+  --allow-run="bash,git,deno"
   # Quiet on success; failures still print in full (#885).
   --reporter=dot
 )

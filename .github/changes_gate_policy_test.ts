@@ -3,7 +3,7 @@
 //
 // Six workflows behind required status checks (actionlint, semgrep,
 // shellcheck, deno-audit, dependency-review, markdown-lint) and the
-// quality workflow's examples / unit-tests jobs skip work when a `changes`
+// quality workflow's rust-examples job is skipped when a `changes`
 // job classifies a pull request as docs-only. A job skipped by `if:`
 // reports success, so a required check is satisfied without running. The
 // skip is safe only while it needs a positive `'false'` verdict: rewriting

@@ -24,10 +24,10 @@ const seed = Creature.forDataset(records, { cost: "BINARY_CROSS_ENTROPY" });
 const seed = Creature.forProblem({ inputs, outputs, cost: "MSE" });
 ```
 
-The factory **only seeds the initial creature** — evolution (`evolveDir`, `evolveRL`) is unchanged.
-The factory chooses topology, output activation, and weight-init scaling from problem-intrinsic
-facts (observation count, output count, cost, and — for `forDataset` — a scan of the first training
-records). It never copies architecture from a dataset-specific benchmark.
+The factory **only seeds the initial creature** — evolution is unchanged. The factory chooses
+topology, output activation, and weight-init scaling from problem-intrinsic facts (observation
+count, output count, cost, and — for `forDataset` — a scan of the first training records). It never
+copies architecture from a dataset-specific benchmark.
 
 ## ⚠️ Interaction with the no-warm-start policy
 
@@ -66,9 +66,9 @@ with random weights.
 
 ### Group B — RL / control (Tier-0 `forProblem` only, no data scan)
 
-These examples play (`Creature.evolveRL()`, or `Judge::Episodes` in Rust) in an environment, not a
-labelled dataset. The data-scan path does not apply; only the Tier-0 factory (`Creature.forProblem`)
-— which still couples output activation to the cost and applies fan-in weight init — is available.
+These examples play (`Judge::Episodes`) in an environment, not a labelled dataset. The data-scan
+path does not apply; only the Tier-0 factory (`Creature.forProblem`) — which still couples output
+activation to the cost and applies fan-in weight init — is available.
 
 | Example            | Seed today                                 | Decision                                                                                                                               |
 | ------------------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -87,9 +87,9 @@ labelled dataset. The data-scan path does not apply; only the Tier-0 factory (`C
 `AGENTS.md` classifies these as **exempt** from the no-warm-start policy because hand-crafted state
 is the entire point of the demo. In every case, though, the hand-crafted state lives **outside the
 NEAT seed** (a reference creature, a spliced gene, an evolved champion, an analytical sampler), and
-the NEAT seed itself is still a bare `new Creature(input, output)` feeding an `evolveDir` over a
-labelled `.bin` dataset. The seed is therefore eligible for `Creature.forDataset(records, { cost })`
-without breaking the demo's exempt rationale.
+the NEAT seed itself is still a bare `Creature::new` feeding an evolution over a labelled `.bin`
+dataset. The seed is therefore eligible for `Creature::for_dataset` without breaking the demo's
+exempt rationale.
 
 | Example              | Seed today                      | What is hand-crafted (per `AGENTS.md`)                                                              | Decision                                                                                                            |
 | -------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |

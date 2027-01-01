@@ -5,56 +5,24 @@ project overview, running examples, and testing commands, see [README.md](README
 
 ## 📋 Prerequisites
 
+### 🦀 Rust
+
+Install [Rust](https://rustup.rs/) (stable). The examples, their tests and `common/` are written in
+it. Cargo fetches and builds NEAT-AI and everything it is made of.
+
 ### 🦕 Deno
 
-Install the [Deno](https://deno.land/) runtime. Version 2.x or later is recommended.
-
-```bash
-# macOS / Linux
-curl -fsSL https://deno.land/install.sh | sh
-```
-
-After installation, ensure `deno` is on your `PATH`:
-
-```bash
-deno --version
-```
-
-### 🦀 NEAT-AI Rust Libraries (required)
-
-Two Rust libraries are required: `libneat_ai` (from
-[NEAT-AI](https://github.com/stSoftwareAU/NEAT-AI)) and `libneat_ai_backpropagation` (from
-[NEAT-AI-Backpropagation](https://github.com/stSoftwareAU/NEAT-AI-Backpropagation)). Clone both
-repositories beside this one; the example runners and `quality.sh` build the libraries from those
-clones. See [Prerequisites](README.md#-prerequisites) for details.
-
-### 🦀 NEAT-AI-Discovery Rust Library (optional)
-
-The Discovery example requires a native Rust FFI library. Build it from the
-[NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery) repository:
-
-```bash
-cargo build --release
-```
-
-Then copy the compiled library to `~/.cargo/lib/`:
-
-| Platform | Library file                 | Destination                               |
-| -------- | ---------------------------- | ----------------------------------------- |
-| macOS    | `libneat_ai_discovery.dylib` | `~/.cargo/lib/libneat_ai_discovery.dylib` |
-| Linux    | `libneat_ai_discovery.so`    | `~/.cargo/lib/libneat_ai_discovery.so`    |
-
-> [!NOTE]
-> The Discovery example is allowed to fail in CI because the Rust library is not yet available as a
-> CI artefact. All other examples must pass.
+Install [Deno](https://deno.land/) 2.x. The repository's checks of its documents, scripts and
+workflows (`*_test.ts`) are written for it, and `deno fmt` formats the Markdown. No example needs
+it.
 
 ## 🔄 Development Workflow
 
 Before submitting any changes, run the full quality gate (`./quality.sh`), which runs
 `quality/bash_syntax.sh` (a `bash -n` syntax gate over every shell script),
 `scripts/check-deno-pin.sh` (the family's Deno pin check), `deno lint`, `deno fmt --check`,
-`deno test`, and all example runner scripts. See [Quality Check](README.md#-quality-check) in the
-README for full details on each step.
+`deno test`, `cargo fmt --check`, `cargo clippy`, `cargo test`, and every example. See
+[Quality Check](README.md#-quality-check) in the README for full details on each step.
 
 > [!TIP]
 > Run `./quality.sh` early and often — it catches lint, formatting, test, and runtime issues all in
@@ -76,112 +44,85 @@ relative to the summary, so the repository root is `../../../`).
 
 ## 🆕 Adding a New Example
 
-Each example follows a consistent three-file pattern:
+Each example is a folder with one program, its tests and a README:
 
 ```mermaid
 flowchart LR
     subgraph new ["🆕 my_example/"]
-        MOD["📝 my_example.ts<br/>Core logic"]
-        TEST["🧪 my_example_test.ts<br/>Unit tests"]
-        RUN["🚀 run.sh<br/>Runner script"]
+        MOD["🦀 my_example.rs<br/>The program and its tests"]
+        DOC["📖 README.md<br/>What it shows"]
     end
 
-    COMMON["📦 common/<br/>Shared utilities"]
-    QUALITY["✅ quality.sh<br/>Register example"]
-    README["📖 README.md<br/>Document example"]
+    COMMON["📦 common/<br/>Shared code"]
+    CARGO["📋 Cargo.toml<br/>[[example]]"]
+    QUALITY["✅ quality.sh and quality.yml<br/>Run the example"]
+    README["📖 README.md<br/>The map of every example"]
 
     COMMON --> MOD
-    MOD --> TEST
-    MOD --> RUN
-    RUN --> QUALITY
-    MOD --> README
+    MOD --> CARGO
+    CARGO --> QUALITY
+    DOC --> README
 
     style new fill:#d4edda,stroke:#28a745,color:#333
     style COMMON fill:#f5a623,stroke:#333,color:#fff
+    style CARGO fill:#9b59b6,stroke:#333,color:#fff
     style QUALITY fill:#2ecc71,stroke:#333,color:#fff
     style README fill:#3498db,stroke:#333,color:#fff
 ```
 
 Use these steps to add a new one:
 
-### 1. 📁 Create the example directory
+### 1. 📝 Write the program
+
+Create `my_example/my_example.rs`. Open it with a comment that says in numbered steps what the
+program does; [`getting_started/getting_started.rs`](getting_started/getting_started.rs) is the
+shortest to copy from. Take from [`common/`](AGENTS.md#-shared-utilities) what several examples
+already share, such as the charts:
+
+```rust
+use neat_ai::evolve::{Judge, Setup, evolve};
+use neat_ai_examples::line_chart::{Line, LineChart};
+```
+
+Write what the program makes into a hidden folder of its own (`.my-example/`), never into a file
+that Git tracks.
+
+If your example needs a real-world dataset, do **not** commit the raw data. Download it when the
+program runs, check its SHA-256 digest, and keep it in the working folder, as
+[`mnist_classification/digits.rs`](mnist_classification/digits.rs) does.
+
+### 2. 🧪 Write its tests
+
+Put them in the same file, in a `#[cfg(test)] mod tests`. Tests must be "what" tests: call real
+functions with test data and assert on what comes back. See [AGENTS.md](AGENTS.md) for the full
+testing philosophy.
+
+### 3. 📋 Name it in Cargo.toml
+
+```toml
+[[example]]
+name = "my_example"
+path = "my_example/my_example.rs"
+test = true
+```
+
+### 4. ✅ Run it in the quality gate
+
+Add it to `rust_examples` in `quality.sh`, and as a step to the `rust-examples` job in
+`.github/workflows/quality.yml`:
 
 ```bash
-mkdir my_example
+cargo run --locked --release --example my_example
 ```
 
-### 2. 📝 Write the example module
+Keep a run short: the job runs every example, one after the other.
 
-Create `my_example/my_example.ts` with the core logic. Import shared utilities from `common/`:
+### 5. 📖 Write its README.md
 
-```ts
-import { createDeterministicRandom } from "../common/deterministic_random.ts";
-import { setupWorkingDirs } from "../common/working_dirs.ts";
-```
+Say what the example demonstrates, how it works, how to run it and what to expect. Then add it to
+the lists in the [README.md](README.md) of this repository.
 
-If your example needs a real-world dataset, do **not** commit the raw data — download it at runtime
-with [`common/data_cache.ts`](AGENTS.md#-shared-utilities) so the repository stays small:
-
-```ts
-import { fetchDataset } from "../common/data_cache.ts";
-
-await fetchDataset({
-  url: "https://example.com/dataset.csv",
-  path: ".my-example/data/dataset.csv",
-  sha256: "abc123…", // optional integrity check
-});
-```
-
-### 3. 🧪 Write unit tests
-
-Create `my_example/my_example_test.ts` next to the module. Tests must be "what" tests — call real
-functions with test data and assert on outputs, exit codes, or side effects. See
-[AGENTS.md](AGENTS.md) for the full testing philosophy.
-
-### 4. 🚀 Write the runner script
-
-Create `my_example/run.sh`:
-
-```bash
-#!/bin/bash
-set -euo pipefail
-
-SCRIPT_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd -P)"
-cd "${REPO_ROOT}"
-
-if ! command -v deno &> /dev/null; then
-  export PATH="$HOME/.deno/bin:$PATH"
-fi
-
-deno run \
-  --allow-read \
-  --allow-write \
-  --allow-env \
-  --allow-run \
-  my_example/my_example.ts \
-  "$@"
-```
-
-Make it executable:
-
-```bash
-chmod +x my_example/run.sh
-```
-
-### 5. ✅ Register the example in quality.sh
-
-Add a `run_example` call so the quality gate exercises it:
-
-```bash
-run_example "My Example" "./my_example/run.sh"
-```
-
-### 6. 📖 Update README.md
-
-Add a section describing what the example demonstrates, how it works, and how to run it.
-
-### 7. ✔️ Verify
+### 6. ✔️ Verify
 
 Run the full quality gate to confirm everything passes:
 
@@ -219,21 +160,22 @@ See [AGENTS.md](AGENTS.md) for the complete set of spelling conventions.
 
 ### ✨ Formatting
 
-The project enforces consistent formatting via `deno fmt` with the configuration in `deno.json`:
+`cargo fmt` formats the Rust code. `deno fmt`, with the configuration in `deno.json`, formats
+everything else:
 
 - 2-space indentation (no tabs)
 - 100-character line width
 - Double quotes
 
 > [!TIP]
-> Run `deno fmt` before committing to auto-fix formatting issues.
+> Run `cargo fmt` and `deno fmt` before committing to auto-fix formatting issues.
 
 ## ✔️ Pull Request Checklist
 
 Before submitting a pull request, verify the following:
 
 - [ ] `./quality.sh` passes — lint, format, tests, and examples all succeed
-- [ ] New code has corresponding unit tests (placed next to the module as `*_test.ts`)
+- [ ] New code has corresponding unit tests (in the same file, in `mod tests`)
 - [ ] Australian English spelling is used throughout 🇦🇺
 - [ ] `README.md` is updated if your change adds or modifies an example
 - [ ] [`CHANGELOG.md`](CHANGELOG.md) has an `[Unreleased]` entry if the change is notable (a
@@ -242,7 +184,6 @@ Before submitting a pull request, verify the following:
       [PR Summaries](#-pr-summaries))
 - [ ] Commit messages are clear and reference the relevant issue number
 - [ ] The PR targets the `Develop` branch
-- [ ] The PR summary is written to `docs/archive/pr-summaries/pr-summary-<PR>.md`
 
 ### 🗄️ PR-summary archive
 

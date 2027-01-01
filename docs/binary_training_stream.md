@@ -2,8 +2,7 @@
 
 NEAT-AI's training pipeline reads training data as **chunked little-endian Float32** records — one
 flat binary file per chunk, no headers, no JSON, no CSV. There is no parser on the hot path.
-`creature.evolveDir(dir, …)` and `creature.scoreDir(dir, …)` just `mmap`/stream the bytes and feed
-them straight to the WASM evaluator.
+`evolve` with `Judge::Data(folder)` just streams the bytes and feeds them straight to the scorer.
 
 This page exists because the `.bin` stream is one of NEAT-AI's most consequential performance
 features and is currently almost invisible in the example READMEs. To quote the reporter on issue
@@ -49,16 +48,13 @@ The argument is asymptotic, not magical:
 
 For a dataset of `R` records with `F = I + O` features per record:
 
-- **Binary path** — total bytes read is `4 · R · F`; per-feature cost is a single `Float32Array`
-  index (a couple of CPU instructions). Decode time is dominated by page-cache hit/miss and memory
-  bandwidth, not parsing.
+- **Binary path** — total bytes read is `4 · R · F`; per-feature cost is reading four bytes as an
+  `f32`. Decode time is dominated by page-cache hit/miss and memory bandwidth, not parsing.
 - **Text path** — total bytes read is roughly `8 · R · F` to `18 · R · F`, and every feature costs
-  an O(length) scan plus a `parseFloat` call. The parser is what burns the wall clock on large
-  datasets.
+  an O(length) scan and a parsed number. The parser is what burns the wall clock on large datasets.
 
-Concretely, NEAT-AI's WASM evaluator can read a `.bin` chunk into a `Float32Array` and pass it to
-fitness evaluation with **zero parsing**. There is no `JSON.parse`, no CSV tokeniser, no number
-coercion — the bytes already _are_ the numbers the evaluator needs.
+Concretely, NEAT-AI's scorer can read a `.bin` chunk and score it with **zero parsing**. There is no
+JSON, no CSV tokeniser, no number coercion — the bytes already _are_ the numbers it needs.
 
 For a fixed-size dataset, this typically translates to a 5–20× wall-clock improvement on data
 loading versus a CSV equivalent, and the gap widens with record size because text per-feature cost
@@ -73,7 +69,7 @@ flowchart LR
     A[🧬 Dataset]
     B[📝 .bin writer<br/>training_data::write]
     C[💾 .bin file<br/>training.bin]
-    D[🚀 creature.evolveDir<br/>WASM evaluator]
+    D[🚀 evolve, Judge::Data<br/>the scorer]
     E[🎯 fitness score]
 
     A -->|Float32 records| B
@@ -89,9 +85,8 @@ Reading direction:
 2. `training_data::write` (or the example's own writer, as in `xor_classification` and
    `mnist_classification`) packs the records into a `.bin` file in the example's hidden working
    directory.
-3. `creature.evolveDir(dataDir, …)` (or `creature.scoreDir(dataDir, …)`) walks every `.bin` file in
-   the directory and streams the bytes straight into the WASM evaluator. No JSON, no CSV, no parsing
-   — just `Float32Array` views over the file bytes.
+3. `evolve` walks every `.bin` file in the folder and streams the bytes straight into the scorer. No
+   JSON, no CSV, no parsing.
 4. Each record contributes to the fitness signal that drives evolution.
 
 ## 📚 Examples that emit a `.bin` file
@@ -99,16 +94,16 @@ Reading direction:
 These examples produce a `.bin` file at runtime via the shared writer (`common/training_data.rs`)
 or, in the XOR case, an inline writer that emits the identical format:
 
-| Example              | Writer                                     | Working directory                                                          |
-| -------------------- | ------------------------------------------ | -------------------------------------------------------------------------- |
-| `xor_classification` | one file, written by the program (Rust)    | `.xor-classification/data/xor.bin`                                         |
-| `discovery`          | `training_data::write(&teacher, …)` (Rust) | `.discovery/data/training.bin`                                             |
-| `discovery_at_scale` | `training_data::write(&teacher, …)` (Rust) | `.discovery-at-scale/48-hidden/data/training.bin`, and so for each teacher |
-| `crispr_injection`   | `training_data::write(&teacher, …)` (Rust) | `.crispr-injection/data/training.bin`                                      |
-| `evolution_showcase` | `training_data::write(&teacher, …)` (Rust) | `.evolution-showcase/data/training.bin`                                    |
-| `crossover`          | `training_data::write(&teacher, …)` (Rust) | `.crossover/data/training.bin`                                             |
-| `intelligent_design` | `training_data::write(&teacher, …)` (Rust) | `.intelligent-design/data/training.bin`                                    |
-| `stock_market`       | one file, written by the program (Rust)    | `.stock-market/data/lessons.bin`                                           |
+| Example              | Writer                              | Working directory                                                          |
+| -------------------- | ----------------------------------- | -------------------------------------------------------------------------- |
+| `xor_classification` | one file, written by the program    | `.xor-classification/data/xor.bin`                                         |
+| `discovery`          | `training_data::write(&teacher, …)` | `.discovery/data/training.bin`                                             |
+| `discovery_at_scale` | `training_data::write(&teacher, …)` | `.discovery-at-scale/48-hidden/data/training.bin`, and so for each teacher |
+| `crispr_injection`   | `training_data::write(&teacher, …)` | `.crispr-injection/data/training.bin`                                      |
+| `evolution_showcase` | `training_data::write(&teacher, …)` | `.evolution-showcase/data/training.bin`                                    |
+| `crossover`          | `training_data::write(&teacher, …)` | `.crossover/data/training.bin`                                             |
+| `intelligent_design` | `training_data::write(&teacher, …)` | `.intelligent-design/data/training.bin`                                    |
+| `stock_market`       | one file, written by the program    | `.stock-market/data/lessons.bin`                                           |
 
 `mnist_classification` emits its stream from real data rather than a synthetic generator — see the
 table below.
@@ -119,9 +114,9 @@ table below.
 same Float32 layout with its own writer, so the largest real-data example in the repository trains
 straight off the `.bin` stream:
 
-| Example                | Writer                                  | Working directory                         |
-| ---------------------- | --------------------------------------- | ----------------------------------------- |
-| `mnist_classification` | one file, written by the program (Rust) | `.mnist-classification/data/training.bin` |
+| Example                | Writer                           | Working directory                         |
+| ---------------------- | -------------------------------- | ----------------------------------------- |
+| `mnist_classification` | one file, written by the program | `.mnist-classification/data/training.bin` |
 
 Each record is 49 Float32 inputs (the picture of 28 by 28 pixels averaged down to 7 by 7, from 0 to
 

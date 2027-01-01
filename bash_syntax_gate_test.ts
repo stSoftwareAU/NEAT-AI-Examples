@@ -144,8 +144,6 @@ Deno.test("bash syntax gate skips vendored and VCS directories", async () => {
     "good.sh": VALID_SCRIPT,
     ".git/hooks/broken.sh": BROKEN_SCRIPT,
     "node_modules/pkg/broken.sh": BROKEN_SCRIPT,
-    "NEAT-AI-core/broken.sh": BROKEN_SCRIPT,
-    "NEAT-AI-scorer/broken.sh": BROKEN_SCRIPT,
   });
   try {
     const { code, stdout } = await runGate(dir);

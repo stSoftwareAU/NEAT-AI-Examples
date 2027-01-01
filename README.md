@@ -1,7 +1,7 @@
 # 🧠 NEAT-AI-Examples
 
 <p align="center">
-  <img width="720" src="https://raw.githubusercontent.com/stSoftwareAU/NEAT-AI/Develop/docs/brand/social-previews/neat-ai-examples.png" alt="NEAT-AI-Examples — worked TypeScript projects you can run today">
+  <img width="720" src="https://raw.githubusercontent.com/stSoftwareAU/NEAT-AI/Develop/docs/brand/social-previews/neat-ai-examples.png" alt="NEAT-AI-Examples — worked projects you can run today">
 </p>
 
 [![Quality Check](https://github.com/stSoftwareAU/NEAT-AI-Examples/actions/workflows/quality.yml/badge.svg?event=pull_request)](https://github.com/stSoftwareAU/NEAT-AI-Examples/actions/workflows/quality.yml)
@@ -141,9 +141,10 @@ The remaining examples (`intelligent_design`, `discovery`, `discovery_at_scale`,
 rather than a complete training paradigm.
 
 > 📖 **Deeper read.** [`docs/event-driven-evolution.md`](docs/event-driven-evolution.md) maps every
-> example to its paradigm and to the NEAT-AI evolution API it should call (`Creature.evolveDir()`
-> for supervised batch, `Creature.evolveRL()` for event-driven), explains why the two loops cannot
-> share a scoring path, and tracks the migration status of the five event-driven examples.
+> example to its paradigm and to how it tells `evolve` what a good network is (`Judge::Data` or
+> `Judge::Records` for supervised batch, `Judge::Episodes` for event-driven), explains why the two
+> loops cannot share a scoring path, and tracks the migration status of the five event-driven
+> examples.
 
 ## 🚀 Beyond Standard NEAT — what NEAT-AI ships
 
@@ -185,7 +186,7 @@ that exercises it (where one exists).
   based on diversity and stagnation signals. Upstream feature; effects are visible across every
   evolution-driven example in this repo.
 - 📦 **ONNX export** — trained creatures can be exported to the ONNX (Open Neural Network Exchange)
-  format and loaded by any ONNX-compatible runtime, decoupling deployment from Deno. Upstream
+  format and loaded by any ONNX-compatible runtime, so that it runs without NEAT-AI. Upstream
   feature; not yet isolated as a stand-alone demo here — see upstream COMPARISON.md.
 - 🔁 **Transfer learning** — re-use a creature trained on one task as the seed for a related task,
   preserving learnt weight structure rather than re-evolving from scratch. Not yet isolated as a
@@ -492,75 +493,24 @@ flowchart TD
 
 ## 📦 Shared Utilities
 
-The [`common/`](common/) module provides the building blocks every example reuses:
+The [`common/`](common/) folder is a small Rust library, `neat_ai_examples`, with what several of
+the examples share:
 
-- 🎲 **`deterministic_random.ts`** — splitmix32-style seeded PRNG (pseudorandom number generator) so
-  runs are reproducible across machines.
-- 📁 **`working_dirs.ts`** — `setupWorkingDirs` creates `data/`, `creatures/`, and `output/`
-  subdirectories under a per-example hidden root and clears `output/` on each run.
-- 🐘 **`large_creature.ts`** — `buildLargeCreature(opts)` constructs a deterministic creature with
-  configurable input/hidden/output counts and connection density (defaults yield ~10,000 synapses)
-  for size-adaptive demos.
-
-```mermaid
-flowchart BT
-    subgraph common ["📦 common/"]
-        RNG["🎲 deterministic_random.ts<br/>Seeded PRNG"]
-        DIRS["📁 working_dirs.ts<br/>Directory setup"]
-    end
-
-    subgraph examples ["🧬 Example Modules"]
-        XOR["🧠 xor_classification/"]
-        CART["🎢 cart_pole/"]
-        LUNAR["🚀 lunar_lander/"]
-        MCAR["🚗 mountain_car/"]
-        SNAKE["🐍 snake_game/"]
-        ID["🧬 intelligent_design/"]
-        DISC["🔍 discovery/"]
-        CROSS["🔀 crossover/"]
-        CRISPR["🧬 crispr_injection/"]
-        STOCK["📈 stock_market/"]
-        MNIST["🔢 mnist_classification/"]
-        MCMC["🌡️ mcmc_acceptance/"]
-        MEME["🧠 memetic_evolution/"]
-    end
-
-    common --> XOR
-    common --> CART
-    common --> LUNAR
-    common --> MCAR
-    common --> SNAKE
-    common --> ID
-    common --> DISC
-    common --> CROSS
-    common --> CRISPR
-    common --> STOCK
-    common --> MNIST
-    common --> MCMC
-    common --> MEME
-
-    style common fill:#fff3cd,stroke:#f5a623,color:#333
-    style examples fill:#d4edda,stroke:#28a745,color:#333
-    style RNG fill:#f5a623,stroke:#333,color:#fff
-    style DIRS fill:#f5a623,stroke:#333,color:#fff
-```
+- 🤝 **`by_hand.rs`**: a network from tables of neurons and synapses, for the teachers whose answers
+  are the training data.
+- 💾 **`training_data.rs`**: random inputs and a teacher's answers as a `.bin` file, and a first
+  network that suits them.
+- 🎓 **`trainer.rs`**: NEAT-AI's trainer, for one network without evolution.
+- 📈 **`run_chart.rs`** and **`line_chart.rs`**: the charts.
+- 🎬 **`film.rs`**: a film of what a network did, as an SVG picture that moves.
+- 🧭 **`grid.rs`** and **`cities.rs`**: the boards of cells and the maps of cities that the games
+  and the tours use.
 
 ## 📋 Prerequisites
 
-- [Deno](https://deno.land/) 2.x.
-- [Rust](https://rustup.rs/) (stable), to build the native libraries below.
-- [NEAT-AI](https://github.com/stSoftwareAU/NEAT-AI) cloned next to this repository, for its Rust
-  library. The runners build and install `libneat_ai` into `~/.cargo/lib` through NEAT-AI's
-  `scripts/runlib.sh`; set `NEAT_AI_LIB_PATH` to use a library you built elsewhere (the file, or the
-  folder it is in).
-- [NEAT-AI-Backpropagation](https://github.com/stSoftwareAU/NEAT-AI-Backpropagation) cloned next to
-  this repository. The runners build and install `libneat_ai_backpropagation` into `~/.cargo/lib`
-  the first time; set `NEAT_AI_BACKPROP_LIB_PATH` to use a library you built elsewhere.
-- Optional: [NEAT-AI-scorer](https://github.com/stSoftwareAU/NEAT-AI-scorer) cloned next to this
-  repository for faster scoring.
-- To get structural suggestions:
-  [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery) cloned next to this
-  repository.
+- [Rust](https://rustup.rs/) (stable) and this repository. Cargo fetches and builds NEAT-AI.
+- To change something here, [Deno](https://deno.land/) too. The repository's checks of its
+  documents, scripts and workflows are written for it. No example needs it.
 
 ## ✅ Quality Check
 
@@ -660,7 +610,6 @@ flowchart LR
     subgraph JOBS["Jobs that need Deno"]
         SC[quality.yml<br/>static-checks]
         UT[quality.yml<br/>unit-tests]
-        EX[quality.yml<br/>examples]
         AU[deno-audit.yml]
         OD[deno-outdated.yml]
         SU[deno-security-update.yml]
@@ -668,7 +617,6 @@ flowchart LR
 
     SC --> ACT
     UT --> ACT
-    EX --> ACT
     AU --> ACT
     OD --> ACT
     SU --> ACT
@@ -764,7 +712,7 @@ flowchart LR
 
 `workflow_secret_job_isolation_test.ts` enforces the invariant: no job in either workflow may
 contain both a step that executes workspace code (a local `./` composite action, `bump-deps.sh`,
-`deno test`, a `run.sh`) and a step that references `secrets.`.
+`deno test`, `quality.sh`) and a step that references `secrets.`.
 
 <details>
 <summary>🧪 Running tests, lint, and fmt independently</summary>
@@ -774,7 +722,7 @@ contain both a step that executes workspace code (a local `./` composite action,
 deno test --no-check --allow-read --allow-write --allow-env
 
 # A single test file
-deno test --no-check --allow-read --allow-write --allow-env common/data_cache_test.ts
+deno test --no-check --allow-read --allow-write --allow-env docs/archive_test.ts
 
 # Lint, format check, and type check
 deno lint
@@ -790,33 +738,32 @@ unit-tests-vs-benchmarks rules.
 
 ## Related Repositories
 
-NEAT-AI is a family of repositories. The TypeScript library is what your program imports; the Rust
-repositories do the heavy lifting, either inside NEAT-AI (compiled to WebAssembly or loaded as a
-native library) or as separate command-line tools that improve a network after evolution has
-finished. You only need the ones a given example uses: [👋 Start here](#-start-here) lists which.
+NEAT-AI is a family of repositories, nearly all of them in Rust. A program uses NEAT-AI, which
+brings along the ones it is built from. The others are tools that improve a network after evolution
+has finished, or that prepare data and show results. You don't need to clone any of them to run the
+examples: Cargo fetches what it needs.
 
-### What your program imports
+### What your program uses
 
-| Repository                                                           | What it is                                                                                                                 |
-| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| [NEAT-AI](https://github.com/stSoftwareAU/NEAT-AI)                   | The library itself, published on [JSR](https://jsr.io/@stsoftware/neat-ai): creatures, evolution, scoring, saving/loading. |
-| [NEAT-AI-Examples](https://github.com/stSoftwareAU/NEAT-AI-Examples) | This repository: worked examples and tutorials.                                                                            |
+| Repository                                                           | What it is                                                                                                                                                                       |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [NEAT-AI](https://github.com/stSoftwareAU/NEAT-AI)                   | The library itself: evolution, training, episodes, saving and loading. In Rust it is the crate `neat-ai`. It is on [JSR](https://jsr.io/@stsoftware/neat-ai) for TypeScript too. |
+| [NEAT-AI-Examples](https://github.com/stSoftwareAU/NEAT-AI-Examples) | This repository: worked examples and tutorials.                                                                                                                                  |
 
-### Rust code that NEAT-AI runs for you
+### What NEAT-AI is built from
 
-| Repository                                                                         | What it is                                                                                                                                                                                   |
-| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [NEAT-AI-core](https://github.com/stSoftwareAU/NEAT-AI-core)                       | Shared Rust code (activation, scoring, topology). It ships inside NEAT-AI as WebAssembly, so you never install it yourself.                                                                  |
-| [NEAT-AI](https://github.com/stSoftwareAU/NEAT-AI)                                 | `libneat_ai`, NEAT-AI's own Rust library, which reads the options of evolution. JSR does not carry it, so it is built from a clone. **Required** to evolve, score a folder or run discovery. |
-| [NEAT-AI-Backpropagation](https://github.com/stSoftwareAU/NEAT-AI-Backpropagation) | The gradient trainer. NEAT-AI loads it as a native library to fine-tune the weights of evolved networks. **Required** by the `evolveDir` examples.                                           |
-| [NEAT-AI-scorer](https://github.com/stSoftwareAU/NEAT-AI-scorer)                   | `rust_scorer`, a fast native program that scores a whole population. Optional: without it NEAT-AI uses its built-in WebAssembly scorer.                                                      |
-| [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery)             | A native library that studies how each neuron behaves on the training data and suggests structural changes. Discovery explains it.                                                           |
+| Repository                                                                         | What it is                                                                            |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [NEAT-AI-core](https://github.com/stSoftwareAU/NEAT-AI-core)                       | The creature, its activation, mutation and crossover.                                 |
+| [NEAT-AI-Backpropagation](https://github.com/stSoftwareAU/NEAT-AI-Backpropagation) | The trainer. NEAT-AI uses it to fine-tune the weights of evolved networks.            |
+| [NEAT-AI-scorer](https://github.com/stSoftwareAU/NEAT-AI-scorer)                   | Scores a whole population on a folder of data.                                        |
+| [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery)             | Studies how each neuron behaves on the training data and suggests structural changes. |
 
 ### Tools that improve a finished network
 
-These are separate command-line programs. Each reads a saved creature (the JSON file that
-`exportJSON()` produces) plus its training data, tries a change, and keeps the change only if the
-scorer confirms the network got better or no worse.
+These are separate command-line programs. Each reads a saved creature (the JSON file that an
+evolution writes) plus its training data, tries a change, and keeps the change only if the scorer
+confirms the network got better or no worse.
 
 | Repository                                                         | What it does                                                                                                                                      |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -838,21 +785,21 @@ scorer confirms the network got better or no worse.
 ```mermaid
 graph TD
     Examples[NEAT-AI-Examples<br/>tutorials]
-    Main[NEAT-AI<br/>TypeScript library on JSR<br/>plus its own Rust library]
-    Core[NEAT-AI-core<br/>Rust, shipped as WASM]
-    Backprop[NEAT-AI-Backpropagation<br/>Rust trainer, via FFI]
-    Scorer[NEAT-AI-scorer<br/>rust_scorer program]
-    Discovery[NEAT-AI-Discovery<br/>Rust, via FFI]
+    Main[NEAT-AI<br/>the library]
+    Core[NEAT-AI-core<br/>creatures]
+    Backprop[NEAT-AI-Backpropagation<br/>trainer]
+    Scorer[NEAT-AI-scorer<br/>scores a population]
+    Discovery[NEAT-AI-Discovery<br/>suggests structure]
     Tools[Ockham · Lamarck · Forests · Rebase<br/>post-evolution tools]
     Refinery[NEAT-AI-Refinery<br/>corpus tool]
     Explore[NEAT-AI-Explore<br/>viewer]
     Snapshot[NEAT-AI-Snapshot<br/>example snapshot]
 
-    Examples -->|imports| Main
-    Main -->|bundles| Core
-    Main -->|loads| Backprop
-    Main -->|runs| Scorer
-    Main -->|loads| Discovery
+    Examples -->|use| Main
+    Main --> Core
+    Main --> Backprop
+    Main --> Scorer
+    Main --> Discovery
     Backprop --> Core
     Scorer --> Core
     Tools -->|verify with| Scorer

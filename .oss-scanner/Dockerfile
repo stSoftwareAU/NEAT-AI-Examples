@@ -1,19 +1,14 @@
 # OSS Scanner build image (https://github.com/anthropics/oss-scanner).
 # The scanner builds this with the repository as the build context, then runs
-# its audit offline, so every dependency the examples and their tests need is
+# its audit offline, so every dependency the repository's checks need is
 # fetched here. CI uses Deno v2.x; the image pins the current 2.9 release.
 FROM denoland/deno:debian-2.9.7
 
 ENV DEBIAN_FRONTEND=noninteractive
-# bash, git and shellcheck are spawned by the runners and some tests; `df`
-# (coreutils) is used by NEAT-AI's disk-space checks.
+# bash and git are spawned by some tests; shellcheck is for the scanner.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates bash coreutils git shellcheck \
+      ca-certificates bash git shellcheck \
     && rm -rf /var/lib/apt/lists/*
-
-# NEAT-AI downloads its WASM activation bundle from jsr.io on first use and
-# caches it here; a fixed path keeps the cache independent of $HOME.
-ENV NEAT_AI_WASM_CACHE_DIR=/opt/neat-ai/wasm
 
 # scanner contract: the checkout lives inside the image, at /src
 COPY . /src
@@ -24,15 +19,8 @@ WORKDIR /src
 RUN deno install --frozen --lock=deno.lock \
     && deno check .
 
-# Warm the runtime cache: the NEAT-AI WASM bundle.
-RUN deno run --frozen --allow-read --allow-write --allow-env \
-      --allow-net=jsr.io \
-      .oss-scanner/warm_cache.ts
-
 # Smoke-run a small slice of the unit tests; a failure warns rather than
-# aborting the build. The NEAT-AI-Discovery library and the NEAT-AI-scorer
-# binary are optional and absent, so those paths skip or fall back to WASM.
-# The full suite is in quality.sh ("Unit Tests").
+# aborting the build. The full suite is in quality.sh ("Unit Tests").
 RUN (deno test --frozen --no-check -A --reporter=dot \
-      common/data_cache_test.ts \
+      common/lockfile_test.ts \
       || echo "WARNING: smoke tests reported failures")
