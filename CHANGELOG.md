@@ -25,9 +25,13 @@ full rationale is one click away.
   minute, where the TypeScript took more than six, and its `run.sh` is gone (#933).
 - `discovery/` is a Rust program. Run it with `cargo run --release --example discovery`. It compares
   the structure that evolution finds with the one behind the data, and its `run.sh` is gone (#933).
+- `crossover/` is a Rust program. Run it with `cargo run --release --example crossover`. It breeds
+  with NEAT-AI's own crossover, where the TypeScript had one of its own, and its `run.sh` is gone
+  (#933).
 - `common/` has its first code in Rust, which the examples share: `run_chart.rs`, the chart that
   sums up an evolution, `by_hand.rs`, which makes a network from tables of neurons and synapses, and
-  `training_data.rs`, which writes the data that such a network answers (#933).
+  `training_data.rs`, which writes the data that such a network answers and makes a first network
+  for it (#933).
 - A Cargo workspace pinned to a NEAT-AI release, and a CI job in `quality.yml` that checks, tests
   and runs the Rust examples (#931).
 - `common/ensure_neat_ai_library.sh` — every runner now finds or builds NEAT-AI's own Rust library,

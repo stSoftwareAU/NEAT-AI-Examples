@@ -1,188 +1,113 @@
-# 🔀 Crossover — Breeding Two Creatures + Factory-Seeded Evolution
+# 🔀 Crossover: a child that is better than both of its parents
 
-**The audit (#213) reframes this example.** The breeding demo (parents A and B → offspring) is
-preserved because parents are exempt hand-crafted state per `AGENTS.md` — they are the demo's whole
-point. On top of that, the example runs an `evolveDir` against the same `.bin` training set so the
-published evolution genuinely _learns_ the network structure.
+NEAT-AI makes new networks in two ways. **Mutation** changes one network a little. **Crossover**
+takes two networks, a mother and a father, and makes a child with some neurons of each. This example
+shows what that is good for, and when it can't work.
 
-## 🏭 Factory-seeded evolution (issue #537)
+If you have not run any example yet, start with [Getting Started](../getting_started/README.md).
 
-Under the
-[factory-adoption tracker (#517)](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/517) the
-evolution seed is now built via the data-derived NEAT-AI factory
-`Creature.forDataset(records, { cost: "BINARY_CROSS_ENTROPY" })`
-([`buildFactorySeedCreature`](crossover_example.ts)) instead of a bare `new Creature(3, 1)`. From
-problem-intrinsic facts only, the factory:
+## What happens
 
-- couples a **LOGISTIC output** activation to the cost (NEAT-AI #2793) — matching Parent A's
-  `(0, 1)` sigmoid labels;
-- sizes a **conservative hidden-capacity budget** from the problem shape (Heaton's rule);
-- scales the random weight init **per activation** (He / Xavier).
+1. **Make the data.** A network made by hand, the _teacher_, answers 500 random questions. It has
+   three inputs, three hidden neurons and one output.
+2. **Breed two relatives.** Each parent is a copy of the teacher that was spoilt in two of its four
+   neurons. The mother's first two hidden neurons are right, and the father's third one and his
+   output. So both give poor answers.
 
-**Only the seed changes; evolution is untouched** — `evolveDir` keeps its default scoring and the
-example converges exactly as before (or faster, from the better-scaled seed). Seed weights and
-biases stay random; only topology and scaling are factory-derived, and all structural growth beyond
-the seed still comes from the unchanged mutation operators. This is a **deliberate, milestone-
-sanctioned departure** from the no-warm-start policy documented in `AGENTS.md` and
-[`docs/factory_adoption.md`](../docs/factory_adoption.md). The bare-constructor seed is retained as
-[`buildRandomSeedCreature`](crossover_example.ts) — the historical baseline for test / resume
-fixtures.
+   A child gets every neuron from one parent or the other, with all the synapses that lead into it.
+   About one child in 16 gets the four that are right, and is as good as the teacher.
+3. **Breed with a stranger.** The father is the same, but his hidden neurons have other names, as
+   they do when two networks grow up apart. NEAT-AI pairs neurons **by name**, so it finds nothing
+   here to choose between: a child would be a copy of one of its parents, and isn't born.
 
-### Cost / activation coupling for this example
-
-Parent A is the **label oracle**: its output neuron is a LOGISTIC sigmoid, so every `.bin` target
-lives in `(0, 1)`. `BINARY_CROSS_ENTROPY` is the cost whose factory output activation is a LOGISTIC
-sigmoid — the exact activation the labelled targets assume. This is the same cost / activation
-pairing used by the merged XOR (#520), adaptive_mutation (#533), discovery_at_scale (#535), and
-memetic_evolution (#536) adoptions.
-
-Under [#302](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/302) the per-generation
-telemetry hook was removed in favour of NEAT-AI's milestone-only telemetry surface (see
-[#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298)). The README now references a
-single milestone summary SVG sourced from `Creature.evolveDir`'s return value via the shared
-[`renderEvolveDirSummarySvg`](../common/evolve_dir_summary.ts) helper.
+   `aligned_to` compares the two networks and gives the father's neurons the names of the mother's
+   that have the same connections. After that the two breed like relatives.
+4. **Evolve** a network for the same data, from random weights. In every generation NEAT-AI chooses
+   parents, the better ones more often, breeds them, and mutates the children. It stops when the
+   mean squared error is at most 0.02, or after five minutes.
+5. **Save** the networks and a chart of the run.
 
 ```mermaid
-flowchart TD
-    PA["👩 Parent A (hand-crafted)<br/>TANH / LOGISTIC"]
-    PB["👨 Parent B (hand-crafted)<br/>SELU / LeakyReLU"]
-    DATA["📦 Binary .bin training set<br/>(Parent A as label oracle)"]
-    SCORE["📏 Score Both Parents"]
-    CROSS["🔀 Crossover<br/>mother-keep + father-50%<br/>weights blended"]
-    OFF["🐣 Offspring"]
-    SEED["🌱 Creature.forDataset(records,<br/>{ cost: BINARY_CROSS_ENTROPY })<br/>factory seed — LOGISTIC output,<br/>factory hidden layer, He/Xavier init"]
-    EVO["🧪 Creature.evolveDir(...)<br/>single call, forward-only,<br/>targetError=0.02, timeoutMinutes=15"]
-    SUMMARY["📦 EvolveDirSummary<br/>(error, score, time, generation<br/>+ seed/final topology)"]
-    OUT["📈 evolution_summary.svg"]
-
-    PA --> DATA
-    DATA --> SCORE
-    PA --> SCORE
-    PB --> SCORE
-    SCORE --> CROSS
-    CROSS --> OFF
-    DATA --> SEED
-    DATA --> EVO
-    SEED --> EVO
-    EVO --> SUMMARY
-    SUMMARY --> OUT
-
-    style PA fill:#bd10e0,stroke:#333,color:#fff
-    style PB fill:#4a90d9,stroke:#333,color:#fff
-    style DATA fill:#f5a623,stroke:#333,color:#fff
-    style SCORE fill:#f39c12,stroke:#333,color:#fff
-    style CROSS fill:#e74c3c,stroke:#333,color:#fff
-    style OFF fill:#7ed321,stroke:#333,color:#fff
-    style SEED fill:#9013fe,stroke:#333,color:#fff
-    style EVO fill:#1abc9c,stroke:#333,color:#fff
-    style SUMMARY fill:#34495e,stroke:#333,color:#fff
-    style OUT fill:#50e3c2,stroke:#333,color:#fff
+flowchart LR
+    M["👩 Mother<br/>hidden 0 ✅ hidden 1 ✅<br/>hidden 2 ❌ output ❌"]
+    F["👨 Father<br/>hidden 0 ❌ hidden 1 ❌<br/>hidden 2 ✅ output ✅"]
+    C["🐣 Best child<br/>hidden 0 ✅ hidden 1 ✅<br/>hidden 2 ✅ output ✅"]
+    M --> C
+    F --> C
 ```
 
-**Acronyms.** _NEAT_ = NeuroEvolution of Augmenting Topologies (Stanley & Miikkulainen 2002). _SVG_
-= Scalable Vector Graphics.
+## Run it
 
-`crossover_example.ts` runs end-to-end:
-
-1. Build two hand-crafted parent creatures with different activation lineages (TANH/LOGISTIC vs
-   SELU/LeakyReLU). Parents are deliberately hand-crafted — that is the breeding demo's exempt state
-   per `AGENTS.md`.
-2. Generate a binary `.bin` training set from Parent A as label oracle.
-3. Score both parents against the `.bin` set.
-4. Run `performCrossover(parentA, parentB)` — mother's neurons are always kept, father's unique
-   neurons are included with 50% probability, matching weights/biases are blended (averaged).
-5. Run **factory-seeded** evolution: build the seed via
-   `Creature.forDataset(records, { cost: "BINARY_CROSS_ENTROPY" })` (LOGISTIC output, factory-sized
-   hidden layer, He/Xavier weight-init scaling — no pre-built `network.json`, no warm-started
-   weights) and make a **single** `Creature.evolveDir(...)` call in forward-only mode until either
-   `targetError` is reached or the `timeoutMinutes: 15` backstop fires. The `evolveDir` call is
-   unchanged by the factory adoption.
-6. Render a milestone summary SVG from the `evolveDir` return value plus the seed and final creature
-   topology via `renderEvolveDirSummarySvg`.
-
-## ⚙️ Why `evolveDir` (not per-step `activate()`)
-
-The training labels are fully pre-generated as a binary `.bin` file from Parent A's deterministic
-outputs — there is no per-step interactive simulation. That puts the example squarely in the
-"binary-data → `evolveDir({"forward-only": true})`" category mandated by issue #213, so the runner
-uses `Creature.evolveDir(dataDir, options)` (which defaults to forward-only when `feedbackLoop` is
-not set) for orders-of-magnitude faster training than per-call `activate()`.
-
-## 📈 Latest measured run (`./crossover/run.sh`)
-
-The chart is sourced from `Creature.evolveDir`'s return value plus the seed and final creature's
-topology — no per-generation telemetry hook.
-
-![Crossover — evolveDir run summary](../docs/screenshots/crossover/evolution_summary.svg)
-
-### Crossover comparison
-
-| Creature                            | Score    |
-| ----------------------------------- | -------- |
-| Parent A (label oracle)             | 1.000000 |
-| Parent B (different lineage)        | varies\* |
-| Crossover offspring                 | varies\* |
-| **Factory-seeded evolved champion** | varies\* |
-
-\*See the runner's "Comparison" section for the latest measurement.
-
-## 🧪 What "reasonable solution" means here
-
-The factory-seeded evolved champion's score on the binary `.bin` training set should approach Parent
-A's score (higher is better; theoretical maximum is 1.0). The final per-record error satisfies the
-`targetError = 0.02` stop condition when the run succeeds — the champion is producing labels within
-`2 × 10⁻²` of Parent A's outputs on average. That is a reasonable solution to the labelled task: a
-creature that started from a factory-derived seed (a LOGISTIC output coupled to the cost plus a
-conservative hidden layer, weights still random) has evolved into a network that approximates Parent
-A's nonlinear sigmoid-of-sigmoids behaviour _without ever seeing Parent A's topology_.
-
-## 🚀 Running the Example
+You need [Rust](https://rustup.rs/) and a clone of this repository, nothing else. From the
+repository's root folder, run:
 
 ```bash
-./crossover/run.sh
+cargo run --release --example crossover
 ```
 
-The script writes all artefacts to `.synthetic-crossover/`, a hidden directory ignored by git. You
-will find:
+The first time, Cargo downloads and builds NEAT-AI, which takes a few minutes. After that a run
+takes a few seconds.
 
-- `data/` — Binary training data for scoring (Parent A as label oracle).
-- `creatures/parent_a.json` — The first parent creature (hand-crafted demo state).
-- `creatures/parent_b.json` — The second parent creature (hand-crafted demo state).
-- `creatures/offspring.json` — The crossover offspring.
-- `creatures/evolved.json` — The factory-seeded evolved champion (audit deliverable).
-- `output/` — Additional offspring from repeated crossover for inspection.
+## What you will see
 
-The milestone summary SVG is committed under `docs/`:
+```text
+🔀 Crossover: a child that is better than both of its parents
 
-- [`docs/screenshots/crossover/evolution_summary.svg`](../docs/screenshots/crossover/evolution_summary.svg)
+Errors (0 is perfect)
+  The mother:                       0.2204
+  The father:                       0.3850
+  Their best child:                 0.0000
+  123 of their 172 children are better than both parents.
 
-## 🧰 NEAT-AI Features Used
+The same father, but his hidden neurons have other names
+  Children:                         0
+  The best child with names matched: 0.0000
 
-**Acronym.** _NEAT_ = NeuroEvolution of Augmenting Topologies (the Stanley & Miikkulainen 2002
-algorithm).
+Evolving a network from random weights...
+  Generations:  46
+  Error:        0.0199
 
-The audit rolls two things into one example:
+The networks and a chart are in .crossover.
+```
 
-- **The breeding demo** — `performCrossover` shows NEAT-AI's mother-keep + father-50% blending — the
-  simplest of NEAT-AI's breeding strategies (subgraph transplantation, cosine-similarity alignment,
-  and diversity-driven cross-population pairing all live upstream).
-- **Factory-seeded evolution** — `Creature.forDataset(records, { cost: "BINARY_CROSS_ENTROPY" })`
-  builds the seed (LOGISTIC output coupled to the cost, factory-sized hidden layer, He/Xavier init),
-  fed to `Creature.evolveDir(...)` over the binary `.bin` training stream (per
-  [`docs/binary_training_stream.md`](../docs/binary_training_stream.md)). The bare
-  `new Creature(input, output)` baseline lives on as `buildRandomSeedCreature` for fixtures.
+Read it like this:
 
-Features exercised (links go to upstream
-[`COMPARISON.md`](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md)):
+- The pair tried 200 times and had 172 children. The other 28 would have been copies of a parent.
+- No mutation was needed for a perfect child. Everything it needed was already there, in two
+  networks that were each no good.
+- Parents this well matched are rare in a real run. There, breeding mixes what has been found so
+  far, and mutation finds what is new.
+- In a real run NEAT-AI lines up the names itself before it breeds. For parents that have little in
+  common it can also put a part of one into the other, or plant new neurons between them. The
+  options `geneticCompatibilityThreshold` and `interSpeciesCrossoverThreshold` say when.
 
-- **[Advanced Breeding Strategies](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#10--advanced-breeding-strategies)**
-  — mother-keep + father-50% blending — the simplest of NEAT-AI's breeding strategies.
-- **[Historical Marking](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#what-weve-implemented)**
-  — gene history (a standard-NEAT primitive) makes compatible crossover possible across topologies.
-- **`Creature.evolveDir`** — orders of magnitude faster than per-call `activate()` for any problem
-  whose labels can be pre-generated as a binary `.bin` stream.
-- **Forward-only mutation** — `evolveDir` defaults to forward-only when `feedbackLoop` is not set,
-  matching the audit's stop-condition + topology contract.
-- **Milestone-only telemetry** — the chart is sourced from `evolveDir`'s return value via the shared
-  `renderEvolveDirSummarySvg` helper, matching NEAT-AI's supported telemetry surface (see
-  [`AGENTS.md`](../AGENTS.md)).
+On the same computer every run gives the same networks. Another kind of processor rounds some
+numbers differently, and can take evolution another way.
+
+The run is summed up in a chart, `.crossover/evolution_summary.svg`. This is the one from the run
+above:
+
+![What evolution started with and what it came to](../docs/screenshots/crossover/evolution_summary.svg)
+
+## The files
+
+Everything is in `.crossover`, which git ignores:
+
+- `data/training.bin`: the questions and answers, in the
+  [binary format](../docs/binary_training_stream.md) that every NEAT-AI tool reads.
+- `teacher.json`, `mother.json`, `father.json` and `child.json`: the networks of steps 1 and 2.
+  Compare the child's neurons with its parents'.
+- `champion.json`: the network that evolution found.
+- `evolution_summary.svg`: the chart.
+
+## Things to try
+
+All of these are in [`crossover.rs`](crossover.rs):
+
+- Give both parents the same neuron wrong: change one `true` of the mother to `false`. Breeding
+  can't bring back what neither parent has, so how good is the best child now?
+- Lower `BIRTHS` to 10. Is a perfect child still among them?
+- Change `seed` in `OPTIONS`. With seeds 1 to 8 it took between 26 and 194 generations.
+- Lower `targetError` to 0.001. Where does evolution get in five minutes?
+- After this, run [Evolution Showcase](../evolution_showcase/README.md), which follows a population
+  through a longer run.

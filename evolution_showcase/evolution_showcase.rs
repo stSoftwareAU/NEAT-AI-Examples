@@ -21,9 +21,7 @@ use std::time::Instant;
 
 use neat_ai::evolve::events::{Generation, Happening, Note};
 use neat_ai::evolve::{Judge, Setup, evolve};
-use neat_ai::neat_core::training_data::read_dir;
-use neat_ai::neat_core::{Creature, ProblemHints, TrainingDataConfig};
-use neat_ai::random::Numbers;
+use neat_ai::neat_core::Creature;
 use neat_ai_examples::run_chart::{RunChart, Size};
 use neat_ai_examples::{by_hand, training_data};
 
@@ -79,8 +77,9 @@ fn showcase(
     training_data::write(&teacher, 96, 96_009_600, &data.join("training.bin"))?;
     fs::write(folder.join("teacher.json"), teacher.to_json()?)?;
 
-    // Step 2: the first network, for that data.
-    let first = first_network(&data)?;
+    // Step 2: the first network, for that data. MSE, the mean squared error, is the cost
+    // that evolution uses unless told otherwise. It makes the output a plain sum.
+    let first = training_data::first_network(&data, 4, 1, "MSE", 7)?;
 
     // Step 3: evolve. The run says what happens in it, one note after the other.
     let setup = Setup::new(options.parse()?, Judge::Data(data));
@@ -113,23 +112,6 @@ fn showcase(
     };
     fs::write(folder.join("evolution_summary.svg"), chart.svg()?)?;
     Ok(chart)
-}
-
-/// A network for the records in the folder `data`: random weights, in a shape that
-/// suits them.
-///
-/// The cost is the one that evolution uses unless told otherwise, the mean squared
-/// error. It makes the output a plain sum, which can be any number.
-fn first_network(data: &Path) -> Result<Creature, Box<dyn Error>> {
-    let records = read_dir(data, &TrainingDataConfig::new(4, 1))?;
-    let hints = ProblemHints {
-        cost: Some("MSE".into()),
-        ..ProblemHints::default()
-    };
-    let numbers = Numbers::new(Some(7));
-    Ok(Creature::for_dataset(&records, &hints, &mut || {
-        numbers.next()
-    })?)
 }
 
 /// The network that makes the data. Each hidden neuron compares two of the inputs.
@@ -189,28 +171,6 @@ mod tests {
         let generations: Vec<u32> = told.iter().map(|&(generation, _)| generation).collect();
         assert_eq!(generations, [1, 10, 100]);
         assert!(told.is_sorted_by(|(_, before), (_, after)| before < after));
-    }
-
-    #[test]
-    fn the_first_network_suits_the_data() {
-        let data = temp("first");
-        let teacher = teacher().expect("a creature");
-        training_data::write(&teacher, 96, 1, &data.join("training.bin")).expect("a file");
-        let first = first_network(&data).expect("a creature");
-        fs::remove_dir_all(data).expect("the folder goes");
-        let neurons = &first.structure().neurons;
-        let (output, hidden) = neurons.split_last().expect("neurons");
-        assert_eq!(hidden.len(), 4);
-        assert_eq!(output.squash.as_deref(), Some("IDENTITY"));
-    }
-
-    #[test]
-    fn no_records_make_no_first_network() {
-        let data = temp("none");
-        fs::create_dir_all(&data).expect("a folder");
-        let refused = first_network(&data);
-        fs::remove_dir_all(data).expect("the folder goes");
-        assert!(refused.is_err());
     }
 
     #[test]

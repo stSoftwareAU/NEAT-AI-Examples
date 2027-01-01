@@ -4,7 +4,7 @@
 
 [package]
 name = "neat-ai-examples"
-version = "0.1.9"
+version = "0.1.10"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -49,4 +49,9 @@ test = true
 [[example]]
 name = "evolution_showcase"
 path = "evolution_showcase/evolution_showcase.rs"
+test = true
+
+[[example]]
+name = "crossover"
+path = "crossover/crossover.rs"
 test = true
