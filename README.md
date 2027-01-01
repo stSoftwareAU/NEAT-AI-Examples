@@ -747,9 +747,10 @@ Dependency hygiene runs on three deliberately separate channels:
   triggers are skipped, because GitHub gives them no Actions secrets to push the bump with.
 - **Advisory detection** — [`deno-audit.yml`](.github/workflows/deno-audit.yml) runs `deno audit` on
   a weekly cron (and on demand via `workflow_dispatch`). This channel is _advisory-driven_: a clean
-  audit produces nothing, so it does not re-introduce bump noise. When `deno audit` finds a known
-  advisory against a pinned dependency, it opens (or updates) a `security`-labelled issue so a
-  freshly-disclosed CVE has an automated path to a remediation issue (Issue #573).
+  audit produces nothing, so it does not re-introduce bump noise. Its `track` job keeps one open
+  issue per known advisory and package in `deno.lock`, and closes it once the advisory no longer
+  applies (Issues #573, #954). Advisory feeds do not cover JSR packages, so only npm packages can be
+  found there.
 - **Advisory-driven security updates** —
   [`deno-security-update.yml`](.github/workflows/deno-security-update.yml) is the out-of-band
   _remediation_ channel (Issue #601). It runs `deno audit` on a daily cron (and on demand) and, when
@@ -765,7 +766,7 @@ flowchart LR
     BUMP --> PINS[Pins refreshed on the PR]
 
     CRON[Weekly cron / manual] --> AUDIT[deno-audit.yml<br/>deno audit]
-    AUDIT -->|advisory found| ISSUE[Open/label security issue]
+    AUDIT -->|advisory found| ISSUE[Open or update<br/>one issue per advisory]
     AUDIT -->|clean| QUIET[No issue — no noise]
 
     DAILY[Daily cron / manual] --> SEC[deno-security-update.yml<br/>deno audit]
