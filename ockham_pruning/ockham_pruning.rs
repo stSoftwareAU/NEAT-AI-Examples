@@ -259,4 +259,11 @@ mod tests {
         assert_eq!(found.after.right, CASES);
         assert!(found.after.size <= found.before.size, "{}", found.after);
     }
+
+    #[test]
+    fn a_first_network_has_no_hidden_neurons() {
+        let creature = Creature::new(4, 1, &mut || 0.25).expect("a creature");
+        let network = Network::of(&creature).expect("its answers");
+        assert_eq!(network.size, (0, 4));
+    }
 }
