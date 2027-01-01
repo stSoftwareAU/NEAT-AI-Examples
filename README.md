@@ -43,9 +43,9 @@ error, generations) in a few minutes, using the smallest complete program in thi
 ### What you need
 
 [Getting Started](getting_started/README.md), [Ockham Pruning](ockham_pruning/README.md),
-[Intelligent Design](intelligent_design/README.md) and
-[Evolution Showcase](evolution_showcase/README.md) are in Rust, and need only
-[Rust](https://rustup.rs/) and this repository:
+[Intelligent Design](intelligent_design/README.md),
+[Evolution Showcase](evolution_showcase/README.md) and [Discovery](discovery/README.md) are in Rust,
+and need only [Rust](https://rustup.rs/) and this repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
@@ -54,6 +54,7 @@ cargo run --release --example getting_started
 cargo run --release --example ockham_pruning
 cargo run --release --example intelligent_design
 cargo run --release --example evolution_showcase
+cargo run --release --example discovery
 ```
 
 The other examples are still in TypeScript, and move to Rust one by one
@@ -74,7 +75,7 @@ git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
 git clone https://github.com/stSoftwareAU/NEAT-AI                   # required: NEAT-AI's own Rust library
 git clone https://github.com/stSoftwareAU/NEAT-AI-Backpropagation   # required: gradient training
 git clone https://github.com/stSoftwareAU/NEAT-AI-scorer            # optional: fast native scoring
-git clone https://github.com/stSoftwareAU/NEAT-AI-Discovery         # optional: Discovery examples
+git clone https://github.com/stSoftwareAU/NEAT-AI-Discovery         # optional: Discovery at Scale
 cd NEAT-AI-Examples
 ./xor_classification/run.sh
 ```
@@ -85,7 +86,7 @@ your program imports still comes from JSR. Without that library `evolveDir`, `ev
 NEAT-AI-Backpropagation is required because every `evolveDir` run trains some of its networks with
 backpropagation, and NEAT-AI does that only in Rust. If either clone is missing, the runners stop
 and say how to fix it. The other two are optional: without NEAT-AI-scorer, NEAT-AI scores networks
-with its built-in WebAssembly engine; without NEAT-AI-Discovery, the Discovery examples cannot run.
+with its built-in WebAssembly engine; without NEAT-AI-Discovery, Discovery at Scale cannot run.
 
 ### A suggested order
 
@@ -186,8 +187,7 @@ that exercises it (where one exists).
 - 🔬 **GPU-accelerated Discovery** — defect-driven structural mutation that brings _a bit of science
   to the structural changes_: detect saturated, dead, dormant, and bottleneck neurons and target
   mutations at them, with the heavy search loop running through a Rust FFI backed by GPU compute.
-  Demonstrated by [🔍 Discovery](discovery/README.md) and
-  [🔬 Discovery at Scale](discovery_at_scale/README.md).
+  [🔍 Discovery](discovery/README.md) explains it, and shows what evolution finds without it.
 - 🧬 **Synthetic synapse training** — densify an evolved sparse creature with zero-weight synapses,
   train them, then prune the unused edges so behaviour is preserved at lower complexity.
   Demonstrated by [🧬 Synthetic Synapse](synthetic_synapse/README.md).
@@ -298,7 +298,7 @@ flowchart TB
 | [📍 TSP Constructive](tsp_constructive/README.md)         | 🗺️ routing    | Evolve a NEAT controller that builds a TSPLIB tour one city at a time by picking from the K-nearest unvisited cities; renders the champion tour SVG and the milestone-stats chart.                                                                        | `./tsp_constructive/run.sh`                        |
 | [🧭 TSP 2-Opt](tsp_two_opt/README.md)                     | 🗺️ routing    | Evolve a learned 2-opt local-search operator that improves a nearest-neighbour seed tour within a fixed swap budget; renders the seed vs improved tour side-by-side.                                                                                      | `./tsp_two_opt/run.sh`                             |
 | [🧬 Intelligent Design](intelligent_design/README.md)     | 🛠 technique   | Systematically swap activation functions on hidden neurons to find better squashes than random mutation.                                                                                                                                                  | `cargo run --release --example intelligent_design` |
-| [🔍 Discovery](discovery/README.md)                       | 🛠 technique   | Cripple a creature by removing a neuron, then use evolutionary search to recover its behaviour.                                                                                                                                                           | `./discovery/run.sh`                               |
+| [🔍 Discovery](discovery/README.md)                       | 🛠 technique   | Find a structure for a network from nothing but answers, starting with no hidden neurons, and compare it with the network that gave them.                                                                                                                 | `cargo run --release --example discovery`          |
 | [🔬 Discovery at Scale](discovery_at_scale/README.md)     | 🛠 technique   | Evolve a 9-neuron minimal seed via `evolveDir` until it reproduces the labels of a moderately-large hand-crafted reference creature; the milestone summary's seed-vs-final topology bars show how much hidden structure NEAT-AI added on top of the seed. | `./discovery_at_scale/run.sh`                      |
 | [🔀 Crossover](crossover/README.md)                       | 🛠 technique   | Breed two parents with different architectures into an offspring and (optionally) evolve it further.                                                                                                                                                      | `./crossover/run.sh`                               |
 | [🧬 CRISPR Injection](crispr_injection/README.md)         | 🛠 technique   | Splice a hand-crafted "edit gene" into a stalled population mid-evolution and visualise the fitness lift.                                                                                                                                                 | `./crispr_injection/run.sh`                        |
@@ -474,7 +474,7 @@ flowchart TD
     MCAR["🚗 Mountain Car<br/>Swing up an under-powered<br/>car to crest the goal flag"]
     SNAKE["🐍 Snake<br/>Play the classic Snake<br/>grid game"]
     ID["🧬 Intelligent Design<br/>Optimise activation functions<br/>for hidden neurons"]
-    DISC["🔍 Discovery<br/>Recover missing neurons<br/>via evolutionary search"]
+    DISC["🔍 Discovery<br/>Find a structure<br/>from answers alone"]
     CROSS["🔀 Crossover<br/>Breed two creatures<br/>to produce offspring"]
     CRISPR["🧬 CRISPR Injection<br/>Splice a hand-crafted<br/>edit gene into a stalled<br/>population"]
     STOCK["📈 Stock Market<br/>Predict next-period S&P 500<br/>direction from prior returns"]
@@ -596,8 +596,8 @@ flowchart BT
   the first time; set `NEAT_AI_BACKPROP_LIB_PATH` to use a library you built elsewhere.
 - Optional: [NEAT-AI-scorer](https://github.com/stSoftwareAU/NEAT-AI-scorer) cloned next to this
   repository for faster scoring.
-- Discovery examples only: [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery)
-  cloned next to this repository. See [discovery/README.md](discovery/README.md#-prerequisites).
+- Discovery at Scale only: [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery)
+  cloned next to this repository.
 
 ## ✅ Quality Check
 
@@ -683,10 +683,6 @@ action does not read `deno-version-file: .deno-version`. `quality.sh` runs it lo
 [`.github/deno_pin_check_test.ts`](.github/deno_pin_check_test.ts) runs it in CI's unit tests. Never
 edit either copy here; change NEAT-AI-core instead
 ([NEAT-AI-core#1059](https://github.com/stSoftwareAU/NEAT-AI-core/issues/1059)).
-
-> [!NOTE]
-> The Discovery example needs a native Rust FFI (Foreign Function Interface) library that is not yet
-> available in CI, so its step is allowed to fail gracefully there.
 
 ### Shared Deno environment setup
 
@@ -828,7 +824,7 @@ contain both a step that executes workspace code (a local `./` composite action,
 deno test --no-check --allow-read --allow-write --allow-env
 
 # A single test file
-deno test --no-check --allow-read --allow-write --allow-env discovery/discover_missing_neuron_test.ts
+deno test --no-check --allow-read --allow-write --allow-env crossover/crossover_example_test.ts
 
 # Lint, format check, and type check
 deno lint
@@ -837,7 +833,7 @@ deno check **/*.ts
 
 # Benchmarks (run in isolation, not part of quality.sh)
 deno bench --allow-read --allow-write --allow-env
-deno bench --allow-read --allow-write --allow-env discovery/
+deno bench --allow-read --allow-write --allow-env discovery_at_scale/
 ```
 
 The formatter (configured in [`deno.json`](deno.json)) uses 2-space indentation, 100-character line
@@ -868,7 +864,7 @@ finished. You only need the ones a given example uses: [👋 Start here](#-start
 | [NEAT-AI](https://github.com/stSoftwareAU/NEAT-AI)                                 | `libneat_ai`, NEAT-AI's own Rust library, which reads the options of evolution. JSR does not carry it, so it is built from a clone. **Required** to evolve, score a folder or run discovery. |
 | [NEAT-AI-Backpropagation](https://github.com/stSoftwareAU/NEAT-AI-Backpropagation) | The gradient trainer. NEAT-AI loads it as a native library to fine-tune the weights of evolved networks. **Required** by the `evolveDir` examples.                                           |
 | [NEAT-AI-scorer](https://github.com/stSoftwareAU/NEAT-AI-scorer)                   | `rust_scorer`, a fast native program that scores a whole population. Optional: without it NEAT-AI uses its built-in WebAssembly scorer.                                                      |
-| [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery)             | A native library that studies how each neuron behaves on the training data and suggests structural changes. Used by the Discovery examples.                                                  |
+| [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery)             | A native library that studies how each neuron behaves on the training data and suggests structural changes. Used by Discovery at Scale.                                                      |
 
 ### Tools that improve a finished network
 

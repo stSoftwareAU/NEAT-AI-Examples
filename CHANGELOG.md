@@ -27,6 +27,8 @@ full rationale is one click away.
 - `evolution_showcase/` is a Rust program. Run it with
   `cargo run --release --example evolution_showcase`. It reaches its target error in about half a
   minute, where the TypeScript took more than six, and its `run.sh` is gone (#933).
+- `discovery/` is a Rust program. Run it with `cargo run --release --example discovery`. It compares
+  the structure that evolution finds with the one behind the data, and its `run.sh` is gone (#933).
 - `common/` has its first code in Rust, which the examples share: `run_chart.rs`, the chart that
   sums up an evolution, `by_hand.rs`, which makes a network from tables of neurons and synapses, and
   `training_data.rs`, which writes the data that such a network answers (#933).
@@ -148,6 +150,8 @@ full rationale is one click away.
 
 ### Removed
 
+- `discovery/discover_missing_neuron.ts`, its 24 tests and its benchmarks. The Rust program's three
+  tests, and those of the code that it shares with other examples, replace them (#933).
 - `evolution_showcase/evolution_showcase.ts` and its 21 tests. The Rust program's five tests, and
   the two of `common/by_hand.rs`, replace them (#933).
 - `intelligent_design/improve_squash_example.ts`, its 20 tests and its benchmarks. The Rust

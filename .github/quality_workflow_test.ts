@@ -67,23 +67,6 @@ Deno.test("quality workflow — rust-toolchain is SHA-pinned and keeps toolchain
 
 // CI runs the example steps in quick mode so the per-PR job stays well
 // under its timeout cap (Issue #581).
-Deno.test("quality workflow — Discovery example runs in quick mode and stays non-blocking", async () => {
-  const wf = await loadWorkflow(WORKFLOW);
-  const step = findStepByName(wf, "Run Discovery example");
-  assert(step, "quality workflow must run the Discovery example");
-  const env = step.env as Record<string, string> | undefined;
-  assertEquals(
-    env?.DISCOVERY_QUICK,
-    "1",
-    "Discovery step must set DISCOVERY_QUICK: '1' so it does not burn its full budget in CI",
-  );
-  assertEquals(
-    step["continue-on-error"],
-    true,
-    "Discovery step must remain continue-on-error while the native FFI library is unavailable in CI",
-  );
-});
-
 Deno.test("quality workflow — Suggest Improvements example runs in quick mode and stays blocking", async () => {
   const wf = await loadWorkflow(WORKFLOW);
   const step = findStepByName(wf, "Run Suggest Improvements example");

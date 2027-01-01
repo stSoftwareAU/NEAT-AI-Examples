@@ -88,7 +88,7 @@ impl RunChart<'_> {
 "##,
         );
         let rows = [
-            ("final error", round(self.error, 1000.0).to_string()),
+            ("final error", error_text(self.error)),
             ("final score", round(self.score, 1000.0).to_string()),
             ("generations", self.generations.to_string()),
             ("wall clock", duration(self.time)),
@@ -113,7 +113,7 @@ impl RunChart<'_> {
   </g>
 </svg>
 "##,
-                round(self.target_error, 1000.0),
+                error_text(self.target_error),
                 self.timeout_minutes,
             ),
         );
@@ -176,6 +176,17 @@ fn round(value: f64, steps: f64) -> f64 {
     nearest / steps + 0.0
 }
 
+/// An error with three decimals, or with two digits that say something if it is smaller
+/// than that.
+fn error_text(error: f64) -> String {
+    let error = if error < 0.001 {
+        format!("{error:.1e}").parse().expect("a number")
+    } else {
+        round(error, 1000.0)
+    };
+    error.to_string()
+}
+
 /// `time` in its two largest units, short.
 fn duration(time: Duration) -> String {
     let (seconds, minutes) = (time.as_secs(), time.as_secs() / 60);
@@ -236,6 +247,19 @@ mod tests {
             .svg()
             .is_err()
         );
+    }
+
+    #[test]
+    fn a_small_error_is_not_nothing() {
+        let errors = [
+            (0.0, "0"),
+            (0.000_001, "0.000001"),
+            (0.000_084_8, "0.000085"),
+        ];
+        let larger = [(0.001, "0.001"), (0.0125, "0.013"), (2.0, "2")];
+        for (error, text) in errors.into_iter().chain(larger) {
+            assert_eq!(error_text(error), text);
+        }
     }
 
     #[test]

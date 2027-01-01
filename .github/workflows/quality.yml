@@ -27,7 +27,7 @@
 #   - unit-tests     — full test suite + coverage, with the rust_scorer
 #                      build (the only consumer of the
 #                      NEAT_AI_RUST_SCORER_* env vars)
-#   - examples       — Discovery (quick), Suggest (quick)
+#   - examples       — Suggest (quick)
 #   - coverage-upload — Codecov upload, split out of unit-tests (#747) so
 #                      the CODECOV_TOKEN never shares a runner environment
 #                      with the pull request's own test suite
@@ -169,6 +169,9 @@ jobs:
 
       - name: Run Intelligent Design
         run: cargo run --locked --release --example intelligent_design
+
+      - name: Run Discovery
+        run: cargo run --locked --release --example discovery
 
   # NEAT-AI 9 refuses to start an evolveDir run that trains
   # (trainPerGen > 0) when libneat_ai_backpropagation cannot be loaded
@@ -596,18 +599,6 @@ jobs:
         with:
           name: neat-ai-lib
           path: neat-ai-library
-
-      - name: Run Discovery example
-        # The Discovery example requires a native Rust FFI library
-        # (libneat_ai_discovery) which is not available in CI.
-        # Allow this step to fail gracefully until the library
-        # is available as a CI artefact. DISCOVERY_QUICK forces a tiny
-        # budget (matching quality.sh, issue #375) so the step stops
-        # burning its full 15-minute Discovery budget in CI (issue #581).
-        continue-on-error: true
-        env:
-          DISCOVERY_QUICK: "1"
-        run: ./discovery/run.sh
 
       - name: Run Suggest Improvements example
         # SUGGEST_QUICK forces a tiny budget (matching quality.sh,

@@ -103,7 +103,7 @@ so.
 
 ## 🧭 Where to go next
 
-The other examples each add one idea. They are still in TypeScript, and
+The other examples each add one idea. Most are still in TypeScript, and
 [👋 Start here](../README.md#-start-here) says what they need. A good order:
 
 1. [🧠 XOR Classification](../xor_classification/README.md): the same problem, with data written to
