@@ -55,3 +55,8 @@ test = true
 name = "crossover"
 path = "crossover/crossover.rs"
 test = true
+
+[[example]]
+name = "mcmc_acceptance"
+path = "mcmc_acceptance/mcmc_acceptance.rs"
+test = true
