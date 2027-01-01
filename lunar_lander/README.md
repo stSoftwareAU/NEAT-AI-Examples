@@ -36,9 +36,10 @@ most two metres per second fast, both down and sideways, and the lander leans by
 Most random networks turn the lander over, and then it tumbles. 854 of a thousand did that in at
 least half of their flights, and only three landed even once in ten. Evolution changes a network a
 little and keeps what is better. For a network that tumbles, the easiest way to do less harm is to
-leave all the engines off and fall straight down. Several of the runs below ended just there. It is
-better than what is around it, and still far from a landing: an engine helps only who also turns it
-off in time and stays upright.
+leave all the engines off and fall straight down. After sixty generations that came from one random
+network, eight of 24 champions burned their big engine for a second at most, and four of those next
+to never. Falling is better than what is around it, and still far from a landing: an engine helps
+only who also turns it off in time and stays upright.
 
 A few random networks are on a better way from the start. Nobody knows which, but it is cheap to
 find out: let many fly, and keep the best. That costs a thousand networks ten flights each, which is
