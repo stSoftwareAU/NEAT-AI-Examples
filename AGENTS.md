@@ -202,6 +202,7 @@ need it.
 | `common/film.rs`          | A film of what a network did, as an SVG picture that moves.                                  |
 | `common/grid.rs`          | Steps on a board of cells, for the games that are played on one.                             |
 | `common/cities.rs`        | Maps of cities, and how long a tour through them is.                                         |
+| `common/seeds.rs`         | The same options with ten seeds, for tests that must not hang on one lucky run.              |
 
 ### Downloading data
 

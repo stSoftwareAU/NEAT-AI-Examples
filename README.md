@@ -504,6 +504,7 @@ the examples share:
 - 🎬 **`film.rs`**: a film of what a network did, as an SVG picture that moves.
 - 🧭 **`grid.rs`** and **`cities.rs`**: the boards of cells and the maps of cities that the games
   and the tours use.
+- 🌱 **`seeds.rs`**: the same options with ten seeds, for tests that must not hang on one lucky run.
 
 ## 📋 Prerequisites
 

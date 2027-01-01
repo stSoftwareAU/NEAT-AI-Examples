@@ -221,6 +221,8 @@ full rationale is one click away.
 
 ### Fixed
 
+- The tests of eleven examples no longer depend on one lucky seed. They take the first of ten runs
+  that does well, so another processor or a newer NEAT-AI doesn't turn them red (#933).
 - The MNIST `--timeout` integration test runs again in CI and `quality.sh`: its filter matched no
   test name. A filtered test run that runs no test now fails (#948).
 

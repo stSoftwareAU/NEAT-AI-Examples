@@ -7,7 +7,7 @@ members = ["checks"]
 
 [package]
 name = "neat-ai-examples"
-version = "0.1.49"
+version = "0.1.50"
 edition = "2024"
 license = "Apache-2.0"
 publish = false

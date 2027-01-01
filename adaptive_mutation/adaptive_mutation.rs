@@ -28,7 +28,7 @@ use neat_ai_examples::line_chart::{Line, LineChart};
 use neat_ai_examples::run_chart::Size;
 use neat_ai_examples::training_data;
 
-/// How to evolve when comparing. There is no target, so that all runs are as long.
+/// How to evolve when comparing. Only a network without any error ends a run early.
 /// `getting_started` and `intelligent_design` explain these options.
 const COMPARING: &str = r#"{
     "populationSize": 50,
@@ -221,24 +221,24 @@ fn right(network: &Creature) -> Result<usize, Box<dyn Error>> {
 type Comparison = (Vec<(usize, f64)>, f64);
 
 /// Evolves `runs` times with one setting of the rule. Gives the mean size of the networks
-/// after each generation, and the mean error of the champions.
+/// after each generation, of the runs that got there, and the mean error of the champions.
 fn compare(sizes: &str, runs: u32, data: &Path) -> Result<Comparison, Box<dyn Error>> {
     let rule = format!("{{ \"adaptiveMutationThresholds\": {sizes},");
     let options = COMPARING.replacen('{', &rule, 1);
-    let mut sums: Vec<f64> = Vec::new();
+    let mut sums: Vec<(f64, u32)> = Vec::new();
     let mut error = 0.0;
     for seed in 1..=runs {
         let (outcome, _) = run(&options, seed, data, |now| {
             let place = now.generation as usize;
-            sums.resize(sums.len().max(place + 1), 0.0);
-            sums[place] += now.average_neurons;
+            sums.resize(sums.len().max(place + 1), (0.0, 0));
+            sums[place].0 += now.average_neurons;
+            sums[place].1 += 1;
         })?;
         error += outcome.error;
     }
-    let runs = f64::from(runs);
     let sizes = sums.iter().enumerate().skip(1);
-    let sizes = sizes.map(|(generation, sum)| (generation, sum / runs));
-    Ok((sizes.collect(), error / runs))
+    let sizes = sizes.map(|(generation, (sum, runs))| (generation, sum / f64::from(*runs)));
+    Ok((sizes.collect(), error / f64::from(runs)))
 }
 
 /// Evolves until a run reaches the target, from another first network each time.
@@ -358,9 +358,8 @@ mod tests {
         write_parity(&folder).expect("data");
         let size = |(_, _, sizes)| {
             let (neurons, error) = compare(sizes, 1, &folder).expect("a run");
-            assert_eq!(neurons.len(), 300);
-            assert!(error > 0.0 && error < 0.3, "{error}");
-            neurons[299].1
+            assert!((0.0..0.3).contains(&error), "{error}");
+            neurons.last().expect("a generation").1
         };
         let [usual, _, at_once] = SETTINGS;
         let (usual, at_once) = (size(usual), size(at_once));

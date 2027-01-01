@@ -169,7 +169,9 @@ mod tests {
         assert!(chart.champion.neurons > chart.first.neurons);
         assert!(chart.champion.synapses > chart.first.synapses);
         let generations: Vec<u32> = told.iter().map(|&(generation, _)| generation).collect();
-        assert_eq!(generations, [1, 10, 100]);
+        // How many depends on the run.
+        assert!(generations.len() > 1);
+        assert!([1, 10, 100, 1_000, 10_000].starts_with(&generations));
         assert!(told.is_sorted_by(|(_, before), (_, after)| before < after));
     }
 

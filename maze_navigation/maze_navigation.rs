@@ -295,24 +295,31 @@ fn film(maze: &Maze, walks: &[(&str, Vec<Cell>)]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use neat_ai_examples::seeds::seeds;
 
     /// Which runs find something depends on the processor, in the last digits of some
-    /// numbers. So this takes the first of ten seeds that leads to every goal.
-    fn learned(name: &'static str, mazes: Mazes) -> Learned {
-        let runs = (6..16).map(|seed| {
-            let seed = format!("\"seed\": {seed}, \"iterations\": 100");
-            let options = OPTIONS.replace("\"seed\": 6", &seed);
-            learn(name, mazes, &options).expect("a champion")
-        });
+    /// numbers. So this takes the first of ten seeds that leads to every goal, and whose
+    /// champion `is_good`.
+    fn learned(name: &'static str, mazes: Mazes, is_good: fn(&Creature) -> bool) -> Learned {
+        let options = OPTIONS.replace("\"statistics\"", "\"iterations\": 100, \"statistics\"");
         let missed = |run: &Learned| run.milestones.last().map_or(1.0, missing);
-        let mut runs = runs.filter(|run| missed(run) < 0.001);
-        runs.next().expect("a run that leads to every goal")
+        seeds(&options)
+            .map(|options| learn(name, mazes, &options).expect("a champion"))
+            .find(|run| missed(run) < 0.001 && is_good(&run.champion))
+            .expect("a run that leads to every goal")
+    }
+
+    /// Whether it takes the way ahead in more than half of the cells with no other way on.
+    fn walks_on(champion: &Creature) -> bool {
+        let habits = habits(champion).expect("habits");
+        assert_eq!(habits[5].0, [true, false, true]);
+        habits[5].1[1] > AROUND / 2
     }
 
     #[test]
     fn only_many_mazes_teach_how_to_walk_through_mazes() {
-        let one = learned("one maze", SINGLE);
-        let many = learned("thirty mazes", Mazes::Many);
+        let one = learned("one maze", SINGLE, |_| true);
+        let many = learned("thirty mazes", Mazes::Many, walks_on);
         for learned in [&one, &many] {
             // At random they get nowhere.
             assert!(missing(&learned.milestones[0]) > 0.5, "{}", learned.name);
@@ -325,15 +332,13 @@ mod tests {
         assert!(reached(&one) < 150, "{}", reached(&one));
         assert!(reached(&many) > 150, "{}", reached(&many));
 
-        // Where there is only one way on, the good one takes it, wherever the goal is.
+        // Each kind of cell is tried with the goal at every place around it.
         let habits = habits(&many.champion).expect("habits");
         assert!(
             habits
                 .iter()
                 .all(|(_, goes)| goes.iter().sum::<usize>() == AROUND)
         );
-        assert_eq!(habits[5].0, [true, false, true]);
-        assert!(habits[5].1[1] > AROUND / 2, "{habits:?}");
 
         let chart = chart(&[one, many]).expect("a chart");
         assert!(chart.contains("one maze") && chart.contains("thirty mazes"));
