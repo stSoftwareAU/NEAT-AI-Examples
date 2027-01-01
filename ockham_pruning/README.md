@@ -76,10 +76,9 @@ before the first change and a `stop` record at the end.
 
 ## How this differs from the Neuron Pruning example
 
-[✂️ Neuron Pruning](../neuron_pruning/README.md) applies one fixed rule: it removes hidden neurons
-whose output never changes and folds their effect into the neurons they feed. Ockham can remove
-synapses as well as neurons, and it decides by measuring the score on the training data rather than
-by a rule.
+[✂️ Neuron Pruning](../neuron_pruning/README.md) shows a single step from the inside: what to do
+with the gap that a neuron leaves. Ockham is a tool that is ready to use. It tries to remove
+synapses as well as neurons, and keeps what makes the score better.
 
 ## Things to try
 

@@ -46,8 +46,9 @@ error, generations) in a few minutes, using the smallest complete program in thi
 [Ockham Pruning](ockham_pruning/README.md), [Intelligent Design](intelligent_design/README.md),
 [Evolution Showcase](evolution_showcase/README.md), [Discovery](discovery/README.md),
 [Crossover](crossover/README.md), [MCMC Acceptance](mcmc_acceptance/README.md),
-[Memetic Evolution](memetic_evolution/README.md) and [CRISPR Injection](crispr_injection/README.md)
-are in Rust, and need only [Rust](https://rustup.rs/) and this repository:
+[Memetic Evolution](memetic_evolution/README.md), [CRISPR Injection](crispr_injection/README.md) and
+[Neuron Pruning](neuron_pruning/README.md) are in Rust, and need only [Rust](https://rustup.rs/) and
+this repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
@@ -62,6 +63,7 @@ cargo run --release --example crossover
 cargo run --release --example mcmc_acceptance
 cargo run --release --example memetic_evolution
 cargo run --release --example crispr_injection
+cargo run --release --example neuron_pruning
 ```
 
 The other examples are still in TypeScript, and move to Rust one by one
@@ -218,8 +220,9 @@ that exercises it (where one exists).
 - 🔁 **Transfer learning** — re-use a creature trained on one task as the seed for a related task,
   preserving learnt weight structure rather than re-evolving from scratch. Not yet isolated as a
   stand-alone demo here.
-- ✂️ **Constant-activation neuron pruning** — remove neurons whose activations don't vary, folding
-  their bias contribution into downstream neighbours so the output is unchanged. Demonstrated by
+- ✂️ **Neuron pruning** — remove a neuron and make up for it with what was measured: its average
+  goes into the biases of the neurons that listened to it, and a neuron that is much like it speaks
+  for the rest. One that never changes goes at no cost. Demonstrated by
   [✂️ Neuron Pruning](neuron_pruning/README.md).
 - 💾 **Binary `.bin` training stream** — chunked binary on-disk format for fast, large-data
   evolution; samples stream straight off the cache without per-row JSON parsing overhead. Upstream
@@ -314,7 +317,7 @@ flowchart TB
 | [🌡️ MCMC Acceptance](mcmc_acceptance/README.md)       | 🛠 technique   | See when a search should take a step down, in a walk that finds the best share by itself and in a real run of NEAT-AI.                                                                                                                                    | `cargo run --release --example mcmc_acceptance`    |
 | [🧠 Memetic Evolution](memetic_evolution/README.md)   | 🛠 technique   | See how much sooner a search is done when it remembers what made its best network better, by itself and in a real run of NEAT-AI.                                                                                                                         | `cargo run --release --example memetic_evolution`  |
 | [🧬 Synthetic Synapse](synthetic_synapse/README.md)   | 🛠 technique   | Densify an evolved sparse creature with zero-weight synthetic synapses, train, then prune the unused edges.                                                                                                                                               | `./synthetic_synapse/run.sh`                       |
-| [✂️ Neuron Pruning](neuron_pruning/README.md)         | 🛠 technique   | Remove neurons whose activations don't vary, folding their bias contribution into downstream neighbours.                                                                                                                                                  | `./neuron_pruning/run.sh`                          |
+| [✂️ Neuron Pruning](neuron_pruning/README.md)         | 🛠 technique   | Take neurons out of an evolved network, and see how many more can go when others stand in for them.                                                                                                                                                       | `cargo run --release --example neuron_pruning`     |
 | [✂️ Ockham Pruning](ockham_pruning/README.md)         | 🛠 technique   | Evolve a parity network, then hand it to NEAT-AI-Ockham, which removes synapses and neurons only when the score improves.                                                                                                                                 | one `cargo` command                                |
 | [🧬 Adaptive Mutation](adaptive_mutation/README.md)   | 🛠 technique   | Visualise how the mutation operator distribution shifts from topology to weights as a creature grows.                                                                                                                                                     | `./adaptive_mutation/run.sh`                       |
 | [🌱 Evolution Showcase](evolution_showcase/README.md) | 📊 supervised | A long run from a first network that `Creature::for_dataset` makes for the data. It tells how the score rises and the networks grow, and ends at the target error.                                                                                        | `cargo run --release --example evolution_showcase` |
@@ -325,15 +328,15 @@ NEAT-AI ships several capabilities that you don't routinely find in other neuroe
 The demos below each isolate one such capability so you can see, in a single render, what it does.
 Follow the link in each row for the full walkthrough.
 
-| Feature                            | Demo                                                  | What it shows                                                                                                                                                                                                                                                 | Screenshot                                                                                                                                                                                                 |
-| ---------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Minimal-seed evolution at scale    | [🔬 Discovery at Scale](discovery_at_scale/README.md) | Evolve a `new Creature(6, 3)` minimal seed until it reproduces the labels of a moderately-large hand-crafted reference creature; the milestone summary's seed-vs-final topology bars show how much hidden structure NEAT-AI added on top of the minimal seed. | ![Discovery at Scale — milestone summary with seed-vs-final topology bars showing hidden neurons and synapses added on top of the minimal seed](docs/screenshots/discovery_at_scale/evolution_summary.svg) |
-| Densify-then-prune training        | [🧬 Synthetic Synapse](synthetic_synapse/README.md)   | Add zero-weight synthetic synapses to an evolved sparse creature, train them, then prune the unused edges so behaviour is preserved at lower complexity.                                                                                                      | ![Synthetic Synapse — densify-then-prune render showing added zero-weight synapses, post-train weights, and the final pruned topology](docs/screenshots/synthetic_synapse.svg)                             |
-| Size-driven mutation policy        | [🧬 Adaptive Mutation](adaptive_mutation/README.md)   | Topology growth from a minimal seed: NEAT adds hidden neurons / synapses early on, and the analytic policy curve `p(topology)` collapses toward zero as size rises (audited under #212).                                                                      | ![Adaptive Mutation — measured size climbing while the analytic p(topology) collapses toward zero](docs/screenshots/adaptive_mutation.svg)                                                                 |
-| Constant-activation neuron pruning | [✂️ Neuron Pruning](neuron_pruning/README.md)         | Remove neurons whose activations don't vary, folding their bias contribution into downstream neighbours so output is unchanged.                                                                                                                               | ![Neuron Pruning — pruned neurons greyed out, coral arrows indicating the bias-fold contribution to surviving downstream neighbours](docs/screenshots/neuron_pruning.svg)                                  |
-| Hand-crafted gene injection        | [🧬 CRISPR Injection](crispr_injection/README.md)     | With neurons that somebody designed for the problem, ten of ten evolutions reach the target error. Without them none does in the same time.                                                                                                                   | ![The error falls faster with a good idea](docs/screenshots/crispr_injection.svg)                                                                                                                          |
-| Adaptive Metropolis-Hastings       | [🌡️ MCMC Acceptance](mcmc_acceptance/README.md)       | A walk changes its temperature after every step until it takes 23.4% of them.                                                                                                                                                                                 | ![MCMC Acceptance — moving-average acceptance rate cooling toward the 23.4% optimum with an overlaid temperature schedule](docs/screenshots/mcmc_acceptance.svg)                                           |
-| Memetic evolution                  | [🧠 Memetic Evolution](memetic_evolution/README.md)   | A search that goes further the way that helped needs about a third fewer networks than one that only changes them at random.                                                                                                                                  | ![Memetic Evolution — the error of two searches against the networks that they tried, and the one with a memory falls faster](docs/screenshots/memetic_evolution.svg)                                      |
+| Feature                         | Demo                                                  | What it shows                                                                                                                                                                                                                                                 | Screenshot                                                                                                                                                                                                 |
+| ------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Minimal-seed evolution at scale | [🔬 Discovery at Scale](discovery_at_scale/README.md) | Evolve a `new Creature(6, 3)` minimal seed until it reproduces the labels of a moderately-large hand-crafted reference creature; the milestone summary's seed-vs-final topology bars show how much hidden structure NEAT-AI added on top of the minimal seed. | ![Discovery at Scale — milestone summary with seed-vs-final topology bars showing hidden neurons and synapses added on top of the minimal seed](docs/screenshots/discovery_at_scale/evolution_summary.svg) |
+| Densify-then-prune training     | [🧬 Synthetic Synapse](synthetic_synapse/README.md)   | Add zero-weight synthetic synapses to an evolved sparse creature, train them, then prune the unused edges so behaviour is preserved at lower complexity.                                                                                                      | ![Synthetic Synapse — densify-then-prune render showing added zero-weight synapses, post-train weights, and the final pruned topology](docs/screenshots/synthetic_synapse.svg)                             |
+| Size-driven mutation policy     | [🧬 Adaptive Mutation](adaptive_mutation/README.md)   | Topology growth from a minimal seed: NEAT adds hidden neurons / synapses early on, and the analytic policy curve `p(topology)` collapses toward zero as size rises (audited under #212).                                                                      | ![Adaptive Mutation — measured size climbing while the analytic p(topology) collapses toward zero](docs/screenshots/adaptive_mutation.svg)                                                                 |
+| Neuron pruning                  | [✂️ Neuron Pruning](neuron_pruning/README.md)         | Take neurons out of an evolved network, and see how many more can go when others stand in for them.                                                                                                                                                           | ![Three lines of the error as neurons go: it stays low the longest with a stand-in](docs/screenshots/neuron_pruning.svg)                                                                                   |
+| Hand-crafted gene injection     | [🧬 CRISPR Injection](crispr_injection/README.md)     | With neurons that somebody designed for the problem, ten of ten evolutions reach the target error. Without them none does in the same time.                                                                                                                   | ![The error falls faster with a good idea](docs/screenshots/crispr_injection.svg)                                                                                                                          |
+| Adaptive Metropolis-Hastings    | [🌡️ MCMC Acceptance](mcmc_acceptance/README.md)       | A walk changes its temperature after every step until it takes 23.4% of them.                                                                                                                                                                                 | ![MCMC Acceptance — moving-average acceptance rate cooling toward the 23.4% optimum with an overlaid temperature schedule](docs/screenshots/mcmc_acceptance.svg)                                           |
+| Memetic evolution               | [🧠 Memetic Evolution](memetic_evolution/README.md)   | A search that goes further the way that helped needs about a third fewer networks than one that only changes them at random.                                                                                                                                  | ![Memetic Evolution — the error of two searches against the networks that they tried, and the one with a memory falls faster](docs/screenshots/memetic_evolution.svg)                                      |
 
 ## 📸 Screenshots
 
@@ -428,15 +431,13 @@ latest 200 steps that it took, the orange line is its temperature on a log scale
 dashed line is the 23.4% that is best for such a walk (Roberts, Gelman and Gilks, 1997). The walk
 changes its temperature after every step until it takes that share.
 
-### ✂️ Neuron Pruning — constant-activation removal
+### ✂️ Neuron Pruning — what makes up for a lost neuron
 
-![Neuron pruning — pruned neurons greyed out, bias-fold arrows in coral](docs/screenshots/neuron_pruning.svg)
+![Three lines of the error as neurons go: it stays low the longest with a stand-in](docs/screenshots/neuron_pruning.svg)
 
-A single-panel topology diagram of the pre-prune creature with its deliberately-constant hidden
-neurons greyed out and dashed; the synapses incident on those neurons are dimmed; coral arrows show
-each pruned neuron's bias-fold contribution to its surviving downstream neighbours. A summary panel
-beside the topology lists pre/post neuron counts, pre/post held-out scores, and the per-neuron
-pruning report.
+The error of one evolved network as its hidden neurons go, one after another, until none is left.
+The top line leaves the gap as it is, the middle one fills it with the neuron's average, and the
+lowest one also lets the most similar neuron speak for the lost one.
 
 ### 🧬 Adaptive Mutation — topology growth from a minimal seed
 

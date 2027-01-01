@@ -6,7 +6,7 @@ This page is the canonical decision record for tracking issue
 
 > **Status as at 2026-08-11:** Group A is **complete** — all eight supervised examples seed from
 > `Creature.forDataset(...)`. The open remainder is Group B (six Tier-0 `forProblem` swaps) and
-> Group C (five `forDataset` migrations); no follow-up issues are filed for them yet.
+> Group C (four `forDataset` migrations); no follow-up issues are filed for them yet.
 
 The factory landed upstream in `@stsoftware/neat-ai@5.1.0`
 ([stSoftwareAU/NEAT-AI#2794](https://github.com/stSoftwareAU/NEAT-AI/issues/2794)) with the
@@ -86,26 +86,26 @@ up per-example and no follow-up issues are filed for them yet.
 
 `AGENTS.md` classifies these as **exempt** from the no-warm-start policy because hand-crafted state
 is the entire point of the demo. In every case, though, the hand-crafted state lives **outside the
-NEAT seed** (a reference creature, a spliced gene, deliberately-constant neurons, an evolved
-champion, an analytical sampler), and the NEAT seed itself is still a bare
-`new Creature(input, output)` feeding an `evolveDir` over a labelled `.bin` dataset. The seed is
-therefore eligible for `Creature.forDataset(records, { cost })` without breaking the demo's exempt
-rationale.
+NEAT seed** (a reference creature, a spliced gene, an evolved champion, an analytical sampler), and
+the NEAT seed itself is still a bare `new Creature(input, output)` feeding an `evolveDir` over a
+labelled `.bin` dataset. The seed is therefore eligible for `Creature.forDataset(records, { cost })`
+without breaking the demo's exempt rationale.
 
-| Example              | Seed today                                | What is hand-crafted (per `AGENTS.md`)                        | Decision                                                                                          |
-| -------------------- | ----------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `discovery`          | `Creature::new(4, 1, …)` (Rust)           | Reference creature that labels the training set.              | **`forDataset` candidate.** Seed is downstream of the hand-crafted reference; safe to migrate.    |
-| `crispr_injection`   | `Creature::for_dataset` (Rust)            | The DNA that NEAT-AI puts into copies of its best network.    | ✅ Migrated with the move to Rust (#933).                                                         |
-| `intelligent_design` | `Creature::new(4, 1, …)` (Rust)           | The squash-improvement scan run on the evolved champion.      | **`forDataset` candidate.** Hand-crafted state is downstream of the NEAT seed.                    |
-| `neuron_pruning`     | `new Creature(INPUT_COUNT, OUTPUT_COUNT)` | Deliberately-constant neurons injected for pruning to remove. | **`forDataset` candidate.** Constant-neuron injection happens after evolution; seed is bare.      |
-| `synthetic_synapse`  | `new Creature(INPUT_COUNT, OUTPUT_COUNT)` | The densify-train-prune cycle on an evolved sparse creature.  | **`forDataset` candidate.** Phase-1 NEAT seed is bare.                                            |
-| `mcmc_acceptance`    | `Creature::new(3, 1, …)` (Rust)           | The walk of its first step (runs outside any NEAT-AI loop).   | **`forDataset` candidate for the evolution step only.** The walk is out-of-scope for the factory. |
+| Example              | Seed today                                | What is hand-crafted (per `AGENTS.md`)                                                              | Decision                                                                                                            |
+| -------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `discovery`          | `Creature::new(4, 1, …)` (Rust)           | Reference creature that labels the training set.                                                    | **`forDataset` candidate.** Seed is downstream of the hand-crafted reference; safe to migrate.                      |
+| `crispr_injection`   | `Creature::for_dataset` (Rust)            | The DNA that NEAT-AI puts into copies of its best network.                                          | ✅ Migrated with the move to Rust (#933).                                                                           |
+| `intelligent_design` | `Creature::new(4, 1, …)` (Rust)           | The squash-improvement scan run on the evolved champion.                                            | **`forDataset` candidate.** Hand-crafted state is downstream of the NEAT seed.                                      |
+| `neuron_pruning`     | `Creature::with_layers` (Rust)            | A reference network that labels the training set, and a first network that is too large on purpose. | **Stays as it is.** The factory makes a network that suits the data, and this demo needs one with neurons to spare. |
+| `synthetic_synapse`  | `new Creature(INPUT_COUNT, OUTPUT_COUNT)` | The densify-train-prune cycle on an evolved sparse creature.                                        | **`forDataset` candidate.** Phase-1 NEAT seed is bare.                                                              |
+| `mcmc_acceptance`    | `Creature::new(3, 1, …)` (Rust)           | The walk of its first step (runs outside any NEAT-AI loop).                                         | **`forDataset` candidate for the evolution step only.** The walk is out-of-scope for the factory.                   |
 
-**Group C summary:** `crispr_injection` uses the factory, and the other five NEAT seeds are
-`forDataset` candidates. The hand-crafted state each demo protects lives outside the seed in every
-case, so adopting the data-derived factory does not break the exemption listed in `AGENTS.md`. Group
-A is complete, so these five `forDataset` migrations are the other half of the open remainder; they
-will be opened as per-example issues, none of which are filed yet.
+**Group C summary:** `crispr_injection` uses the factory, `neuron_pruning` needs a larger first
+network than the factory makes, and the other four NEAT seeds are `forDataset` candidates. The
+hand-crafted state each demo protects lives outside the seed in every case, so adopting the
+data-derived factory does not break the exemption listed in `AGENTS.md`. Group A is complete, so
+these four `forDataset` migrations are the other half of the open remainder; they will be opened as
+per-example issues, none of which are filed yet.
 
 ## 🗺️ Adoption flow
 
@@ -121,7 +121,7 @@ flowchart LR
     B --> B_TIER0["6 × Tier-0 swap<br/>(cart_pole, lunar_lander,<br/>mountain_car, snake_game,<br/>maze_navigation, tsp_constructive)"]
     B --> B_DEFER["tsp_two_opt<br/>(hand-tuned 16/12 layers —<br/>revisit)"]
 
-    C --> C_FORDATASET["5 × forDataset<br/>(seed is downstream of<br/>the demo's hand-crafted state)"]
+    C --> C_FORDATASET["4 × forDataset<br/>(seed is downstream of<br/>the demo's hand-crafted state)"]
 
     style BLOCK fill:#9c3030,stroke:#333,color:#fff
     style SHIP fill:#3c763d,stroke:#333,color:#fff

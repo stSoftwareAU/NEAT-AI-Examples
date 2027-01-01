@@ -41,6 +41,9 @@ full rationale is one click away.
 - `crispr_injection/` is a Rust program. Run it with
   `cargo run --release --example crispr_injection`. It now uses NEAT-AI's own way to put DNA into a
   run, and compares runs with a good idea, a wrong one and none. Its `run.sh` is gone (#933).
+- `neuron_pruning/` is a Rust program. Run it with `cargo run --release --example neuron_pruning`.
+  It now prunes the network that it evolved, and compares three ways to make up for a lost neuron.
+  Its `run.sh` is gone (#933).
 - `xor_classification/` is a Rust program. Run it with
   `cargo run --release --example xor_classification`. Every run carries on from the last one and
   makes the error at least ten times smaller, all its files are in its own working folder, and its

@@ -4,7 +4,7 @@
 
 [package]
 name = "neat-ai-examples"
-version = "0.1.20"
+version = "0.1.21"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -74,4 +74,9 @@ test = true
 [[example]]
 name = "mcmc_acceptance"
 path = "mcmc_acceptance/mcmc_acceptance.rs"
+test = true
+
+[[example]]
+name = "neuron_pruning"
+path = "neuron_pruning/neuron_pruning.rs"
 test = true

@@ -1,229 +1,137 @@
-# ✂️ Neuron Pruning — Constant-Activation Removal With Bias Fold
+# ✂️ Neuron Pruning: take a neuron out, and let others stand in for it
 
-**Acronyms.** _NEAT_ = NeuroEvolution of Augmenting Topologies. _SGD_ = stochastic gradient descent
-(backpropagation that updates weights from a small mini-batch each step). _WASM_ = WebAssembly (the
-sandboxed binary instruction format NEAT-AI uses to run activation functions natively in the browser
-or Deno). _MSE_ = mean-squared error.
+An evolved network often has more neurons than it needs. Each one costs time at every answer. But
+taking one out leaves a gap: the neurons that listened to it get a smaller or a larger sum than
+before, and the answers go wrong.
 
-`neuron_pruning.ts` demonstrates one of NEAT-AI's simplest, most effective tricks for keeping
-creatures lean: removing hidden neurons whose activations don't vary across the held-out dataset and
-folding their bias contribution into the surviving downstream neurons. The demonstration operates on
-a separate analytical network: for genuinely constant neurons, folding preserves its outputs within
-floating-point tolerance while reducing its topology. Detection uses sampled variance; nearly
-constant neurons are an approximation, not a guarantee about unseen inputs.
+This example shows how to fill that gap with what was measured while the network answered. It can
+then lose far more neurons.
 
-Per the audit in [issue #217](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/217), the seed
-passed to NEAT-AI is **minimal** — only `new Creature(INPUT_COUNT, OUTPUT_COUNT)` with no
-hidden-layer hint, no pre-built `network.json`, no hand-tuned topology. Under telemetry rewire
-[issue #303](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/303) the per-generation
-`onTrainingEvent` hook was removed; the run is now summarised via a single milestone SVG sourced
-from `evolveDir`'s return value (the canonical milestone-only telemetry surface — see #298). The
-deliberately constant-output neurons that pruning removes are injected **after** evolution so the
-demo has something concrete to act on; per `AGENTS.md` this hand-crafted constant-neuron injection
-is exempt from the no-warm-start policy because the demo's whole point is the prune operation — the
-seed itself is still the minimal `new Creature(INPUT_COUNT, OUTPUT_COUNT)`.
+If you have not run any example yet, start with [Getting Started](../getting_started/README.md).
 
-![Neuron pruning — pruned neurons greyed out, bias-fold arrows in coral](../docs/screenshots/neuron_pruning.svg)
+## What happens
 
-The topology panel reports analytical held-out scores before and after pruning. The milestone
-summary below reports the evolution run alongside the post-prune analytical topology counts.
+1. **Make the data.** A network made by hand, the teacher, answers 256 random questions, each with
+   four numbers from -1 to 1. It has two hidden neurons, so that is all the task needs. Another
+   1,000 questions are kept apart, to check the result with.
+2. **Evolve** a network for the same data, that starts with sixteen hidden neurons. Nothing makes it
+   smaller, because `costOfGrowth` is 0.
+3. **Prune** the champion. Every time, the neuron goes that the network misses least, until no
+   hidden neuron is left. This happens three times, with three ways to fill the gap. A network
+   counts for as long as its mean squared error on the 256 questions is 0.01 or less.
+4. **Save** the smallest network that still counts, and a chart.
 
-![evolveDir milestone summary](../docs/screenshots/neuron_pruning/evolution_summary.svg)
+## Three ways to fill the gap
 
-## 🚀 How to Run
+Say that a hidden neuron answers 0.6 on average, and sometimes more or less, and that its synapse to
+an output has a weight of 2.
+
+- **Leave the gap.** The output now gets 1.2 too little on average.
+- **Fill it with the average.** Add 2 × 0.6 = 1.2 to the bias of the output. On average the sum is
+  right again. What is lost is only how the neuron went up and down. This is called a _bias fold_.
+- **Average and a stand-in.** Find another neuron, or an input, that the output hears as well and
+  that goes up and down in the most similar way. Change the weight of its synapse so that it speaks
+  for the lost one too. What is lost is only what the two did not have in common.
+
+A neuron that never changes is the best case: its average is all that it ever says, so the second
+way loses nothing at all. And when two neurons always say the same, or the opposite, the third way
+loses nothing either. The tests at the end of the program show both.
+
+`prune_neuron`, a function of NEAT-AI's core, does the arithmetic for all neurons that listened to
+the lost one. NEAT-AI's own [Discovery](../discovery/README.md) uses it too. You give it what you
+measured:
+
+```rust
+let stats = PruneStats {
+    mean_activation: 0.6,       // what it says on average
+    variance: Some(0.04),       // how much it goes up and down
+    proxy: Some(ProxyStats {    // the stand-in
+        uuid: "hidden-7".into(),
+        mean_activation: 0.4,
+        variance: 0.05,
+        covariance: 0.03,       // how much the two go up and down together
+    }),
+};
+let smaller = prune_neuron(&network, "hidden-3", Some(&stats))?.creature;
+```
+
+## Run it
+
+You need [Rust](https://rustup.rs/) and a clone of this repository, nothing else. From the
+repository's root folder, run:
 
 ```bash
-./neuron_pruning/run.sh
+cargo run --release --example neuron_pruning
 ```
 
-The runner prints pre/post pruning statistics, lists every pruned neuron with its constant output
-value and the downstream neurons that absorbed its bias-fold contribution, writes the topology SVG
-to `docs/screenshots/neuron_pruning.svg`, and writes the milestone summary SVG to
-`docs/screenshots/neuron_pruning/evolution_summary.svg`.
+The first time, Cargo downloads and builds NEAT-AI, which takes a few minutes. After that a run
+takes about ten seconds.
 
-## 🧠 Why does NEAT-AI need this?
+## What you will see
 
-Evolutionary search frequently produces hidden neurons whose incoming weights cancel out, saturate
-at the activation function's flat region, or end up wired to inputs that have no discriminative
-signal. The neuron's output stops varying, but the neuron is still walking the forward pass for
-every record. Constant-activation removal is the cheapest possible fix:
+```text
+✂️ Neuron pruning: take a neuron out, and let others stand in for it
 
-| Aspect             | Without pruning                 | With constant-neuron pruning                                         |
-| ------------------ | ------------------------------- | -------------------------------------------------------------------- |
-| Cost per forward   | All neurons evaluated           | Constant neurons removed — fewer ops per record                      |
-| Weight count       | Every dead synapse still walked | Synapses incident on pruned neurons removed                          |
-| Behavioural change | n/a                             | Outputs preserved for genuinely constant neurons, within tolerance   |
-| Failure mode       | Slowly bloating creatures       | Genuinely useful neurons could be pruned at high `varianceThreshold` |
+Evolving a network...
+  The champion has 17 hidden neurons and 117 synapses.
+  Error: 0.0049
+  Error on 1,000 new questions: 0.0052
 
-## 🔧 How It Works
+Pruning it, for as long as the error is 0.01 or less:
+  leave the gap             17 hidden neurons become 16
+  fill it with the average  17 hidden neurons become 11
+  average and a stand-in    17 hidden neurons become 5
 
-```mermaid
-flowchart TD
-    SEED["🌱 Minimal seed<br/>new Creature(INPUT, OUTPUT)<br/>no hidden hint"]
-    EVOLVE["🧬 single evolveDir call on .bin training set<br/>(NEAT learns structure)"]
-    SUM["📈 EvolveDirSummary<br/>(error, score, time, generation<br/>+ seed/final topology)"]
-    COPY["Analytical copy<br/>(unsupported activations remapped to TANH)"]
-    SAVE["Save evolved champion.json<br/>(before analytical changes)"]
-    INJECT["💀 Inject constant-output neurons<br/>(zero incoming weights, non-zero bias)"]
-    SCORE1["📏 Score on held-out set"]
-    DETECT["🔍 Detect constant neurons<br/>(activation variance ≤ threshold)"]
-    FOLD["➕ For every constant neuron c:<br/>add weight·output to each<br/>downstream neuron's bias"]
-    DROP["🗑️ Remove c and its synapses<br/>re-index surviving neurons"]
-    SCORE2["📏 Report post-prune held-out score<br/>(no candidate acceptance veto)"]
+  The pruned network has 5 hidden neurons and 32 synapses.
+  Error: 0.0092
+  Error on 1,000 new questions: 0.0090
 
-    SEED --> EVOLVE
-    EVOLVE --> SUM
-    EVOLVE --> SAVE
-    EVOLVE --> COPY
-    COPY --> INJECT
-    INJECT --> SCORE1
-    SCORE1 --> DETECT
-    DETECT --> FOLD
-    FOLD --> DROP
-    DROP --> SCORE2
+The networks and the chart are in .neuron-pruning.
 ```
 
-### The synthetic task
+Read it like this:
 
-The "ground truth" target is a small fully-connected creature the demo synthesises deterministically
-(reusing `buildLargeCreature` with density 1.0). The held-out and training datasets are generated by
-feeding random inputs through this target so the truth function is reachable in principle by an
-evolved network of similar scale.
+- All three start with the same champion. The better the gap is filled, the fewer neurons are left.
+- The pruned network is about as good on questions that it has never seen as on the 256 that it was
+  pruned with. So the measurements hold for more than those.
+- Part of each run is luck, because NEAT-AI trains some of the networks as well and that never goes
+  the same way twice. In seven runs, 13 to 16 hidden neurons were left when the gap stayed, 7 to 12
+  with the average, and 2 to 6 with a stand-in. The order of the three was always the same.
 
-The student creature passed to NEAT-AI is built from `new Creature(INPUT_COUNT, OUTPUT_COUNT)`
-**only**. NEAT random-initialises the rest of the structure: every hidden neuron and every
-inter-layer synapse the final creature owns is discovered during evolution.
+The chart shows the error after each neuron that went:
 
-### Why `Creature.evolveDir({"forward-only": true})` is the default
+![The error stays low the longest with a stand-in, then with the average, and rises first when the gap stays](../docs/screenshots/neuron_pruning.svg)
 
-NEAT-AI's pre-generated binary `.bin` training pipeline is one to two orders of magnitude faster
-than per-step `activate()` for problems that can be expressed as a fixed feature → label table.
-Neuron pruning operates on a static dataset (the held-out set) so the binary path is the obvious
-choice — the demo writes a Float32 `.bin` once, then NEAT-AI's WASM/SIMD pipeline streams over it
-every generation. There is no per-step environment, so per-step `activate()` would only cost speed.
+Taking a neuron out can even make the error a little smaller at first. Then what the neuron added
+was more noise than help.
 
-### Stop conditions
+## Before you prune your own network
 
-The evolveDir phase stops when **either** `targetError` is reached **or** the `timeoutMinutes`
-backstop expires. Issue #217 originally mandated a 5-minute upper bound; issue
-[#385](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/385) raises this to 20 minutes (+15
-wall-clock minutes) for the `Refresh-2026-05` milestone refresh. The example's defaults are
-`targetError: 0.005` and `timeoutMinutes: 20`. On a developer machine the demo still finishes in
-well under thirty seconds — the larger timeout exists only as a safety net for slower or busier
-hardware.
+- **Measure with data like the real questions.** A neuron that never changed in your data may be the
+  one that reacts to something rare. After pruning, the network no longer reacts to it, and nothing
+  warns you.
+- **Check with questions that you kept apart**, as this example does.
+- [✂️ Ockham Pruning](../ockham_pruning/README.md) is another way to the same goal. It is a tool
+  that is ready to use: it tries to remove synapses as well as neurons, and keeps what makes the
+  score better. This example shows what is inside one such step.
 
-### Bias fold
+## The files
 
-For every constant neuron `c` with output `v` and an outgoing synapse `c → t` with weight `w`, the
-contribution `w · v` is constant across every record. So we add `w · v` to `t.bias` and drop the
-synapse. Once every outgoing synapse has been folded, neuron `c` is dead weight — we drop it
-entirely along with any synapses pointing into it. The surviving neurons are re-indexed so the
-network stays valid.
+Everything is in `.neuron-pruning`, which git ignores:
 
-### Why analytical scoring after evolveDir?
+- `champion.json`: the network before pruning.
+- `pruned.json`: the smallest network that still answers well.
+- `pruning.svg`: the chart.
+- `data/training.bin`: the 256 questions and their answers, in the
+  [binary format](../docs/binary_training_stream.md) that every NEAT-AI tool reads.
+- `new/records.bin`: the other 1,000.
 
-NEAT-AI evolves the weights and topology in the binary `.bin` pipeline. Once evolution stops, the
-prune step is a topology operation, not a training step — there is nothing for SGD or NEAT-AI's
-training pipeline to do here. The example evaluates the held-out score with straight feed-forward
-math directly on the synapse array (after remapping any non-supported squash to TANH), which keeps
-the held-out scoring self-contained and byte-deterministic.
+## Things to try
 
-That evaluation core — creature → network conversion, the forward pass, and the held-out scorer —
-lives in [`common/feed_forward_network.ts`](../common/feed_forward_network.ts) and is shared with
-the `synthetic_synapse` demo, so the activation-ordering rule is stated in exactly one place
-([#775](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/775)).
+These are in [`neuron_pruning.rs`](neuron_pruning.rs):
 
-### Shared Rust compaction migration
-
-The [migration audit](../docs/archive/pr-summaries/pr-summary-899.md) identified
-`pruneConstantNeurons` as the one local compaction rewrite. It now delegates constant bias folding,
-neuron removal and synapse re-indexing to NEAT-AI's shared Rust engine through the released
-`foldTracedConstantsIndexed` adapter, available from NEAT-AI 7.1.50 (core issue
-[NEAT-AI-core#779](https://github.com/stSoftwareAU/NEAT-AI-core/issues/779); adapter
-[NEAT-AI#4196](https://github.com/stSoftwareAU/NEAT-AI/issues/4196)). The adapter operates on the
-analytical network after activation remapping. A refused fold, such as a constant that is not a
-hidden neuron, throws rather than falling back to local code.
-
-Constant injection, variance detection, analytical conversion, held-out scoring, reports and
-milestone telemetry remain specific to this demonstration. The synthetic-synapse example's removal
-of its own injected edges is a separate strategy and stays there. Today the demo reports pre/post
-scores without a candidate acceptance veto. The saved evolved champion remains distinct from the
-remapped, injected and pruned analytical network.
-
-## 📊 Milestone Telemetry
-
-The single `evolveDir` call's return value is captured as an `EvolveDirSummary` and exposed on the
-demo's result (`evolutionSummary`). The headline summary panel quotes:
-
-- `finalError` / `finalScore` reached by NEAT-AI.
-- `generations` completed before the run stopped.
-- `wallClockMs` — total time the evolveDir call took.
-- `seedNeurons`/`seedSynapses` vs `finalNeurons`/`finalSynapses` — the bar pair on the topology side
-  of the milestone SVG.
-
-Held-out score callouts on the topology panel (pre-prune / post-prune scores) are computed locally
-against the held-out dataset and surfaced alongside the milestone summary so the bias-fold step's
-observed score difference is visible at a glance.
-
-## 📤 Output
-
-- `docs/screenshots/neuron_pruning.svg` — topology before/after panel: inputs on the left, hidden in
-  the middle, outputs on the right, pruned neurons greyed out and dashed, their incident edges
-  dimmed, bias-fold arrows in coral. A summary panel beside the topology records pre/post neuron
-  counts, pre/post held-out scores, and lists each pruned neuron with its constant-output value and
-  bias-fold targets. A mirror copy is also written to `.neuron-pruning/output/neuron_pruning.svg`.
-- `docs/screenshots/neuron_pruning/evolution_summary.svg` — milestone summary SVG sourced from the
-  single `evolveDir` call's return value.
-- `.neuron-pruning/creatures/champion.json` — the evolved champion Creature, before analytical
-  activation remapping, constant injection and pruning. The SVG shows the analytical network; it
-  does not describe a rewrite of this saved Creature.
-
-## 🧪 Tests
-
-`neuron_pruning_test.ts` verifies:
-
-- The forward pass returns finite outputs of the correct shape and rejects mismatched input length.
-- `injectConstantNeurons` drops every incoming synapse on its chosen neurons and rejects counts
-  larger than the hidden-neuron pool.
-- `detectConstantNeurons` flags the deliberately injected neurons as constant on the held-out set
-  and rejects negative thresholds.
-- `pruneConstantNeurons` preserves every output to floating-point tolerance — bias-folding is
-  mathematically exact for genuinely constant neurons — and records bias-fold targets per pruned
-  neuron in ascending order.
-- A deterministic genuine-Creature fixture freezes chained constant folds into a surviving hidden
-  neuron and two outputs, exact removal reports, topology reduction, held-out score parity, a
-  repeated no-op, and unchanged champion exports across a Creature JSON round-trip.
-- `pruneConstantNeurons` refuses a constant that is not a hidden neuron (an input or output) and
-  leaves the network unchanged.
-- `generateDataset` is deterministic for a given seed and rejects non-positive sizes.
-- `writeBinaryDataset` emits a Float32 `.bin` of the expected size.
-- `runNeuronPruningDemo` reduces the neuron count and the post-prune held-out score does not regress
-  versus the pre-prune score, returns a Creature champion with finite scores, and rejects invalid
-  config values.
-- `runNeuronPruningDemo` returns a milestone summary (`evolutionSummary`) from a single `evolveDir`
-  call — seed counts match the minimal `new Creature(INPUT_COUNT, OUTPUT_COUNT)`, final topology
-  counts match the post-prune state on the result, and numeric summary fields are finite.
-- `renderNeuronPruningSVG` is well-formed, embeds the topology / summary / legend panels, and
-  references the pruned-neuron and bias-fold CSS classes.
-- `renderEvolveDirSummarySvg` renders the milestone summary derived from `runNeuronPruningDemo`,
-  carrying the four callout labels and the topology counts.
-
-## 🧰 NEAT-AI Features Used
-
-Neuron Pruning is one of NEAT-AI's simplest, most effective operators: it removes neurons that
-became redundant after training.
-
-Features exercised (links go to upstream
-[`COMPARISON.md`](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md)):
-
-- **[Neuron Pruning](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#what-weve-implemented)**
-  — removes constant or low-utility neurons from a creature without changing its observable outputs
-  — the central technique this example demonstrates.
-- **[Binary `.bin` Training Stream](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#11--binary-bin-training-stream)**
-  — `Creature.evolveDir(...)` consumes a Float32 binary file directly via WASM/SIMD, an order of
-  magnitude faster than per-step `activate()` for problems with a fixed feature → label table.
-- **[Backpropagation](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#what-weve-implemented)**
-  — gradient-based weight tuning runs alongside structural mutation during evolveDir; the evolved
-  champion's weights are gradient-fitted, not just evolved.
-- **Milestone-only telemetry** — the run's `EvolveDirSummary` is captured from the `evolveDir`
-  return value; no per-generation hook is used (#303).
+- Change `LIMIT` to 0.006, or to 0.05. How many neurons are left?
+- Replace `LOGISTIC` in `learn` with `TANH`. Such a neuron answers from -1 to 1, and often about 0
+  on average. What does the average still help?
+- Set `costOfGrowth` to 0.0001, so that evolution itself keeps the network small. Is there still
+  something to prune?

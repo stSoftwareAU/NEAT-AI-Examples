@@ -117,7 +117,9 @@ entire point of the demo, so the no-warm-start policy does not apply:
 
 - `crispr_injection` (Rust) — hands NEAT-AI pieces of DNA that were designed by hand. Evolution
   itself starts from `Creature::for_dataset`, with random weights.
-- `neuron_pruning` — injects deliberately-constant neurons so pruning has something to remove.
+- `neuron_pruning` (Rust) — its training data are the answers of a network made by hand. Evolution
+  itself starts from sixteen hidden neurons with random weights, far more than the task needs, so
+  that there is something to prune.
 - `discovery` (Rust) — its training data are the answers of a network made by hand. Evolution itself
   starts from `Creature::new(4, 1, …)`, with no hidden neurons (issue #207).
 - `discovery_at_scale` — labels a binary `.bin` training set from a hand-crafted reference creature
