@@ -52,8 +52,9 @@ error, generations) in a few minutes, using the smallest complete program in thi
 [Discovery at Scale](discovery_at_scale/README.md), [Cart-Pole](cart_pole/README.md),
 [Mountain Car](mountain_car/README.md), [Snake](snake_game/README.md),
 [Maze Navigation](maze_navigation/README.md), [Lunar Lander](lunar_lander/README.md),
-[TSP Constructive](tsp_constructive/README.md) and [TSP 2-Opt](tsp_two_opt/README.md) are in Rust,
-and need only [Rust](https://rustup.rs/) and this repository:
+[TSP Constructive](tsp_constructive/README.md), [TSP 2-Opt](tsp_two_opt/README.md) and
+[Stock Market](stock_market/README.md) are in Rust, and need only [Rust](https://rustup.rs/) and
+this repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
@@ -79,10 +80,11 @@ cargo run --release --example maze_navigation
 cargo run --release --example lunar_lander
 cargo run --release --example tsp_constructive
 cargo run --release --example tsp_two_opt
+cargo run --release --example stock_market
 ```
 
-The other examples are still in TypeScript, and move to Rust one by one
-([#930](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/930)). They need more:
+[MNIST](mnist_classification/README.md) is still in TypeScript, and moves to Rust last
+([#930](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/930)). It needs more:
 
 1. **[Deno](https://deno.land/) 2.x**, which runs the TypeScript examples. NEAT-AI's TypeScript is
    downloaded automatically from [JSR](https://jsr.io/@stsoftware/neat-ai) the first time you run an
@@ -101,7 +103,7 @@ git clone https://github.com/stSoftwareAU/NEAT-AI-Backpropagation   # required: 
 git clone https://github.com/stSoftwareAU/NEAT-AI-scorer            # optional: fast native scoring
 git clone https://github.com/stSoftwareAU/NEAT-AI-Discovery         # optional: structural suggestions
 cd NEAT-AI-Examples
-./stock_market/run.sh
+./mnist_classification/run.sh
 ```
 
 The NEAT-AI clone is required only to build NEAT-AI's Rust library, `libneat_ai`; the TypeScript
@@ -119,10 +121,11 @@ with its built-in WebAssembly engine; without NEAT-AI-Discovery, networks change
    between runs.
 3. [🎢 Cart-Pole](cart_pole/README.md): learning by playing a game instead of from a table of
    answers.
-4. [📈 Stock Market](stock_market/README.md) and [🔢 MNIST](mnist_classification/README.md): larger
-   problems where evolution and gradient training work together.
-5. Any of the 🛠 technique examples, each of which isolates one tool.
-6. [✂️ Ockham Pruning](ockham_pruning/README.md): a first look at the separate Rust tools that
+4. [📈 Stock Market](stock_market/README.md): how to find out whether a good result means anything.
+5. [🔢 MNIST](mnist_classification/README.md): a larger problem where evolution and gradient
+   training work together.
+6. Any of the 🛠 technique examples, each of which isolates one tool.
+7. [✂️ Ockham Pruning](ockham_pruning/README.md): a first look at the separate Rust tools that
    improve a network after evolution.
 
 ## 🧭 Two Training Paradigms — Supervised vs Agent Evolution
@@ -201,7 +204,7 @@ that exercises it (where one exists).
   trainer in [NEAT-AI-Backpropagation](https://github.com/stSoftwareAU/NEAT-AI-Backpropagation) on
   the same creature that evolution produces. `evolveDir` trains a share of each generation
   automatically, so every supervised example uses it. Demonstrated most visibly by
-  [🔢 MNIST](mnist_classification/README.md) and [📈 Stock Market](stock_market/README.md).
+  [🔢 MNIST](mnist_classification/README.md).
 - 🧠 **Memetic evolution** — remember what a network's weights and biases were before a change that
   helped, and go further the same way. Demonstrated by
   [🧠 Memetic Evolution](memetic_evolution/README.md).
@@ -242,7 +245,7 @@ that exercises it (where one exists).
 - 💾 **Binary `.bin` training stream** — chunked binary on-disk format for fast, large-data
   evolution; samples stream straight off the cache without per-row JSON parsing overhead. Upstream
   feature in `neat-core`; surfaces in this repo through the data-heavy supervised examples
-  ([🔢 MNIST](mnist_classification/README.md), [📈 Stock Market](stock_market/README.md)).
+  ([🔢 MNIST](mnist_classification/README.md)).
 
 ```mermaid
 flowchart TB
@@ -275,7 +278,6 @@ flowchart TB
     end
 
     EX_MNIST["🔢 MNIST"]
-    EX_STOCK["📈 Stock Market"]
     EX_MEME["🧠 Memetic Evolution"]
     EX_MCMC["🌡️ MCMC Acceptance"]
     EX_DISC["🔍 Discovery /<br/>🔬 Discovery at Scale"]
@@ -285,9 +287,7 @@ flowchart TB
     EX_PRUNE["✂️ Neuron Pruning"]
 
     BP --> EX_MNIST
-    BP --> EX_STOCK
     BIN --> EX_MNIST
-    BIN --> EX_STOCK
     MEME2 --> EX_MEME
     XFER --> EX_MEME
     MCMC2 --> EX_MCMC
@@ -327,7 +327,7 @@ flowchart TB
 | [🔬 Discovery at Scale](discovery_at_scale/README.md) | 🛠 technique   | Let NEAT-AI copy six networks, the largest with 192 hidden neurons, from their answers alone, and see how much smaller its own ones are.                                                             | `cargo run --release --example discovery_at_scale` |
 | [🔀 Crossover](crossover/README.md)                   | 🛠 technique   | Breed a mother and a father that are each half right into a child that is right, and see why two strangers need their neurons matched first.                                                         | `cargo run --release --example crossover`          |
 | [🧬 CRISPR Injection](crispr_injection/README.md)     | 🛠 technique   | Give evolution a few neurons that you designed, and see that a good idea saves it most of the work while a wrong one does little harm.                                                               | `cargo run --release --example crispr_injection`   |
-| [📈 Stock Market](stock_market/README.md)             | 📊 supervised | Evolve a tiny network that predicts next-period S&P 500 direction from a window of recent returns.                                                                                                   | `./stock_market/run.sh`                            |
+| [📈 Stock Market](stock_market/README.md)             | 📊 supervised | Evolve a network that forecasts good months well, and then find out that it does as well on a market of pure chance.                                                                                 | `cargo run --release --example stock_market`       |
 | [🔢 MNIST](mnist_classification/README.md)            | 📊 supervised | Evolve a 784 → 10 logistic classifier on the full 28×28 MNIST training set (60 000 images) and render an animated grid of predictions.                                                               | `./mnist_classification/run.sh`                    |
 | [🌡️ MCMC Acceptance](mcmc_acceptance/README.md)       | 🛠 technique   | See when a search should take a step down, in a walk that finds the best share by itself and in a real run of NEAT-AI.                                                                               | `cargo run --release --example mcmc_acceptance`    |
 | [🧠 Memetic Evolution](memetic_evolution/README.md)   | 🛠 technique   | See how much sooner a search is done when it remembers what made its best network better, by itself and in a real run of NEAT-AI.                                                                    | `cargo run --release --example memetic_evolution`  |
@@ -419,14 +419,13 @@ Neither network has been in this maze before. The one on the left learned in a s
 and the one on the right in thirty. Its left hand is always on the wall, and nobody told it to. See
 [maze_navigation/README.md](maze_navigation/README.md).
 
-### 📈 Stock Market — direction predictions
+### 📈 Stock Market — a trap in the data
 
-![Stock Market champion test window — an animated S&P 500 close-price line with four-colour ▲/▼ markers showing predicted-vs-realised direction at each bar](docs/screenshots/stock_market.svg)
+![A price that only chance moves, with a line for the average of each month. Below it, the good and the bad months come in groups for the averages, and mixed for the last days of the months](docs/screenshots/stock_market.svg)
 
-The S&P 500 close-price polyline over the held-out test window. Four-colour ▲/▼ markers encode each
-prediction-vs-outcome combination (green ▲ correct up, orange ▲ missed up; blue ▼ correct down, red
-▼ missed down). A dashed play-head sweeps left-to-right so viewers can walk the controller's
-decisions chronologically. **Teaching example only — not investment advice.**
+Chance alone moves this price. Yet the averages of its months seem to have good times and bad times,
+and a network that learned from real averages forecasts them. That is how a result can look good and
+mean nothing. **Not investment advice.** See [stock_market/README.md](stock_market/README.md).
 
 ### 🔢 MNIST — handwritten digit predictions
 
@@ -502,7 +501,7 @@ flowchart TD
     DISC["🔍 Discovery<br/>Find a structure<br/>from answers alone"]
     CROSS["🔀 Crossover<br/>Breed a child that is better<br/>than both of its parents"]
     CRISPR["🧬 CRISPR Injection<br/>Put neurons that you<br/>designed into a run"]
-    STOCK["📈 Stock Market<br/>Predict next-period S&P 500<br/>direction from prior returns"]
+    STOCK["📈 Stock Market<br/>Find out whether a<br/>good result means anything"]
     MNIST["🔢 MNIST<br/>Classify handwritten digits<br/>from the full 28×28 input"]
     MCMC["🌡️ MCMC Acceptance<br/>When to keep a change<br/>for the worse"]
     MEME["🧠 Memetic Evolution<br/>Remember what made<br/>a network better"]
@@ -836,7 +835,7 @@ contain both a step that executes workspace code (a local `./` composite action,
 deno test --no-check --allow-read --allow-write --allow-env
 
 # A single test file
-deno test --no-check --allow-read --allow-write --allow-env stock_market/stock_market_test.ts
+deno test --no-check --allow-read --allow-write --allow-env common/data_cache_test.ts
 
 # Lint, format check, and type check
 deno lint

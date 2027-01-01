@@ -910,20 +910,3 @@ Deno.test({
     }
   },
 });
-
-Deno.test("README embeds the multi-run charts and drops the legacy evolution_summary path", () => {
-  const readme = Deno.readTextFileSync("stock_market/README.md");
-  assert(
-    readme.includes("../docs/screenshots/stock_market/milestones.svg"),
-    "README must embed the multi-run error-curve chart (milestones.svg)",
-  );
-  assert(
-    readme.includes("../docs/screenshots/stock_market/complexity.svg"),
-    "README must embed the multi-run complexity chart (complexity.svg)",
-  );
-  // The legacy single-run evolution_summary chart is retired under #328.
-  assert(
-    !readme.includes("evolution_summary.svg"),
-    "README must no longer reference the retired evolution_summary.svg",
-  );
-});

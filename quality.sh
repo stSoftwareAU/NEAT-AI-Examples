@@ -149,7 +149,8 @@ rust_examples() {
     cargo run --locked --release --example maze_navigation &&
     cargo run --locked --release --example lunar_lander &&
     cargo run --locked --release --example tsp_constructive &&
-    cargo run --locked --release --example tsp_two_opt
+    cargo run --locked --release --example tsp_two_opt &&
+    cargo run --locked --release --example stock_market
 }
 run_example "Rust examples" rust_examples
 
@@ -310,7 +311,7 @@ fi
 # --- Example Programs ---
 # Clean up any previous synthetic data
 echo "Cleaning up previous runs..."
-rm -rf .intelligent-design .synthetic-stock .synthetic-mnist .tsp-constructive \
+rm -rf .intelligent-design .stock-market .synthetic-mnist .tsp-constructive \
   .tsp-two-opt
 echo ""
 
@@ -341,15 +342,6 @@ exec "${DENO_BIN}" "\$@"
 EOF
 chmod +x "${DENO_WRAPPER_DIR}/deno"
 export PATH="${DENO_WRAPPER_DIR}:${PATH}"
-
-# Run the Stock Market Direction Prediction example. The CI/quality
-# budget caps the section via `STOCK_QUICK=1` (issue #328): the runner
-# forces a low iterations cap, writes its artefacts under a temp
-# directory, and never overwrites the canonical docs
-# creature/milestones/charts. A direct `./stock_market/run.sh`
-# invocation still uses the realistic 5-minute / target-error=0.01
-# defaults.
-run_example_with_env "Stock Market Direction Prediction Example" "./stock_market/run.sh" "STOCK_QUICK=1"
 
 # Run the MNIST Handwritten-Digit Classification example. The
 # CI/quality budget caps the section via `MNIST_QUICK=1` (issue #327):

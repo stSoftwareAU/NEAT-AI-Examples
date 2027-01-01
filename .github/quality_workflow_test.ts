@@ -67,20 +67,20 @@ Deno.test("quality workflow — rust-toolchain is SHA-pinned and keeps toolchain
 
 // CI runs the example steps in quick mode so the per-PR job stays well
 // under its timeout cap (Issue #581).
-Deno.test("quality workflow — Stock Market example runs in quick mode and stays blocking", async () => {
+Deno.test("quality workflow — MNIST example runs in quick mode and stays blocking", async () => {
   const wf = await loadWorkflow(WORKFLOW);
-  const step = findStepByName(wf, "Run Stock Market example");
-  assert(step, "quality workflow must run the Stock Market example");
+  const step = findStepByName(wf, "Run MNIST example");
+  assert(step, "quality workflow must run the MNIST example");
   const env = step.env as Record<string, string> | undefined;
   assertEquals(
-    env?.STOCK_QUICK,
+    env?.MNIST_QUICK,
     "1",
-    "Stock Market step must set STOCK_QUICK: '1' to finish quickly in CI",
+    "MNIST step must set MNIST_QUICK: '1' to finish quickly in CI",
   );
   assert(
     step["continue-on-error"] === undefined ||
       step["continue-on-error"] === false,
-    "Stock Market step must remain blocking (no continue-on-error)",
+    "MNIST step must remain blocking (no continue-on-error)",
   );
 });
 

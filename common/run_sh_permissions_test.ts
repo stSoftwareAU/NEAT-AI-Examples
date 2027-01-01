@@ -110,21 +110,6 @@ Deno.test("mnist runner scopes --allow-net to the dataset host", async () => {
   );
 });
 
-Deno.test("stock-market runner scopes --allow-net to the dataset host", async () => {
-  const script = await Deno.readTextFile(`${REPO_ROOT}stock_market/run.sh`);
-  const flags = permissionFlags(script);
-  const net = flags.find((f) => f.startsWith("--allow-net="));
-  assert(
-    net !== undefined,
-    "stock_market/run.sh must use --allow-net=<hosts>; it downloads the " +
-      "S&P 500 dataset from raw.githubusercontent.com",
-  );
-  assert(
-    net!.includes("raw.githubusercontent.com"),
-    `stock --allow-net must include raw.githubusercontent.com (got ${net})`,
-  );
-});
-
 Deno.test("every run.sh allows jsr.io for the NEAT-AI WASM fetch", async () => {
   // @stsoftware/neat-ai fetches its WASM activation payload from jsr.io
   // at runtime (WasmActivationPayload.ts in the JSR package), so every

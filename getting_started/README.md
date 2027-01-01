@@ -110,9 +110,11 @@ The other examples each add one idea. Most are still in TypeScript, and
    file, and runs that each carry on where the last one stopped.
 2. [🎢 Cart-Pole](../cart_pole/README.md): learning by playing. There is no table of right answers;
    the network controls a cart and is scored on how long it keeps a pole upright.
-3. [📈 Stock Market](../stock_market/README.md) and [🔢 MNIST](../mnist_classification/README.md):
-   bigger supervised problems, with gradient training (backpropagation) mixed into evolution.
-4. The technique examples, such as [🔀 Crossover](../crossover/README.md),
+3. [📈 Stock Market](../stock_market/README.md): how to find out whether a good result means
+   anything.
+4. [🔢 MNIST](../mnist_classification/README.md): a bigger supervised problem, with gradient
+   training (backpropagation) mixed into evolution.
+5. The technique examples, such as [🔀 Crossover](../crossover/README.md),
    [✂️ Neuron Pruning](../neuron_pruning/README.md) and [🔍 Discovery](../discovery/README.md), each
    isolate one tool from the NEAT-AI family.
 

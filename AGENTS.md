@@ -92,11 +92,7 @@ These examples exist to demonstrate evolution from noise → competent and must 
   `CATEGORICAL_ERROR` (non-differentiable `1 − argmax accuracy`, removed upstream in NEAT-AI #2798)
   to `CROSS_ENTROPY` (softmax + cross-entropy) under issue #523; top-1 argmax accuracy is still
   reported but no longer drives evolution.
-- `stock_market` — **exception (issue #519, factory-adoption tracker #517):** the fresh-run seed is
-  built via the data-derived `Creature.forDataset(...)` factory (linear output, target-mean bias,
-  data-derived hidden capacity) rather than uniform-random noise. Adopting the factory _is_ the
-  demonstration; structural growth beyond the seed still comes purely from `evolveDir`'s mutation
-  operators. The `evolveDir` configuration is unchanged.
+- `stock_market` (Rust) — starts from `Creature::for_dataset`, with random weights.
 - `lunar_lander` (Rust) — starts from the best sixty of a thousand random networks, which it makes
   itself. Nothing in them comes from an earlier run.
 - `tsp_constructive` (Rust) — starts from `Creature::new(3, 1, …)`, with random weights.

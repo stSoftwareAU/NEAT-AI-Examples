@@ -25,9 +25,9 @@ RUN deno install --frozen --lock=deno.lock \
     && deno check .
 
 # Warm the runtime caches: the NEAT-AI WASM bundle and the digest-pinned
-# MNIST / S&P 500 datasets the examples download on first run.
+# MNIST dataset that its example downloads on first run.
 RUN deno run --frozen --allow-read --allow-write --allow-env \
-      --allow-net=jsr.io,storage.googleapis.com,raw.githubusercontent.com \
+      --allow-net=jsr.io,storage.googleapis.com \
       .oss-scanner/warm_cache.ts
 
 # Smoke-run a small slice of the unit tests and one quick example; a failure
@@ -35,7 +35,7 @@ RUN deno run --frozen --allow-read --allow-write --allow-env \
 # NEAT-AI-scorer binary are optional and absent, so those paths skip or fall
 # back to WASM. The full suite is in quality.sh ("Unit Tests").
 RUN (deno test --frozen --no-check -A --reporter=dot \
-      common/data_cache_test.ts stock_market/data_test.ts \
+      common/data_cache_test.ts \
       || echo "WARNING: smoke tests reported failures") \
-    && (STOCK_QUICK=1 ./stock_market/run.sh \
-      || echo "WARNING: Stock Market quick example reported failures")
+    && (MNIST_QUICK=1 ./mnist_classification/run.sh \
+      || echo "WARNING: MNIST quick example reported failures")

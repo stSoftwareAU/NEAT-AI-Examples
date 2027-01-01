@@ -108,6 +108,7 @@ or, in the XOR case, an inline writer that emits the identical format:
 | `evolution_showcase` | `training_data::write(&teacher, …)` (Rust) | `.evolution-showcase/data/training.bin`                                    |
 | `crossover`          | `training_data::write(&teacher, …)` (Rust) | `.crossover/data/training.bin`                                             |
 | `intelligent_design` | `training_data::write(&teacher, …)` (Rust) | `.intelligent-design/data/training.bin`                                    |
+| `stock_market`       | one file, written by the program (Rust)    | `.stock-market/data/lessons.bin`                                           |
 
 `mnist_classification` emits its stream from real data rather than a synthetic generator — see the
 table below.

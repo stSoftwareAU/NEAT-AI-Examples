@@ -27,7 +27,7 @@
 #   - unit-tests     — full test suite + coverage, with the rust_scorer
 #                      build (the only consumer of the
 #                      NEAT_AI_RUST_SCORER_* env vars)
-#   - examples       — Stock Market (quick)
+#   - examples       — MNIST (quick)
 #   - coverage-upload — Codecov upload, split out of unit-tests (#747) so
 #                      the CODECOV_TOKEN never shares a runner environment
 #                      with the pull request's own test suite
@@ -220,6 +220,9 @@ jobs:
 
       - name: Run TSP 2-Opt
         run: cargo run --locked --release --example tsp_two_opt
+
+      - name: Run Stock Market
+        run: cargo run --locked --release --example stock_market
 
   # NEAT-AI 9 refuses to start an evolveDir run that trains
   # (trainPerGen > 0) when libneat_ai_backpropagation cannot be loaded
@@ -648,14 +651,14 @@ jobs:
           name: neat-ai-lib
           path: neat-ai-library
 
-      # One of the examples that are still in TypeScript, so that a change which
-      # breaks the way they start is noticed here.
-      - name: Run Stock Market example
-        # STOCK_QUICK forces a tiny budget (matching quality.sh) so
+      # The last example that is still in TypeScript, so that a change which breaks
+      # the way it starts is noticed here.
+      - name: Run MNIST example
+        # MNIST_QUICK forces a tiny budget (matching quality.sh) so
         # this blocking step finishes quickly in CI (issue #581).
         env:
-          STOCK_QUICK: "1"
-        run: ./stock_market/run.sh
+          MNIST_QUICK: "1"
+        run: ./mnist_classification/run.sh
 
   # Classify the changed paths (Issue #888), through the job every gated
   # workflow shares (Issue #924).

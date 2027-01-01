@@ -90,6 +90,11 @@ full rationale is one click away.
   learned each map by heart and had no say in that. Its tour of a circuit board with 442 holes,
   which it never saw, is 4% longer than the shortest one. Every run starts afresh, all its files are
   in its own working folder, and its `run.sh` is gone, with all its flags (#933).
+- `stock_market/` is a Rust program. Run it with `cargo run --release --example stock_market`. It
+  now asks whether its good result means anything: the prices are averages of each month, and the
+  same network is right almost as often about averages of a market that only chance moves. The
+  prices are in the repository, so it downloads nothing. Every run starts afresh, all its files are
+  in its own working folder, and its `run.sh` is gone, with its flags and its saved network (#933).
 - `xor_classification/` is a Rust program. Run it with
   `cargo run --release --example xor_classification`. Every run carries on from the last one and
   makes the error at least ten times smaller, all its files are in its own working folder, and its

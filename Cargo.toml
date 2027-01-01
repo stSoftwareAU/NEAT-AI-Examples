@@ -4,7 +4,7 @@
 
 [package]
 name = "neat-ai-examples"
-version = "0.1.42"
+version = "0.1.43"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -129,4 +129,9 @@ test = true
 [[example]]
 name = "tsp_two_opt"
 path = "tsp_two_opt/tsp_two_opt.rs"
+test = true
+
+[[example]]
+name = "stock_market"
+path = "stock_market/stock_market.rs"
 test = true

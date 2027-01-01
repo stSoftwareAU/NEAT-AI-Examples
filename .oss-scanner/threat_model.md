@@ -12,8 +12,8 @@ writes JSON and SVG artefacts under `.synthetic-*/` and `docs/`. There is no ser
 listener, no authentication and no user data, so the attack surface is small and we rate most
 findings low. The inputs worth treating as untrusted are:
 
-- datasets downloaded by `common/data_cache.ts` (MNIST from `storage.googleapis.com`, S&P 500 prices
-  from `raw.githubusercontent.com`), which are SHA-256 pinned;
+- datasets downloaded by `common/data_cache.ts` (MNIST from `storage.googleapis.com`), which are
+  SHA-256 pinned;
 - saved creatures and multi-run state read back from `.synthetic-*/` on resume;
 - command-line flags and the environment variables each `run.sh` allowlists.
 
@@ -39,9 +39,9 @@ From `/src`: `deno test --frozen --no-check -A --reporter=dot` runs the unit sui
 `mnist_classification/evolve_integration_test.ts` and `exploration_campaign_driver_test.ts`
 separately, one `--filter` per process through `quality/run_filtered_test.sh`). `deno check .`
 type-checks everything. Each example has a quick mode, for example
-`STOCK_QUICK=1 ./stock_market/run.sh`; `quality.sh` lists them all. The image caches the NEAT-AI
-WASM bundle in `NEAT_AI_WASM_CACHE_DIR` and pre-downloads the datasets, but the `run.sh` wrappers do
-not allowlist that variable, so offline you should start an example with
+`MNIST_QUICK=1 ./mnist_classification/run.sh`; `quality.sh` lists them all. The image caches the
+NEAT-AI WASM bundle in `NEAT_AI_WASM_CACHE_DIR` and pre-downloads the dataset, but the `run.sh`
+wrappers do not allowlist that variable, so offline you should start an example with
 `deno run -A <dir>/<example>.ts` instead. The optional NEAT-AI-Discovery library and NEAT-AI-scorer
 binary are not in the image; those paths skip or fall back to WASM.
 
