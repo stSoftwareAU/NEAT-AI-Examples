@@ -14,6 +14,10 @@
 #   * `schedule` (Issue #572) — a weekly out-of-band scan so a freshly
 #     disclosed advisory surfaces even when no PR is open
 #
+# The scheduled and manual runs also keep one open issue per advisory and
+# package (`track`), and close it once the advisory no longer applies
+# (Issue #954).
+#
 # It complements — does not replace — the PR-time dependency-review
 # action: the action guards *incoming* changes, this audit guards the
 # *standing* pin set. `workflow_dispatch` lets a maintainer run the scan
@@ -82,6 +86,52 @@ jobs:
         # the audit reflects exactly what is pinned today. A known
         # advisory in any pinned package fails the job.
         run: deno audit --frozen
+
+  track:
+    name: Track advisories
+    # A run by hand from another branch would track that branch's lockfile.
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10 # one scan and a few issue calls; no build
+    permissions:
+      contents: read
+      issues: write # the tracking issues
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Verify Ubuntu advisory package floors
+        id: ubuntu_security_floors
+        timeout-minutes: 4
+        shell: bash
+        run: bash .github/scripts/ensure-ubuntu-security-floors.sh
+
+      # The fleet's tracker, from one reviewed commit of a public repository.
+      - name: Check out the advisory tracker
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: stSoftwareAU/VibeCoder
+          ref: 127b2f7daa9443a93753da9e7109a63c486cbcec
+          persist-credentials: false
+          path: vibecoder
+
+      - name: Set up Deno environment
+        uses: ./.github/actions/setup-deno-env
+
+      - name: Track advisories
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          deno run --frozen --config vibecoder/worker/deno/deno.json \
+            --lock=vibecoder/worker/deno/deno.lock \
+            --allow-net=api.osv.dev,registry.npmjs.org,raw.githubusercontent.com \
+            --allow-run=gh --allow-read --allow-env \
+            vibecoder/worker/deno/mod.ts advisory-track \
+            --repo "$REPO" --locks deno.lock
 
   # Classifies the pull request's changed paths for the gate above
   # (Issue #888), through the job every gated workflow shares (Issue #924).
