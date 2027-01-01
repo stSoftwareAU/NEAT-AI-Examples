@@ -1,7 +1,7 @@
 # 🤝 Contributing to NEAT-AI-Examples
 
 Thank you for your interest in contributing! This guide covers contributor-specific details. For
-project overview, running examples, testing commands, and benchmarks, see [README.md](README.md).
+project overview, running examples, and testing commands, see [README.md](README.md).
 
 ## 📋 Prerequisites
 
@@ -275,5 +275,5 @@ configuration, not visible from the clone):
 If you have questions about the project or need guidance, open a GitHub issue or check the existing
 documentation:
 
-- 📖 [README.md](README.md) — project overview, examples, testing, linting, and benchmarks
+- 📖 [README.md](README.md) — project overview, examples, testing, and linting
 - 🤖 [AGENTS.md](AGENTS.md) — AI agent instructions and detailed testing guidelines

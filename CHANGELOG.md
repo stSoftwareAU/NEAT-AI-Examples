@@ -205,6 +205,10 @@ full rationale is one click away.
 
 ### Removed
 
+- `lunar_lander/lunar_lander.ts`, `physics.ts`, `scenarios.ts`, `svg.ts`, the benchmark and their
+  108 tests. The Rust program's twelve tests, and those of `common/film.rs` and
+  `common/line_chart.rs`, replace them. `common/outcome_bar_chart.ts`, which no example used any
+  more, is gone too, with its 13 tests (#933).
 - `maze_navigation/maze_navigation.ts`, `maze.ts`, `agent.ts`, `svg.ts`, `evolve_once_cli.ts` and
   their 46 tests. The Rust program's eight tests, and those of `common/grid.rs` and
   `common/film.rs`, replace them (#933).

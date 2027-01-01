@@ -811,7 +811,7 @@ contain both a step that executes workspace code (a local `./` composite action,
 `deno test`, a `run.sh`) and a step that references `secrets.`.
 
 <details>
-<summary>🧪 Running tests, lint, fmt, and benchmarks independently</summary>
+<summary>🧪 Running tests, lint, and fmt independently</summary>
 
 ```bash
 # All unit tests
@@ -824,9 +824,6 @@ deno test --no-check --allow-read --allow-write --allow-env stock_market/stock_m
 deno lint
 deno fmt --check
 deno check **/*.ts
-
-# Benchmarks (run in isolation, not part of quality.sh)
-deno bench --allow-read --allow-write --allow-env
 ```
 
 The formatter (configured in [`deno.json`](deno.json)) uses 2-space indentation, 100-character line

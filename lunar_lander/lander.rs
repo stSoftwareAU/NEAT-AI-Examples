@@ -327,6 +327,28 @@ mod tests {
     }
 
     #[test]
+    fn a_network_sees_the_pad_from_where_it_is() {
+        let mut game = Descent::new();
+        game.pad = 10.0;
+        game.lander = Lander {
+            x: 35.0,
+            height: 50.0,
+            across: -5.0,
+            up: 10.0,
+            lean: -0.5,
+            spin: 2.0,
+        };
+        let mut seen = [0.0; 6];
+        game.show(&mut seen);
+        assert_eq!(seen, [1.0, 1.0, -1.0, 2.0, -1.0, 2.0]);
+        for seed in 0..200 {
+            game.reset(seed, &mut seen).expect("a flight");
+            assert!(seen.iter().all(|value| value.abs() < 3.0), "{seen:?}");
+            assert!(game.pad.abs() <= 20.0 && game.end() == End::Flying);
+        }
+    }
+
+    #[test]
     fn a_seed_is_always_the_same_flight() {
         let mut game = Descent::new();
         let mut flight = |seed| {
