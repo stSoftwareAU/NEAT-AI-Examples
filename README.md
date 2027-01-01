@@ -418,7 +418,7 @@ the gene's incoming weights are tuned.
 
 ### 🌡️ MCMC (Markov chain Monte Carlo) Acceptance — cooling toward 23.4%
 
-![MCMC mutation acceptance rate cooling toward the 23.4% optimal target with the temperature schedule overlaid](docs/screenshots/mcmc_acceptance.svg)
+![The share of steps taken rises to 23.4% and stays around it, while the temperature rises and levels off](docs/screenshots/mcmc_acceptance.svg)
 
 A walk over a hill that decides with the Metropolis-Hastings rule. The blue line is the share of the
 latest 200 steps that it took, the orange line is its temperature on a log scale, and the green
