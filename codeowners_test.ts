@@ -91,6 +91,18 @@ Deno.test("CODEOWNERS covers the privileged .github/actions/ path", () => {
   );
 });
 
+Deno.test("CODEOWNERS covers the scripts privileged jobs run (Issue #955)", () => {
+  const rule = ruleFor(readCodeowners(), "/.github/scripts/");
+  assert(
+    rule !== undefined,
+    "Expected a CODEOWNERS rule for /.github/scripts/",
+  );
+  assert(
+    OWNER_PATTERN.test(rule),
+    "Expected the /.github/scripts/ rule to name a team owner",
+  );
+});
+
 Deno.test("CODEOWNERS covers the supply-chain scripts", () => {
   const text = readCodeowners();
   for (const path of ["/bump-deps.sh", "/bump_deps.ts", "/quality.sh"]) {
