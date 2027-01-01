@@ -167,6 +167,8 @@ full rationale is one click away.
 
 ### Removed
 
+- `suggest_improvements/`. Its seven suggestions were fixed text, and all of them were carried out
+  long ago. What it evolved was a made-up score for that text (#933).
 - `crispr_injection/crispr_injection.ts`, its `svg.ts` and its 22 tests. `injectGene`, which the
   travelling salesman example also uses, is in `tsp_two_opt/gene_injection.ts` now, with its six
   tests. The Rust program has four tests of its own (#933).

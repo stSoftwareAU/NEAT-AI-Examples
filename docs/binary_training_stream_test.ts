@@ -155,7 +155,7 @@ Deno.test("every example the doc lists as emitting a .bin cites a working-direct
     body.split("\n").filter((line) => line.startsWith("|") && /`[a-z0-9_]+`/.test(line))
   );
   assert(
-    rows.length >= 12,
+    rows.length >= 11,
     `Expected the emitting tables to cover every emitting example, got ${rows.length}`,
   );
   for (const row of rows) {

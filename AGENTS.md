@@ -388,11 +388,6 @@ discovery/
 intelligent_design/
   intelligent_design.rs            — Example: optimise activation functions, with its tests
 
-suggest_improvements/
-  suggest_improvements.ts          — Analyse project and suggest improvements
-  suggest_improvements_test.ts     — Unit tests for the above
-  run.sh                           — Runner script for the example
-
 docs/archive/pr-summaries/
   pr-summary-<PR>.md               — Every PR summary; the whole archive lives here (#792)
 

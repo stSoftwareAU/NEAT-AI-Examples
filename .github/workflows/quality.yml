@@ -27,7 +27,7 @@
 #   - unit-tests     — full test suite + coverage, with the rust_scorer
 #                      build (the only consumer of the
 #                      NEAT_AI_RUST_SCORER_* env vars)
-#   - examples       — Suggest (quick)
+#   - examples       — Synthetic Synapse (quick)
 #   - coverage-upload — Codecov upload, split out of unit-tests (#747) so
 #                      the CODECOV_TOKEN never shares a runner environment
 #                      with the pull request's own test suite
@@ -615,13 +615,13 @@ jobs:
           name: neat-ai-lib
           path: neat-ai-library
 
-      - name: Run Suggest Improvements example
-        # SUGGEST_QUICK forces a tiny budget (matching quality.sh,
-        # issue #388) so this blocking step finishes quickly in CI
+      - name: Run Synthetic Synapse example
+        # SYNAPSE_QUICK forces a tiny budget (matching quality.sh,
+        # issue #389) so this blocking step finishes quickly in CI
         # (issue #581).
         env:
-          SUGGEST_QUICK: "1"
-        run: ./suggest_improvements/run.sh
+          SYNAPSE_QUICK: "1"
+        run: ./synthetic_synapse/run.sh
 
   # Classify the changed paths (Issue #888), through the job every gated
   # workflow shares (Issue #924).

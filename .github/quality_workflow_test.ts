@@ -67,20 +67,20 @@ Deno.test("quality workflow — rust-toolchain is SHA-pinned and keeps toolchain
 
 // CI runs the example steps in quick mode so the per-PR job stays well
 // under its timeout cap (Issue #581).
-Deno.test("quality workflow — Suggest Improvements example runs in quick mode and stays blocking", async () => {
+Deno.test("quality workflow — Synthetic Synapse example runs in quick mode and stays blocking", async () => {
   const wf = await loadWorkflow(WORKFLOW);
-  const step = findStepByName(wf, "Run Suggest Improvements example");
-  assert(step, "quality workflow must run the Suggest Improvements example");
+  const step = findStepByName(wf, "Run Synthetic Synapse example");
+  assert(step, "quality workflow must run the Synthetic Synapse example");
   const env = step.env as Record<string, string> | undefined;
   assertEquals(
-    env?.SUGGEST_QUICK,
+    env?.SYNAPSE_QUICK,
     "1",
-    "Suggest Improvements step must set SUGGEST_QUICK: '1' to finish quickly in CI",
+    "Synthetic Synapse step must set SYNAPSE_QUICK: '1' to finish quickly in CI",
   );
   assert(
     step["continue-on-error"] === undefined ||
       step["continue-on-error"] === false,
-    "Suggest Improvements step must remain blocking (no continue-on-error)",
+    "Synthetic Synapse step must remain blocking (no continue-on-error)",
   );
 });
 
