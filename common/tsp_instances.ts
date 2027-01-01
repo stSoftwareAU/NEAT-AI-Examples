@@ -1,10 +1,6 @@
 /**
- * Shared TSPLIB instance data and tour helpers for travelling-salesperson
- * demos.
- *
- * Both `tsp_constructive` and `tsp_two_opt` (planned under issue #456) need
- * the same city coordinates and the same tour-length arithmetic. This module
- * centralises that data so the two examples cannot drift out of sync.
+ * TSPLIB instance data and tour helpers for `tsp_two_opt`. `tsp_constructive`
+ * is in Rust and has its own in `common/cities.rs`.
  *
  * Coordinates for `burma14` (14 cities, published optimum 3,323),
  * `ulysses22` (22 cities, published optimum 7,013) and `pcb442` (442 cities,

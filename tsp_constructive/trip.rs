@@ -153,6 +153,22 @@ mod tests {
     }
 
     #[test]
+    fn the_network_sees_how_far_a_city_is() {
+        let mut trip = Trip::new(Maps::Small);
+        trip.map = Map::random(4, 6);
+        // It began in city 5, is in city 2, and looks at city 0.
+        trip.tour = vec![5, 2];
+        trip.left = vec![1, 0, 3];
+        trip.at = 1;
+        let mut seen = [0.0; INPUTS];
+        trip.show(&mut seen);
+        let far = |to| trip.map.distance(0, to) / trip.map.stride;
+        for (seen, far) in seen.iter().zip([far(2), far(5), (far(1) + far(3)) / 2.0]) {
+            assert!((f64::from(*seen) - far).abs() < 1e-6, "{seen} {far}");
+        }
+    }
+
+    #[test]
     fn a_map_in_kilometres_looks_like_any_other() {
         for maps in [
             Maps::This(Map::burma()),

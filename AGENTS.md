@@ -234,7 +234,6 @@ reinventing equivalent logic in a new example.
 | `common/line_chart.rs`                 | A chart of lines over whole numbers, with a log scale, for the examples in Rust (#933).                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `common/training_data.rs`              | Random inputs and a teacher network's answers as a `.bin` file, for the examples in Rust (#933).                                                                                                                                                                                                                                                                                                                                                                                             |
 | `common/large_creature.ts`             | Deterministic large creatures (~10k synapses) for size demos.                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `common/milestone_chart.ts`            | Dual-axis SVG renderer for milestone statistics from `evolveDir` and `evolveRL` (from [#287](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/287)).                                                                                                                                                                                                                                                                                                                                  |
 | `common/multi_run_state.ts`            | Multi-run persistence helper: load/save champion + merged milestones across runs, plus a `--fresh` / `--timeout` / `--target-error` CLI flag parser (from [#318](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/318)). Snaps sub-`1e-6` "regressions" in recorded `error` between successive milestones to the prior value so float-jitter on a resumed champion does not produce spurious monitoring alerts ([#447](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/447)). |
 | `common/multi_run_error_chart.ts`      | Multi-run error-curve SVG renderer plotting error vs cumulative generation with faint run-boundary markers (from [#319](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/319)).                                                                                                                                                                                                                                                                                                       |
 | `common/multi_run_complexity_chart.ts` | Multi-run complexity-curve SVG renderer plotting neuron + synapse counts vs cumulative generation with faint run-boundary markers (from [#320](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/320)).                                                                                                                                                                                                                                                                                |
@@ -303,17 +302,13 @@ supply URLs from a trusted source (hard-coded constants or a digest-pinned manif
 ### Milestone telemetry helpers
 
 NEAT-AI does not expose telemetry on every generation — examples chart only the milestone statistics
-returned by `evolveDir` or emitted by `evolveRL`. Reach for these helpers when an example needs to
+returned by `evolveDir` or emitted by `evolveRL`. Reach for this helper when an example needs to
 report or visualise progress:
 
 - [`common/evolve_dir_summary.ts`](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/284) —
   summarise the milestone stats returned by `evolveDir` (final score, milestone generations,
   wall-clock time) into a deterministic JSON record an example can write next to its other
   artefacts.
-- [`common/milestone_chart.ts`](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/287) —
-  dual-axis SVG renderer for the same milestone stream (left axis: best score, mean episode steps;
-  right axis: best-creature neuron and synapse counts), with an optional log-X mapping for the wide
-  dynamic range typical of evolutionary runs.
 
 See [#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298) for the canonical decision
 record on the milestone-only telemetry surface.
@@ -330,8 +325,6 @@ common/
   data_cache_test.ts               — Unit tests for the dataset cache
   large_creature.ts                — Deterministic large creature builder for size-adaptive demos
   large_creature_test.ts           — Unit tests for the large creature builder
-  milestone_chart.ts               — Dual-axis SVG renderer for evolveRL() milestone statistics
-  milestone_chart_test.ts          — Unit tests for the milestone chart renderer
   evolve_dir_summary.ts            — SVG summary chart for evolveDir() return values
   evolve_dir_summary_test.ts       — Unit tests for the evolveDir summary renderer
   multi_run_state.ts               — Multi-run persistence helper (cross-run evolution)

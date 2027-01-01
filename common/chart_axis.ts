@@ -1,9 +1,8 @@
 /**
  * Shared axis rendering for the SVG chart renderers.
  *
- * The X, left and right axes of `milestone_chart.ts`,
- * `multi_run_complexity_chart.ts` and `multi_run_error_chart.ts` were
- * verbatim copies differing only in their label text, their group class
+ * The X, left and right axes of `multi_run_complexity_chart.ts` and
+ * `multi_run_error_chart.ts` were verbatim copies differing only in their label text, their group class
  * and whether ticks are integers (issue #776). Those three differences
  * are parameters here; everything else — tick geometry, fonts, colours,
  * rotated axis titles — is emitted once.

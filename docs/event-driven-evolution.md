@@ -102,8 +102,9 @@ event-driven API of the TypeScript package.
 **Telemetry is milestone-only.** With `statistics: true`, `evolveRL()` emits an `evolverl_milestone`
 event at each milestone generation (1, 2, 5, 10, 20, 50, 100, … then powers of ten) carrying the
 best score and topology stats for that milestone, and returns the same milestone sequence as
-`milestones` on the run summary. There is no per-generation hook — examples chart these milestones
-directly via [`common/milestone_chart.ts`](../common/milestone_chart.ts). See
+`milestones` on the run summary. There is no per-generation hook — the examples in Rust read them
+from `Happening::EvolverlMilestone`, and draw them with
+[`common/line_chart.rs`](../common/line_chart.rs). See
 [#298](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/298) for the canonical decision
 record on why every-generation telemetry was retired in favour of milestone-only.
 

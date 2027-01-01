@@ -211,6 +211,10 @@ full rationale is one click away.
 
 ### Removed
 
+- `tsp_constructive/tsp_constructive.ts`, `agent.ts`, `environment.ts`, `svg.ts` and their 49 tests.
+  The Rust program's nine tests, and those of `common/cities.rs`, replace them.
+  `common/milestone_chart.ts`, which no example used any more, is gone too, with its eight tests
+  (#933).
 - `lunar_lander/lunar_lander.ts`, `physics.ts`, `scenarios.ts`, `svg.ts`, the benchmark and their
   108 tests. The Rust program's twelve tests, and those of `common/film.rs` and
   `common/line_chart.rs`, replace them. `common/outcome_bar_chart.ts`, which no example used any
