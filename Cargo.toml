@@ -4,7 +4,7 @@
 
 [package]
 name = "neat-ai-examples"
-version = "0.1.26"
+version = "0.1.27"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -89,4 +89,9 @@ test = true
 [[example]]
 name = "synthetic_synapse"
 path = "synthetic_synapse/synthetic_synapse.rs"
+test = true
+
+[[example]]
+name = "discovery_at_scale"
+path = "discovery_at_scale/discovery_at_scale.rs"
 test = true

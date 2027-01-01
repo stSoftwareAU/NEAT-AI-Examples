@@ -99,15 +99,15 @@ These examples produce `.bin` chunks at runtime via the shared writer (`common/s
 or `common/training_data.rs` in Rust) or, in the XOR case, an inline writer that emits the identical
 format:
 
-| Example              | Writer                                     | Working directory                          |
-| -------------------- | ------------------------------------------ | ------------------------------------------ |
-| `xor_classification` | one file, written by the program (Rust)    | `.xor-classification/data/xor.bin`         |
-| `discovery`          | `training_data::write(&teacher, …)` (Rust) | `.discovery/data/training.bin`             |
-| `discovery_at_scale` | `generateSyntheticData(baseline, …)`       | `.discovery-at-scale/data/synthetic_*.bin` |
-| `crispr_injection`   | `training_data::write(&teacher, …)` (Rust) | `.crispr-injection/data/training.bin`      |
-| `evolution_showcase` | `training_data::write(&teacher, …)` (Rust) | `.evolution-showcase/data/training.bin`    |
-| `crossover`          | `training_data::write(&teacher, …)` (Rust) | `.crossover/data/training.bin`             |
-| `intelligent_design` | `training_data::write(&teacher, …)` (Rust) | `.intelligent-design/data/training.bin`    |
+| Example              | Writer                                     | Working directory                                                          |
+| -------------------- | ------------------------------------------ | -------------------------------------------------------------------------- |
+| `xor_classification` | one file, written by the program (Rust)    | `.xor-classification/data/xor.bin`                                         |
+| `discovery`          | `training_data::write(&teacher, …)` (Rust) | `.discovery/data/training.bin`                                             |
+| `discovery_at_scale` | `training_data::write(&teacher, …)` (Rust) | `.discovery-at-scale/48-hidden/data/training.bin`, and so for each teacher |
+| `crispr_injection`   | `training_data::write(&teacher, …)` (Rust) | `.crispr-injection/data/training.bin`                                      |
+| `evolution_showcase` | `training_data::write(&teacher, …)` (Rust) | `.evolution-showcase/data/training.bin`                                    |
+| `crossover`          | `training_data::write(&teacher, …)` (Rust) | `.crossover/data/training.bin`                                             |
+| `intelligent_design` | `training_data::write(&teacher, …)` (Rust) | `.intelligent-design/data/training.bin`                                    |
 
 `mnist_classification` emits its stream from real data rather than a synthetic generator — see the
 table below.

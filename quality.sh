@@ -145,7 +145,8 @@ rust_examples() {
     cargo run --locked --release --example crispr_injection &&
     cargo run --locked --release --example neuron_pruning &&
     cargo run --locked --release --example adaptive_mutation &&
-    cargo run --locked --release --example synthetic_synapse
+    cargo run --locked --release --example synthetic_synapse &&
+    cargo run --locked --release --example discovery_at_scale
 }
 run_example "Rust examples" rust_examples
 
@@ -306,7 +307,7 @@ fi
 # --- Example Programs ---
 # Clean up any previous synthetic data
 echo "Cleaning up previous runs..."
-rm -rf .intelligent-design .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-stock .synthetic-mnist .synthetic-tsp-constructive .discovery-at-scale
+rm -rf .intelligent-design .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-stock .synthetic-mnist .synthetic-tsp-constructive
 echo ""
 
 # The NEAT-AI runtime checks disk space with `df` during some discovery
@@ -336,9 +337,6 @@ exec "${DENO_BIN}" "\$@"
 EOF
 chmod +x "${DENO_WRAPPER_DIR}/deno"
 export PATH="${DENO_WRAPPER_DIR}:${PATH}"
-
-# Run the Discovery-at-Scale demo (issue #84)
-run_example "Discovery at Scale Demo" "./discovery_at_scale/run.sh"
 
 # Run the Cart-Pole Balancing example. The CI/quality budget caps the
 # section via `CART_POLE_QUICK=1` (issue #321): the runner forces an

@@ -1,176 +1,104 @@
-# 🔬 Discovery at Scale — Evolve Network Structure From a Minimal Seed
+# 🔬 Discovery at Scale: how large does a network have to be?
 
-**The audit (#208) reframes this example; #304 trims its telemetry surface.** The published
-evolution genuinely _learns_ the network structure from a minimal NEAT-AI seed, with no hand-tuned
-topology and no pre-built `network.json`. NEAT discovers on its own how many hidden neurons and
-synapses are needed to fit a larger ground-truth function — and the README quotes the _measured_
-numbers from the latest run via a single milestone-summary SVG.
+Here a large network answers questions, and NEAT-AI sees nothing but the questions and the answers.
+It has to find a network of its own that gives the same answers. The large one is called the
+_teacher_. This example does that with six teachers, the largest with 192 hidden neurons, and asks
+two things: how large is the network that NEAT-AI finds, and how large can a teacher be?
 
-**Science-driven structural mutation, not random search.** Textbook NEAT grows a network with
-**random** add-node and add-connection mutations and judges each one blindly by fitness — at this
-size the blind walk is expensive.
-[NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery) is **error-driven** instead:
-it analyses every neuron's activation distribution across the dataset — flagging **saturated**,
-**dead**, **dormant**, **bimodal** and **bottleneck** neurons — correlates those signals with the
-loss, and proposes _targeted_ structural changes (rewire, replace, prune, split) through a
-GPU-accelerated pipeline. Upstream
-[`COMPARISON.md`](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md) defines both
-halves: Feature 2 (error-guided structural evolution) and Feature 8 (discovery caching). Since the
-audit (#208) this runner grows its factory seed with `evolveDir`'s unchanged random mutation
-operators rather than calling `Creature.discoveryDir(...)`, so the framing above is the contrast to
-read the measured run against — see the closing section for what the Discovery path offers callers
-who want it.
+NEAT-AI can change the structure of a network in two ways, and this example shows the first one:
 
-```mermaid
-flowchart LR
-    REF["🧬 Hand-crafted reference creature<br/>(buildLargeCreature — only used to label the .bin set)"]
-    DATA["📦 Binary .bin training set"]
-    SEED["🌱 Creature.forDataset(records, { cost })<br/>factory seed — LOGISTIC output, factory hidden layer"]
-    EVOLVE["🧪 Creature.evolveDir(...)<br/>forward-only, targetError=0.005,<br/>timeoutMinutes=20"]
-    OUT["🏆 Evolved champion + milestone summary SVG"]
-    REF --> DATA
-    DATA --> EVOLVE
-    SEED --> EVOLVE
-    EVOLVE --> OUT
-    style REF fill:#7ed321,stroke:#333,color:#fff
-    style DATA fill:#4a90d9,stroke:#333,color:#fff
-    style SEED fill:#bd10e0,stroke:#333,color:#fff
-    style EVOLVE fill:#f5a623,stroke:#333,color:#fff
-    style OUT fill:#50e3c2,stroke:#333,color:#fff
-```
+- **At random.** Textbook NEAT adds a neuron or a synapse anywhere, and keeps it if the network got
+  better. In a small network a good place is soon found. The larger the task, the more places there
+  are, and the more tries are wasted.
+- **Science-driven.** [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery) makes
+  **structural mutation** **error-driven**. It looks at what each neuron does over all the data, and
+  finds those that are **saturated** (always at their limit), **dead** (never active), **dormant**
+  (hardly ever active), **bimodal** (only ever one of two values) or a **bottleneck** (everything
+  has to pass through them). Then it works out which changes would make the error smaller. It needs
+  a graphics card, so this example doesn't run it. [Discovery](../discovery/README.md) explains it.
 
-**Acronyms.** _NEAT_ = NeuroEvolution of Augmenting Topologies. _SVG_ = Scalable Vector Graphics.
-_FFI_ = Foreign Function Interface.
+If you have not run any example yet, start with [Getting Started](../getting_started/README.md).
 
-`discovery_at_scale.ts` runs end-to-end:
+## What happens
 
-1. Build a moderately-large hand-crafted reference creature with `buildLargeCreature(...)` and use
-   it to synthesise a deterministic binary `.bin` training set. The reference is only the _label
-   oracle_ — NEAT-AI never sees it.
-2. Seed evolution with the **data-derived NEAT-AI factory**
-   `Creature.forDataset(records, { cost: "BINARY_CROSS_ENTROPY" })` (issue #535) — six inputs, three
-   outputs. The factory scans the same `.bin` records `evolveDir` trains on and derives, from
-   problem-intrinsic facts only, a **LOGISTIC** output (coupled to the cost), a conservative
-   factory-sized hidden layer (Heaton's rule), and He/Xavier weight-init scaling. Seed weights and
-   biases stay random — only the topology and scaling are factory-derived. See
-   [the deliberate-departure note](#-deliberate-departure-from-the-no-warm-start-policy-517) below.
-3. Call `Creature.evolveDir(dataDir, options)` over the `.bin` directory in forward-only mode until
-   either the per-example `targetError` is reached or the `timeoutMinutes: 20` backstop fires (issue
-   #208 stop-condition rule, with the longer wall-clock budget documented in #376).
-4. Capture the milestone-summary fields from `evolveDir`'s return value and render them via the
-   shared `common/evolve_dir_summary.ts` helper (#284). The seed-vs-final topology bars in the
-   summary are this demo's headline visual — they show the factory seed growing into a competent
-   classifier of a reference network of comparable size.
+1. **Make the teachers.** They are random networks with 6, 12, 24, 48, 96 and 192 hidden neurons.
+   All have six inputs and three outputs, and each neuron sends to about three of ten that come
+   after it.
+2. **Ask** each teacher 1,000 random questions of six numbers from -1 to 1, and write its answers as
+   training data. Another 1,000 are kept apart, to check the result with.
+3. **Evolve** a network for each teacher, until the mean squared error is 0.005 or for 500
+   generations. That happens three times for each, from another first network every time.
+   `Creature::for_dataset` makes those, with seven hidden neurons and random weights.
+4. **Check** the champions with the 1,000 new questions.
 
-## 🏭 Deliberate departure from the no-warm-start policy (#517)
+Training is off here (`trainPerGen` is 0), so all that the networks learn comes from mutation and
+breeding. It also means that every run gives the same numbers.
 
-`AGENTS.md` lists `discovery_at_scale` among the **exempt** examples: the hand-crafted reference
-creature that labels the `.bin` set is the demo's protected state, while the NEAT seed itself was a
-bare `new Creature(input, output)`. Under the factory-adoption tracker
-([#517](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/517), this issue #535) that seed now
-comes from the data-derived factory
-`Creature.forDataset(records, { cost: "BINARY_CROSS_ENTROPY" })`.
+## Run it
 
-- **Cost / activation coupling.** The reference creature labels the `.bin` set through a
-  **LOGISTIC** output, so every target lives in `(0, 1)`. `BINARY_CROSS_ENTROPY` couples the
-  factory's output activation to a LOGISTIC sigmoid (NEAT-AI #2793) across all three outputs — the
-  exact activation the labelled targets assume. Same cost / activation pairing as the XOR (#520) and
-  `adaptive_mutation` (#533) adoptions.
-- **What the factory derives.** A LOGISTIC output (from the cost), a conservative factory-sized
-  hidden layer (Heaton's rule → a small RELU layer), and per-activation He/Xavier weight-init
-  scaling — from problem-intrinsic facts only.
-- **What stays random.** Seed weights and biases are still drawn from the seeded PRNG; only the
-  topology and scaling are factory-derived, and all structural growth beyond the seed still comes
-  from `evolveDir`'s unchanged mutation operators. `evolveDir` keeps its default scoring, so
-  evolution is untouched.
-- **Baseline retained.** The bare-constructor seed lives on as `buildRandomSeedCreature` for test /
-  resume fixtures.
-
-## 📈 Latest measured run (`./discovery_at_scale/run.sh`)
-
-> The numbers below come from the most recent local run committed alongside this README. They are
-> **measured, not estimated**, per the audit rule in #208.
-
-### Milestone summary — seed vs final topology
-
-![Discovery at Scale — milestone summary](../docs/screenshots/discovery_at_scale/evolution_summary.svg)
-
-Topology genuinely grew: the seed-vs-final bars in the summary above show NEAT-AI adding hidden
-neurons on top of the factory seed. The numeric callouts cover the four milestone fields returned by
-`evolveDir` (`finalError`, `finalScore`, `generations`, wall-clock duration).
-
-### Measured run (factory seed, issue #535)
-
-| Metric                   | Value                                                            |
-| ------------------------ | ---------------------------------------------------------------- |
-| Seed                     | `Creature.forDataset(records, { cost: "BINARY_CROSS_ENTROPY" })` |
-| Generations              | 83                                                               |
-| Wall-clock               | 5.1 s                                                            |
-| Final per-record error   | 0.0049                                                           |
-| Final score              | 0.9951                                                           |
-| Seed neurons / synapses  | 16 / 63 (7 factory-sized hidden)                                 |
-| Final neurons / synapses | 19 / 61                                                          |
-| `targetError` / timeout  | 0.005 / 20 min                                                   |
-
-The factory seed converges **far faster than before**: it reaches the `targetError` (0.005) bound in
-83 generations / ~5 s, where the previous bare `new Creature(6, 3)` seed never reached it inside the
-full 20-minute backstop (it stalled around error 0.075 — see git history for the `Refresh-2026-05`
-numbers). The better-scaled, hidden-bearing factory seed lets `evolveDir` reach the same tight
-target in seconds, and structural growth on top of the seed (16 → 19 neurons) still comes purely
-from the unchanged mutation operators.
-
-## 🧪 What "reasonable solution" means here
-
-The run exits on whichever of the two stop conditions fires first. The `targetError` (0.005) bound
-is tight enough that the seed must carry real hidden structure to satisfy it — the factory seed
-reaches it in 83 generations: a 16-neuron factory seed grown into a 19-neuron / 61-synapse champion
-that approximates the input → output behaviour of the reference creature _without ever seeing its
-topology_. The topology bars in the summary above are the demo's headline — they show NEAT-AI
-_learning_ the network's shape on top of a sensibly-seeded start, not just its weights.
-
-## 🚀 Running the example
+You need [Rust](https://rustup.rs/) and a clone of this repository, nothing else. From the
+repository's root folder, run:
 
 ```bash
-./discovery_at_scale/run.sh
+cargo run --release --example discovery_at_scale
 ```
 
-The script writes all artefacts to `.discovery-at-scale/`, a hidden directory ignored by git. You
-will find:
+The first time, Cargo downloads and builds NEAT-AI, which takes a few minutes. After that a run
+takes about two minutes, most of it for the two largest teachers.
 
-- `data/synthetic_*.bin` — Binary training files derived from the reference creature.
-- `creatures/reference.json` — The hand-crafted reference creature (label oracle only).
-- `creatures/champion.json` — The evolved champion produced from the factory seed.
+## What you will see
 
-In addition, the milestone summary SVG is committed under `docs/`:
+```text
+🔬 Discovery at scale: how large does a network have to be?
 
-- [`docs/screenshots/discovery_at_scale/evolution_summary.svg`](../docs/screenshots/discovery_at_scale/evolution_summary.svg)
+The teacher, and the champion that learned from its answers (mean of 3 runs):
+  Neurons  Synapses    Average   Neurons  Synapses   Error   New   Generations
+       15        22     0.0155        18        59  0.0048  0.0047      43
+       21        61     0.0136        20        71  0.0049  0.0050      43
+       33       155     0.0289        22        78  0.0050  0.0053     110
+       57       491     0.0603        24        96  0.0050  0.0050     247
+      105      1678     0.1211        31       142  0.0156  0.0164     500
+      201      6134     0.1424        35       150  0.0314  0.0326     500
 
-The same SVG is mirrored at `docs/screenshots/discovery_at_scale.svg` so the main README's "Unique
-Features Showcase" entry continues to render.
+The networks and the chart are in .discovery-at-scale.
+```
 
-## 🧰 NEAT-AI features used
+The first three columns are about the teacher, and the others about the champion:
 
-- **Data-derived factory seed** — `Creature.forDataset(records, { cost: "BINARY_CROSS_ENTROPY" })`
-  (issue #535) derives a LOGISTIC output, a conservative hidden layer, and He/Xavier weight-init
-  scaling from the `.bin` records; weights and biases stay random. The bare
-  `new Creature(input,
-  output)` baseline is retained as `buildRandomSeedCreature` for test /
-  resume fixtures.
-- **`Creature.evolveDir`** over the binary `.bin` training stream (per
-  [`docs/binary_training_stream.md`](../docs/binary_training_stream.md)) — orders of magnitude
-  faster than per-call `activate()`.
-- **Forward-only mutation** — `evolveDir` defaults to forward-only when `feedbackLoop` is not set,
-  matching the audit's stop-condition + topology contract.
-- **Milestone summary** — the demo consumes `evolveDir`'s return value
-  (`{ error, score, time,
-  generation }`) directly and renders it via
-  `common/evolve_dir_summary.ts` (#284). No per-generation telemetry is captured (#304).
-- **`buildLargeCreature`** (from `common/`) — produces the moderately-large hand-crafted reference
-  whose outputs label the `.bin` set. The reference is the demo's hand-crafted state; NEAT-AI never
-  sees it.
+- **Neurons** and **Synapses** are the size of a network. The six inputs and the three outputs count
+  too.
+- **Average** is the error of a network that gives the teacher's average answer to every question.
+  Whoever does no better has learned nothing.
+- **Error** is the champion's error on the questions that it learned from, and **New** is its error
+  on the new ones. They are almost the same, so the champions did not just learn the answers by
+  heart.
+- **Generations** is how long it took.
 
-See upstream [`COMPARISON.md`](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md)
-for the broader feature catalogue. The pre-audit "Discovery-driven structural mutation" framing of
-this example used Features 2 (error-guided structural evolution) and 8 (discovery caching) directly
-via `Creature.discoveryDir(...)`; after the audit the runner uses random NEAT mutation, but those
-features remain available for callers who want to compose them with the evolved champion.
+Two things stand out.
+
+**The champions stay small.** The fourth teacher has 57 neurons and 491 synapses. Its champions give
+nearly the same answers with 24 neurons and 96 synapses. Only six numbers go into a teacher, and
+however large it is, its answers change smoothly with them. So most of its neurons can be done
+without.
+
+**A larger teacher takes longer.** With up to 48 hidden neurons all the runs reach the target, in
+more and more generations. With 96 and 192 none of them does within 500. They have learned a lot by
+then: their errors are about an eighth and a quarter of those in the **Average** column. But the
+chart shows that they get better more and more slowly:
+
+![Six lines of the error: the larger the teacher, the slower it falls](../docs/screenshots/discovery_at_scale.svg)
+
+The chart has the first run for each teacher.
+
+## Your own copy
+
+The working folder has a folder for each teacher, such as `48-hidden`. In it are `teacher.json`, the
+`champion.json` of its first run, and the questions with their answers, in `data` and `new`.
+
+Things to try in [discovery_at_scale.rs](discovery_at_scale.rs):
+
+- Remove `"trainPerGen": 0` from `OPTIONS`. Then NEAT-AI also trains a few networks in every
+  generation, which is its own choice, and far fewer generations are needed. The numbers then differ
+  a little from run to run.
+- Raise `iterations` to give the largest teachers more time.
+- Change `costOfGrowth` from 0 to 0.0001. Then a network has to earn its neurons and synapses.

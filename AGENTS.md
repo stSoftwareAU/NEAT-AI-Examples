@@ -115,15 +115,10 @@ entire point of the demo, so the no-warm-start policy does not apply:
   that there is something to prune.
 - `discovery` (Rust) — its training data are the answers of a network made by hand. Evolution itself
   starts from `Creature::new(4, 1, …)`, with no hidden neurons (issue #207).
-- `discovery_at_scale` — labels a binary `.bin` training set from a hand-crafted reference creature
-  built via `buildLargeCreature(...)` (the reference is the demo's hand-crafted state). The NEAT
-  seed itself is **factory-adoption exception (issue #535, factory-adoption tracker #517):** built
-  via the data-derived `Creature.forDataset(records, { cost: "BINARY_CROSS_ENTROPY" })` factory
-  (LOGISTIC outputs coupled to the cost, a conservative factory-sized hidden layer, He/Xavier
-  weight-init scaling) rather than the legacy bare `new Creature(input, output)` (#208). Seed
-  weights and biases stay random and structural growth beyond the seed still comes purely from
-  `evolveDir`'s unchanged mutation operators; the bare-constructor baseline is retained as
-  `buildRandomSeedCreature` for test / resume fixtures.
+- `discovery_at_scale` (Rust) — its training data are the answers of random networks.
+  **Factory-adoption exception (issue #535, factory-adoption tracker #517):** the first network
+  comes from `Creature::for_dataset` with `BINARY_CROSS_ENTROPY`, so the output is a LOGISTIC, as
+  the teachers' is. Its weights are random.
 - `intelligent_design` (Rust) — evolves a creature from a minimal seed, then systematically
   optimises activation functions on the evolved champion (audited under #214); listed here because
   the squash improvement scan operates on a hand-curated creature, even though the seed itself is

@@ -52,6 +52,10 @@ full rationale is one click away.
   `cargo run --release --example synthetic_synapse`. It now uses NEAT-AI's own trainer to try the
   synapses that a network lacks, and compares ten networks with and without it. Its `run.sh` is gone
   (#933).
+- `discovery_at_scale/` is a Rust program. Run it with
+  `cargo run --release --example discovery_at_scale`. It now copies six networks of growing size in
+  place of one, and shows how much smaller its own are and where 500 generations stop being enough.
+  Its `run.sh` is gone (#933).
 - `xor_classification/` is a Rust program. Run it with
   `cargo run --release --example xor_classification`. Every run carries on from the last one and
   makes the error at least ten times smaller, all its files are in its own working folder, and its
