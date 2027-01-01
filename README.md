@@ -42,13 +42,14 @@ error, generations) in a few minutes, using the smallest complete program in thi
 
 ### What you need
 
-[Getting Started](getting_started/README.md) is in Rust, and needs only [Rust](https://rustup.rs/)
-and this repository:
+[Getting Started](getting_started/README.md) and [Ockham Pruning](ockham_pruning/README.md) are in
+Rust, and need only [Rust](https://rustup.rs/) and this repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
 cd NEAT-AI-Examples
 cargo run --release --example getting_started
+cargo run --release --example ockham_pruning
 ```
 
 The other examples are still in TypeScript, and move to Rust one by one
@@ -70,7 +71,6 @@ git clone https://github.com/stSoftwareAU/NEAT-AI                   # required: 
 git clone https://github.com/stSoftwareAU/NEAT-AI-Backpropagation   # required: gradient training
 git clone https://github.com/stSoftwareAU/NEAT-AI-scorer            # optional: fast native scoring
 git clone https://github.com/stSoftwareAU/NEAT-AI-Discovery         # optional: Discovery examples
-git clone https://github.com/stSoftwareAU/NEAT-AI-Ockham            # optional: Ockham Pruning example
 cd NEAT-AI-Examples
 ./xor_classification/run.sh
 ```
@@ -80,10 +80,8 @@ your program imports still comes from JSR. Without that library `evolveDir`, `ev
 `evolveRL`, `scoreDir` and discovery stop with "NEAT-AI needs its Rust library".
 NEAT-AI-Backpropagation is required because every `evolveDir` run trains some of its networks with
 backpropagation, and NEAT-AI does that only in Rust. If either clone is missing, the runners stop
-and say how to fix it. The other three are optional: without NEAT-AI-scorer, NEAT-AI scores networks
-with its built-in WebAssembly engine; without NEAT-AI-Discovery, the Discovery examples cannot run;
-NEAT-AI-Ockham is used only by the Ockham Pruning example, which needs both NEAT-AI-Ockham and
-NEAT-AI-scorer.
+and say how to fix it. The other two are optional: without NEAT-AI-scorer, NEAT-AI scores networks
+with its built-in WebAssembly engine; without NEAT-AI-Discovery, the Discovery examples cannot run.
 
 ### A suggested order
 
@@ -306,7 +304,7 @@ flowchart TB
 | [🧠 Memetic Evolution](memetic_evolution/README.md)                   | 🛠 technique   | Compare evolutions with and without seeding from an archive of the fittest creatures' weights.                                                                                                                                                            | `./memetic_evolution/run.sh`    |
 | [🧬 Synthetic Synapse](synthetic_synapse/README.md)                   | 🛠 technique   | Densify an evolved sparse creature with zero-weight synthetic synapses, train, then prune the unused edges.                                                                                                                                               | `./synthetic_synapse/run.sh`    |
 | [✂️ Neuron Pruning](neuron_pruning/README.md)                         | 🛠 technique   | Remove neurons whose activations don't vary, folding their bias contribution into downstream neighbours.                                                                                                                                                  | `./neuron_pruning/run.sh`       |
-| [✂️ Ockham Pruning](ockham_pruning/README.md)                         | 🛠 technique   | Evolve a parity network, then hand it to the NEAT-AI-Ockham Rust tool, which removes synapses and neurons only when the score improves.                                                                                                                   | `./ockham_pruning/run.sh`       |
+| [✂️ Ockham Pruning](ockham_pruning/README.md)                         | 🛠 technique   | Evolve a parity network, then hand it to NEAT-AI-Ockham, which removes synapses and neurons only when the score improves.                                                                                                                                 | one `cargo` command             |
 | [🧬 Adaptive Mutation](adaptive_mutation/README.md)                   | 🛠 technique   | Visualise how the mutation operator distribution shifts from topology to weights as a creature grows.                                                                                                                                                     | `./adaptive_mutation/run.sh`    |
 | [💡 Suggest Improvements](suggest_improvements/README.md)             | 🛠 technique   | Analyse the project and emit categorised improvement suggestions you can file as GitHub issues.                                                                                                                                                           | `./suggest_improvements/run.sh` |
 | [🌱 Evolution Showcase](evolution_showcase/README.md) ⏳ long-running | 📊 supervised | Flagship long-form run: evolve for 10000 generations and chart the milestone stats (best score plus neuron / synapse counts) at each milestone generation returned by `evolveDir`.                                                                        | `./evolution_showcase/run.sh`   |

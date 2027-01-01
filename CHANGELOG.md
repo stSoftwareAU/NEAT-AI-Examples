@@ -18,6 +18,9 @@ full rationale is one click away.
 - `getting_started/` is a Rust program, the first of the examples to move. Run it with
   `cargo run --release --example getting_started`. It needs only Rust and this repository; its
   `run.sh` is gone (#931).
+- `ockham_pruning/` is a Rust program. Run it with `cargo run --release --example ockham_pruning`.
+  It calls NEAT-AI-Ockham as a library, so it no longer needs clones of NEAT-AI-Ockham and
+  NEAT-AI-scorer, and its `run.sh` is gone (#933).
 - A Cargo workspace pinned to a NEAT-AI release, and a CI job in `quality.yml` that checks, tests
   and runs the Rust examples (#931).
 - `common/ensure_neat_ai_library.sh` — every runner now finds or builds NEAT-AI's own Rust library,
