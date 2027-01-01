@@ -576,8 +576,8 @@ if (import.meta.main) {
   );
   console.log("");
 
-  // CI/quality quick mode (mirrors the SUGGEST_QUICK=1 idiom from #388
-  // and CRISPR_QUICK=1 from #373). When invoked with `SYNAPSE_QUICK=1`
+  // CI/quality quick mode (mirrors the SUGGEST_QUICK=1 idiom from #388).
+  // When invoked with `SYNAPSE_QUICK=1`
   // the runner forces a tiny config, writes its artefacts under a temp
   // working directory, and never overwrites the canonical
   // docs/screenshots SVGs or .synthetic-synapse/creatures/champion.json.

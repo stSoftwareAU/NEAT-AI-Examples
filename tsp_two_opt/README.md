@@ -11,8 +11,7 @@ The NEAT seed itself is **uniform-random** —
 OUTPUT_COUNT, { layers: SEED_HIDDEN_LAYERS })`. The hidden-layer stack is
 the size hint allowed by the library's `Creature` constructor; the weights and biases inside that
 topology are random. The nearest-neighbour starting tour is the exempt "warm" piece — the
-hand-crafted bit that this example is _about_, analogous to the hand-crafted gene in
-`crispr_injection` (see `AGENTS.md` exemption list).
+hand-crafted bit that this example is _about_ (see `AGENTS.md` exemption list).
 
 ## Observation and action spec
 
@@ -141,11 +140,11 @@ flowchart LR
     CHUNK2 --> RESULT["🏁 Champion"]
 ```
 
-| Technique          | Where in `pcb442`                                                                                                                                                                                                                                                                                  |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🧠 Memetic re-seed | Every chunk after the first is seeded from the previous chunk's exported champion.                                                                                                                                                                                                                 |
-| 🧬 CRISPR splice   | When a chunk fails to improve over its predecessor (or always on the smoke run, via `forceCrispr`), the champion is spliced with a hand-crafted edit gene before the next chunk. The splicer reuses `injectGene` from `crispr_injection/` — the hand-crafted gene is the demo's exempt warm piece. |
-| 🌡️ MH acceptance   | Chunks after the first run with the Metropolis-Hastings accept rule (`exp(-delta / (T · seedLength))`) so the search can climb out of local optima. At `T → 0` the rule degenerates to strict-improvement.                                                                                         |
+| Technique          | Where in `pcb442`                                                                                                                                                                                                                                                                                                       |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🧠 Memetic re-seed | Every chunk after the first is seeded from the previous chunk's exported champion.                                                                                                                                                                                                                                      |
+| 🧬 CRISPR splice   | When a chunk fails to improve over its predecessor (or always on the smoke run, via `forceCrispr`), the champion is spliced with a hand-crafted edit gene before the next chunk. The splicer reuses `injectGene` from [`gene_injection.ts`](gene_injection.ts) — the hand-crafted gene is the demo's exempt warm piece. |
+| 🌡️ MH acceptance   | Chunks after the first run with the Metropolis-Hastings accept rule (`exp(-delta / (T · seedLength))`) so the search can climb out of local optima. At `T → 0` the rule degenerates to strict-improvement.                                                                                                              |
 
 `burma14` and `ulysses22` still take the single-`evolveRL` path with strict-improvement acceptance —
 the hybrid orchestrator does not touch them.
@@ -166,8 +165,8 @@ verified by the user's overnight run, not by this orchestrator.
 The three techniques are demonstrated in dedicated examples elsewhere in this repository — the
 pcb442 hybrid wires them together on top of the learned 2-opt local search:
 
-- [`crispr_injection/README.md`](../crispr_injection/README.md) — splicing a hand-crafted edit gene
-  into a stalled champion (the splicer reused here via `injectGene`).
+- [`crispr_injection/README.md`](../crispr_injection/README.md) — NEAT-AI's own way to put neurons
+  that were designed by hand into a run.
 - [`memetic_evolution/README.md`](../memetic_evolution/README.md) — what NEAT-AI itself remembers of
   a network that got better, and how it uses that.
 - [`mcmc_acceptance/README.md`](../mcmc_acceptance/README.md) — Metropolis-Hastings acceptance over

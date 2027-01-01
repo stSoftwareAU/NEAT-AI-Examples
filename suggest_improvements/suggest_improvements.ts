@@ -546,8 +546,7 @@ if (import.meta.main) {
     console.log("");
   }
 
-  // CI/quality quick mode (mirrors the crispr_injection CRISPR_QUICK=1
-  // idiom from #373). When invoked with `SUGGEST_QUICK=1` the runner
+  // CI/quality quick mode. When invoked with `SUGGEST_QUICK=1` the runner
   // forces a tiny iterations cap, writes its artefacts under a temp
   // directory, and never overwrites the canonical docs CSV/SVGs. Direct
   // invocations still use the realistic 15-minute budget set in

@@ -12,8 +12,8 @@
  *
  * Paradigm `🛠 technique` — the NEAT seed itself is uniform-random via
  * `new Creature(INPUT_COUNT, OUTPUT_COUNT)`. The hand-crafted
- * nearest-neighbour starting tour is the exempt "warm" piece (cf.
- * `crispr_injection`'s gene exemption in `AGENTS.md`).
+ * nearest-neighbour starting tour is the exempt "warm" piece (see the
+ * list in `AGENTS.md`).
  *
  * Evolution loop runs through `Creature.evolveRL()` with a small
  * {@link TwoOptAdapter}: `reset` returns the seed tour state and its

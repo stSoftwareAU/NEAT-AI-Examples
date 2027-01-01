@@ -48,7 +48,7 @@ Closes #950
 
 - #950: injectGene silently drops a host's constant neurons and their synapses.
 - Library/CLI behaviour is checked through real creature reconstruction, validation and activation
-  in [CRISPR tests](../../../crispr_injection/crispr_injection_test.ts) and
+  in CRISPR tests (`crispr_injection/crispr_injection_test.ts`) and
   [TSP hybrid tests](../../../tsp_two_opt/hybrid_test.ts).
 
 ## Test Plan

@@ -6,7 +6,7 @@
  *   1. The memetic re-seed wires the previous champion's export into
  *      the next chunk's seed.
  *   2. CRISPR splicing fires on a stalled chunk (the splice primitive
- *      from `crispr_injection/` is invoked and the spliced creature
+ *      from `gene_injection.ts` is invoked and the spliced creature
  *      gains the gene's two hidden neurons).
  *   3. The MH acceptance rule accepts a worsening swap with non-zero
  *      probability at positive temperature and degenerates to strict

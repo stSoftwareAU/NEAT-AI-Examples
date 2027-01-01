@@ -9,7 +9,7 @@
  *   2. **CRISPR splice**  — when chunk `N` produces no improvement over
  *      the previous chunk (stalled), the champion is spliced with a
  *      hand-crafted edit gene before chunk `N+1` begins. The splicer
- *      delegates to `injectGene` from `crispr_injection/` so the
+ *      delegates to `injectGene` from `gene_injection.ts` so the
  *      gene-splicing primitive is reused, not re-implemented.
  *   3. **MH acceptance**  — chunks from chunk 2 onwards run with the
  *      Metropolis-Hastings accept rule so swaps that slightly worsen
@@ -18,7 +18,7 @@
  *      to strict-improvement.
  *
  * The hand-crafted edit gene is the example's exempt warm-start piece —
- * consistent with `crispr_injection`'s gene exemption (AGENTS.md). The
+ * an exempt use of hand-crafted state (AGENTS.md). The
  * MH rule is opt-in (`pcb442` only); `burma14` and `ulysses22` still
  * run the original strict-improvement loop and their CLI output is
  * unchanged.
@@ -33,7 +33,7 @@ import {
   legacyJSONFromCreature,
   type LegacyNeuron,
 } from "../common/legacy_types.ts";
-import { type InjectedGene, injectGene } from "../crispr_injection/crispr_injection.ts";
+import { type InjectedGene, injectGene } from "./gene_injection.ts";
 import { type EvolveResult, evolveTwoOptController } from "./tsp_two_opt.ts";
 import { DEFAULT_PROPOSAL_BUDGET, runEpisode, type TwoOptAcceptanceMode } from "./environment.ts";
 
@@ -184,7 +184,7 @@ export function buildTspEditGene(
  * Splice the tsp_two_opt edit gene into `champion`. Returns a fresh
  * {@link Creature} reconstructed from the spliced JSON plus the
  * intermediate JSON for inspection. The input `champion` is not
- * mutated. Reuses `injectGene` from `crispr_injection/` per the issue's
+ * mutated. Reuses `injectGene` from `gene_injection.ts` per the issue's
  * "reuse the gene-splicing primitive" requirement.
  */
 export function spliceCrisprGene(champion: Creature): {

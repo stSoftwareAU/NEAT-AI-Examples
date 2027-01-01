@@ -167,6 +167,9 @@ full rationale is one click away.
 
 ### Removed
 
+- `crispr_injection/crispr_injection.ts`, its `svg.ts` and its 22 tests. `injectGene`, which the
+  travelling salesman example also uses, is in `tsp_two_opt/gene_injection.ts` now, with its six
+  tests. The Rust program has four tests of its own (#933).
 - `xor_classification/xor_classification.ts`, its `svg.ts` and its 30 tests, its saved champion and
   milestones in `docs/data/` and their two charts. The Rust program's three tests, and those of the
   code that it shares with other examples, replace them (#933).
