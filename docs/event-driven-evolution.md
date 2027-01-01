@@ -12,18 +12,18 @@
 NEAT-AI runs the same evolutionary loop in two very different ways. Knowing which fits your problem
 is the difference between calling `evolveDir()` and calling `evolveRL()`.
 
-| Example                                                     | Paradigm                        | API                                        |
-| ----------------------------------------------------------- | ------------------------------- | ------------------------------------------ |
-| [`mnist_classification`](../mnist_classification/README.md) | 📊 Supervised batch             | `Creature.evolveDir()` / `evolveDataSet()` |
-| [`xor_classification`](../xor_classification/README.md)     | 📊 Supervised batch             | `neat_ai::evolve` (Rust)                   |
-| [`stock_market`](../stock_market/README.md)                 | 📊 Supervised batch             | `neat_ai::evolve` (Rust)                   |
-| [`cart_pole`](../cart_pole/README.md)                       | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
-| [`mountain_car`](../mountain_car/README.md)                 | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
-| [`snake_game`](../snake_game/README.md)                     | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
-| [`maze_navigation`](../maze_navigation/README.md)           | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
-| [`lunar_lander`](../lunar_lander/README.md)                 | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
-| [`tsp_constructive`](../tsp_constructive/README.md)         | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
-| [`tsp_two_opt`](../tsp_two_opt/README.md)                   | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust)                 |
+| Example                                                     | Paradigm                        | API                        |
+| ----------------------------------------------------------- | ------------------------------- | -------------------------- |
+| [`mnist_classification`](../mnist_classification/README.md) | 📊 Supervised batch             | `neat_ai::evolve` (Rust)   |
+| [`xor_classification`](../xor_classification/README.md)     | 📊 Supervised batch             | `neat_ai::evolve` (Rust)   |
+| [`stock_market`](../stock_market/README.md)                 | 📊 Supervised batch             | `neat_ai::evolve` (Rust)   |
+| [`cart_pole`](../cart_pole/README.md)                       | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust) |
+| [`mountain_car`](../mountain_car/README.md)                 | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust) |
+| [`snake_game`](../snake_game/README.md)                     | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust) |
+| [`maze_navigation`](../maze_navigation/README.md)           | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust) |
+| [`lunar_lander`](../lunar_lander/README.md)                 | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust) |
+| [`tsp_constructive`](../tsp_constructive/README.md)         | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust) |
+| [`tsp_two_opt`](../tsp_two_opt/README.md)                   | 🎮 Reinforcement / event-driven | `neat_ai::episodes` (Rust) |
 
 ```mermaid
 flowchart LR

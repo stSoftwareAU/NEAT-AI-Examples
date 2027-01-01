@@ -132,7 +132,7 @@ These are in [`synthetic_synapse.rs`](synthetic_synapse.rs):
 
 - Change `try_missing` to `try_missing && round == 0` in `train`, so that the missing synapses are
   tried only once. What happens to network 9?
-- Replace `trainer: None` with `trainer: Some("ordinary")`. Then every round changes all the
-  weights. Do the networks still learn as much?
+- In `common/trainer.rs`, replace `trainer: None` with `trainer: Some("ordinary")`. Then every round
+  changes all the weights. Do the networks still learn as much?
 - Let each hidden neuron of `sparse_network` listen to one input instead of two. How much can the
   networks learn now with their own synapses?

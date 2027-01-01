@@ -39,35 +39,6 @@ run_example() {
   fi
 }
 
-# Like run_example but invokes the runner with environment overrides,
-# used for the "quick" CI budget of an example so the section finishes
-# in seconds without overwriting the canonical docs artefacts.
-run_example_with_env() {
-  local name="$1"
-  local script="$2"
-  local env_assignment="$3"
-
-  echo "----------------------------------------"
-  echo "Running: ${name} (${env_assignment})"
-  echo "----------------------------------------"
-
-  # Split the script string on whitespace so callers may pass positional
-  # arguments alongside the runner path. No quoting is supported.
-  # shellcheck disable=SC2206
-  local cmd=(${script})
-
-  if env "${env_assignment}" "${cmd[@]}"; then
-    echo ""
-    echo "SUCCESS: ${name}"
-    echo ""
-  else
-    echo ""
-    echo "FAILED: ${name}"
-    echo ""
-    FAILED=1
-  fi
-}
-
 # --- Formatting ---
 echo "----------------------------------------"
 echo "Running: Deno Format"
@@ -122,7 +93,7 @@ else
 fi
 
 # --- Rust ---
-# The examples that are in Rust already (Issue #930): their format, lints and
+# The examples (Issue #930): their format, lints and
 # tests, then a run of each program. Evolution Showcase takes too long to run
 # here, and its tests go through the same steps.
 # shellcheck disable=SC2329 # run_example calls it.
@@ -150,7 +121,8 @@ rust_examples() {
     cargo run --locked --release --example lunar_lander &&
     cargo run --locked --release --example tsp_constructive &&
     cargo run --locked --release --example tsp_two_opt &&
-    cargo run --locked --release --example stock_market
+    cargo run --locked --release --example stock_market &&
+    cargo run --locked --release --example mnist_classification
 }
 run_example "Rust examples" rust_examples
 
@@ -307,50 +279,6 @@ else
   echo ""
   FAILED=1
 fi
-
-# --- Example Programs ---
-# Clean up any previous synthetic data
-echo "Cleaning up previous runs..."
-rm -rf .intelligent-design .stock-market .synthetic-mnist .tsp-constructive \
-  .tsp-two-opt
-echo ""
-
-# The NEAT-AI runtime checks disk space with `df` during some discovery
-# phases. The individual example runners intentionally keep their
-# permission lists explicit; this wrapper adds the one extra permission
-# needed for a non-interactive full quality run.
-DENO_BIN="$(command -v deno)"
-DENO_WRAPPER_DIR="$(mktemp -d)"
-# Invoked indirectly by the `trap ... EXIT` below, which shellcheck cannot see.
-# shellcheck disable=SC2329
-cleanup_deno_wrapper() {
-  rm -rf "${DENO_WRAPPER_DIR}"
-}
-trap cleanup_deno_wrapper EXIT
-cat > "${DENO_WRAPPER_DIR}/deno" <<EOF
-#!/bin/bash
-set -euo pipefail
-if [[ "\${1:-}" == "run" ]]; then
-  for arg in "\${@:2}"; do
-    if [[ "\${arg}" == "--allow-run"* ]]; then
-      exec "${DENO_BIN}" "\$@"
-    fi
-  done
-  exec "${DENO_BIN}" run --allow-run=df "\${@:2}"
-fi
-exec "${DENO_BIN}" "\$@"
-EOF
-chmod +x "${DENO_WRAPPER_DIR}/deno"
-export PATH="${DENO_WRAPPER_DIR}:${PATH}"
-
-# Run the MNIST Handwritten-Digit Classification example. The
-# CI/quality budget caps the section via `MNIST_QUICK=1` (issue #327):
-# the runner forces a low iterations cap, writes its artefacts under a
-# temp directory, and never overwrites the canonical docs
-# creature/milestones/charts. A direct `./mnist_classification/run.sh`
-# invocation still uses the realistic 5-minute / target-error=0.001
-# defaults.
-run_example_with_env "MNIST Handwritten-Digit Classification Example" "./mnist_classification/run.sh" "MNIST_QUICK=1"
 
 # Summary
 echo "================================================"

@@ -50,16 +50,19 @@ from the unchanged mutation operators.
 These examples train on a labelled dataset (CSV, `.bin`, or in-memory truth table) and can use the
 full data-scanning factory.
 
-| Example                | Status      | Issue                                                               | Notes                                                                                                                                                                                                               |
-| ---------------------- | ----------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mnist_classification` | ✅ Migrated | [#518](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/518) | `Creature.forDataset(records, { cost: "CROSS_ENTROPY" })` — dropped hardcoded `[128, 64]` hidden seed.                                                                                                              |
-| `stock_market`         | ✅ Migrated | [#519](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/519) | The first network (Rust: `Creature::for_dataset`) — `BINARY_CROSS_ENTROPY` → `LOGISTIC` output + factory hidden layer.                                                                                              |
-| `xor_classification`   | ✅ Migrated | [#520](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/520) | The first network of the first run (Rust: `Creature::for_dataset`) — `BINARY_CROSS_ENTROPY` → `LOGISTIC` output + small hidden layer.                                                                               |
-| `adaptive_mutation`    | ✅ Migrated | [#533](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/533) | 4-bit even-parity classifier (4 → 1, binary; Rust: `Creature::for_dataset`) — `BINARY_CROSS_ENTROPY` → `LOGISTIC` output + factory hidden layer.                                                                    |
-| `evolution_showcase`   | ✅ Migrated | [#534](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/534) | A long run, in Rust — `Creature::for_dataset` with the cost `MSE`: `IDENTITY` output coupled to the regression cost, target-mean bias warm-start + factory hidden layer.                                            |
-| `discovery_at_scale`   | ✅ Migrated | [#535](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/535) | The first networks (Rust: `Creature::for_dataset`) — `BINARY_CROSS_ENTROPY` → `LOGISTIC` outputs (match the teachers' `(0, 1)` answers) + factory hidden layer.                                                     |
-| `memetic_evolution`    | ✅ Migrated | [#536](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/536) | Seed of the evolution step (Rust: `Creature::for_dataset`) — `BINARY_CROSS_ENTROPY` → `LOGISTIC` output (matches the teacher's `(0, 1)` answers) + factory hidden layer. The two searches by hand are out of scope. |
-| `crossover`            | ✅ Migrated | [#537](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/537) | Seed of the evolution step (Rust: `Creature::for_dataset`) — `BINARY_CROSS_ENTROPY` → `LOGISTIC` output (matches the teacher's `(0, 1)` answers) + factory hidden layer. The parents, made by hand, stay exempt.    |
+| Example              | Status      | Issue                                                               | Notes                                                                                                                                                                                                               |
+| -------------------- | ----------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stock_market`       | ✅ Migrated | [#519](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/519) | The first network (Rust: `Creature::for_dataset`) — `BINARY_CROSS_ENTROPY` → `LOGISTIC` output + factory hidden layer.                                                                                              |
+| `xor_classification` | ✅ Migrated | [#520](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/520) | The first network of the first run (Rust: `Creature::for_dataset`) — `BINARY_CROSS_ENTROPY` → `LOGISTIC` output + small hidden layer.                                                                               |
+| `adaptive_mutation`  | ✅ Migrated | [#533](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/533) | 4-bit even-parity classifier (4 → 1, binary; Rust: `Creature::for_dataset`) — `BINARY_CROSS_ENTROPY` → `LOGISTIC` output + factory hidden layer.                                                                    |
+| `evolution_showcase` | ✅ Migrated | [#534](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/534) | A long run, in Rust — `Creature::for_dataset` with the cost `MSE`: `IDENTITY` output coupled to the regression cost, target-mean bias warm-start + factory hidden layer.                                            |
+| `discovery_at_scale` | ✅ Migrated | [#535](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/535) | The first networks (Rust: `Creature::for_dataset`) — `BINARY_CROSS_ENTROPY` → `LOGISTIC` outputs (match the teachers' `(0, 1)` answers) + factory hidden layer.                                                     |
+| `memetic_evolution`  | ✅ Migrated | [#536](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/536) | Seed of the evolution step (Rust: `Creature::for_dataset`) — `BINARY_CROSS_ENTROPY` → `LOGISTIC` output (matches the teacher's `(0, 1)` answers) + factory hidden layer. The two searches by hand are out of scope. |
+| `crossover`          | ✅ Migrated | [#537](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/537) | Seed of the evolution step (Rust: `Creature::for_dataset`) — `BINARY_CROSS_ENTROPY` → `LOGISTIC` output (matches the teacher's `(0, 1)` answers) + factory hidden layer. The parents, made by hand, stay exempt.    |
+
+`mnist_classification` was in this table while it was in TypeScript. It starts from
+`Creature::with_layers` in Rust, because it compares two ways to learn from the same small network
+with random weights.
 
 ### Group B — RL / control (Tier-0 `forProblem` only, no data scan)
 
@@ -113,7 +116,7 @@ flowchart LR
     SHIP --> B["🅱️ Group B<br/>RL/control — forProblem (Tier-0)"]
     SHIP --> C["🅲 Group C<br/>Mechanic demos — forDataset"]
 
-    A --> A_DONE["✅ Group A complete<br/>MNIST · Stock · XOR · adaptive_mutation · discovery_at_scale · memetic_evolution · crossover · evolution_showcase<br/>(merged into milestone/factory)"]
+    A --> A_DONE["✅ Group A complete<br/>Stock · XOR · adaptive_mutation · discovery_at_scale · memetic_evolution · crossover · evolution_showcase<br/>(merged into milestone/factory)"]
 
     B --> B_RUST["✅ In Rust, no change<br/>all seven"]
 

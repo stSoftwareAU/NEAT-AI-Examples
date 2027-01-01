@@ -19,13 +19,10 @@ use std::path::Path;
 
 use neat_ai::neat_core::first_creature::{Layer, Layers};
 use neat_ai::neat_core::training_data::read_dir;
-use neat_ai::neat_core::{Creature, JsonValue, TrainingDataConfig, TrainingRecord};
+use neat_ai::neat_core::{Creature, TrainingDataConfig, TrainingRecord};
 use neat_ai::random::Numbers;
-use neat_ai::training::finish::Finish;
-use neat_ai::training::request::{Config, Plan};
-use neat_ai::training::run::train_and_finish;
-use neat_ai::training::settings::Settings;
 use neat_ai_examples::line_chart::{Line, LineChart};
+use neat_ai_examples::trainer::Training;
 use neat_ai_examples::training_data;
 
 const INPUTS: usize = 5;
@@ -172,53 +169,21 @@ fn train(
     seed: u32,
     try_missing: bool,
 ) -> Result<Vec<Creature>, Box<dyn Error>> {
-    let data = fs::canonicalize(data)?;
-    let data = data.to_string_lossy();
+    let training = Training {
+        data,
+        records: records.len(),
+        share: 1.0,
+        epochs: EPOCHS,
+        try_missing,
+    };
     let numbers = Numbers::new(Some(seed));
+    let mut random = || numbers.next();
     let mut networks = vec![network.clone()];
     for round in 0..ROUNDS {
         let now = &networks[networks.len() - 1];
-        let JsonValue::Object(json) = JsonValue::parse(&now.to_json()?)? else {
-            return Err("a network is a JSON object".into());
-        };
-        let plan = Plan {
-            records: records.len() as f64,
-            settings: Settings {
-                iterations: EPOCHS,
-                target_error: 1e-7,
-                training_sample_rate: 1.0,
-                timeout_ts: 0.0, // never
-            },
-            // What NEAT-AI takes when nobody says anything else.
-            config: Config {
-                disable_random_samples: false,
-                learning_rate: 0.01,
-                learning_rate_strategy: "fixed",
-                learning_rate_decay: 0.95,
-                normalise_gradients: false,
-                maximum_bias_adjustment_scale: 1.0,
-                maximum_weight_adjustment_scale: 1.0,
-            },
-            training_data: &data,
-            trace_store: None,
-            cost: "MSE",
-            // `None` lets NEAT-AI choose, by the seed. `README.md` says between what.
-            trainer: None,
-            output_weights: None,
-            drawn_seed: f64::from(seed * 100 + round),
-            seed_override: None,
-            step_scale_override: None,
-        };
-        let how = Finish {
-            try_connections: try_missing,
-            plank_constant: 1e-7,
-            feedback_loop: false,
-        };
         let before = error(now, records)?;
-        let random = &mut || numbers.next();
-        let done = train_and_finish(&json, plan, Some(before), &how, random, &|| 0.0)?;
         // There is no better network when the training didn't help.
-        let next = done.finished.map(|finished| finished.creature);
+        let next = training.train(now, Some(before), seed * 100 + round, &mut random)?;
         networks.push(next.unwrap_or_else(|| now.clone()));
     }
     Ok(networks)

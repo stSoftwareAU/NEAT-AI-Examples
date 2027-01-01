@@ -1474,11 +1474,13 @@ dependencies = [
 
 [[package]]
 name = "neat-ai-examples"
-version = "0.1.44"
+version = "0.1.45"
 dependencies = [
+ "flate2",
  "neat-ai",
  "neat_ai_ockham",
  "rust_scorer",
+ "sha2 0.10.9",
 ]
 
 [[package]]

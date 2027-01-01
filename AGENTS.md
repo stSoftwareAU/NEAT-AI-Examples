@@ -83,15 +83,7 @@ These examples exist to demonstrate evolution from noise → competent and must 
   from the champion of the one before, which is what the example shows.
 - `cart_pole` (Rust) — starts from `Creature::new(4, 1, …)`, with random weights.
 - `snake_game` (Rust) — starts from `Creature::new(5, 3, …)`, with random weights.
-- `mnist_classification` — **exception (issue #518, factory-adoption tracker #517):** the fresh-run
-  seed is built via the data-derived `Creature.forDataset(records, { cost: "CROSS_ENTROPY" })`
-  factory (SOFTMAX outputs, factory-sized hidden layer, dead-pixel pruning) rather than uniform-
-  random noise or the legacy `[128, 64]` hidden lookup. Adopting the factory _is_ the demonstration;
-  structural growth beyond the seed still comes purely from `evolveDir`'s mutation operators. The
-  `evolveDir` configuration is unchanged. The training/selection cost was switched from
-  `CATEGORICAL_ERROR` (non-differentiable `1 − argmax accuracy`, removed upstream in NEAT-AI #2798)
-  to `CROSS_ENTROPY` (softmax + cross-entropy) under issue #523; top-1 argmax accuracy is still
-  reported but no longer drives evolution.
+- `mnist_classification` (Rust) — starts from `Creature::with_layers`, with random weights.
 - `stock_market` (Rust) — starts from `Creature::for_dataset`, with random weights.
 - `lunar_lander` (Rust) — starts from the best sixty of a thousand random networks, which it makes
   itself. Nothing in them comes from an earlier run.

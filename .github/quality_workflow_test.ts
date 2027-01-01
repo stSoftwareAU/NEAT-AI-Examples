@@ -15,22 +15,9 @@
 // quality.yml that are specific to this workflow.
 
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
-import { loadWorkflow, type Workflow } from "./workflow_test_utils.ts";
+import { loadWorkflow } from "./workflow_test_utils.ts";
 
 const WORKFLOW = "quality.yml";
-
-// deno-lint-ignore no-explicit-any
-function findStepByName(wf: Workflow, name: string): any {
-  const jobs = wf.jobs as Record<string, Record<string, unknown>>;
-  for (const job of Object.values(jobs)) {
-    const steps = (job as { steps?: Array<Record<string, unknown>> }).steps ??
-      [];
-    for (const step of steps) {
-      if (step.name === name) return step;
-    }
-  }
-  return undefined;
-}
 
 Deno.test("quality workflow — rust-toolchain is SHA-pinned and keeps toolchain: stable", async () => {
   const wf = await loadWorkflow(WORKFLOW);
@@ -65,25 +52,6 @@ Deno.test("quality workflow — rust-toolchain is SHA-pinned and keeps toolchain
   );
 });
 
-// CI runs the example steps in quick mode so the per-PR job stays well
-// under its timeout cap (Issue #581).
-Deno.test("quality workflow — MNIST example runs in quick mode and stays blocking", async () => {
-  const wf = await loadWorkflow(WORKFLOW);
-  const step = findStepByName(wf, "Run MNIST example");
-  assert(step, "quality workflow must run the MNIST example");
-  const env = step.env as Record<string, string> | undefined;
-  assertEquals(
-    env?.MNIST_QUICK,
-    "1",
-    "MNIST step must set MNIST_QUICK: '1' to finish quickly in CI",
-  );
-  assert(
-    step["continue-on-error"] === undefined ||
-      step["continue-on-error"] === false,
-    "MNIST step must remain blocking (no continue-on-error)",
-  );
-});
-
 // The single `quality` job was split into three independent parallel
 // jobs (Issue #582). The tests below pin that split: the three work job
 // keys exist, none depends on another (so they run in parallel), each
@@ -101,7 +69,7 @@ Deno.test("quality workflow — MNIST example runs in quick mode and stays block
 // pull-request code, so it too is excluded from the work-job invariants.
 //
 // A sixth job, `changes` (Issue #888), classifies the changed paths so a
-// docs-only pull request skips the examples job and the rust_scorer
+// docs-only pull request skips the rust-examples job and the rust_scorer
 // build.
 //
 // `training-library` (Issue #921) and `neat-ai-library` (Issue #944) each
@@ -109,9 +77,9 @@ Deno.test("quality workflow — MNIST example runs in quick mode and stays block
 // is built from. A work job may `needs:` the classifier and the two library
 // builds; the work jobs still never depend on each other.
 
-// The three real work jobs that run in parallel.
-const WORK_JOBS = ["static-checks", "unit-tests", "examples"] as const;
-// The Rust examples need Cargo and nothing else, so the Deno set-up checks on
+// The two work jobs that need Deno.
+const WORK_JOBS = ["static-checks", "unit-tests"] as const;
+// The third. The Rust examples need Cargo and nothing else, so the Deno set-up checks on
 // WORK_JOBS do not apply to them (Issue #931).
 const RUST_JOB = "rust-examples";
 
@@ -140,7 +108,6 @@ Deno.test("quality workflow — three parallel work jobs that never wait on each
     [
       "changes",
       "coverage-upload",
-      "examples",
       "neat-ai-library",
       "neat-ai-release",
       "quality",
@@ -149,12 +116,12 @@ Deno.test("quality workflow — three parallel work jobs that never wait on each
       "training-library",
       "unit-tests",
     ],
-    "quality workflow must define the static-checks, unit-tests, examples and rust-examples work jobs, the aggregate 'quality' gate, the secret-bearing coverage-upload job, the 'changes' classifier, the training-library and neat-ai-library builds, and the neat-ai-release reader (Issues #582, PR #585, Issue #747, Issue #888, PR #908, Issues #944, #931)",
+    "quality workflow must define the static-checks, unit-tests and rust-examples work jobs, the aggregate 'quality' gate, the secret-bearing coverage-upload job, the 'changes' classifier, the training-library and neat-ai-library builds, and the neat-ai-release reader (Issues #582, PR #585, Issue #747, Issue #888, PR #908, Issues #944, #931)",
   );
   // No work job depends on another — they run in parallel so the
   // critical path is the slowest job, not the sum of all steps. The only
   // permitted dependencies are the fast 'changes' classifier (Issue #888)
-  // and, for the two jobs that train, the two library builds: each library
+  // and, for the unit tests, the two library builds: each library
   // is built once and arrives as an artefact (PR #908, Issues #921, #944).
   for (const key of WORK_JOBS) {
     const raw = (jobs[key] as { needs?: string | string[] }).needs;
@@ -203,20 +170,20 @@ Deno.test("quality workflow — three parallel work jobs that never wait on each
   );
 });
 
-// A docs-only pull request skips the examples job (Issue #888), but the
+// A docs-only pull request skips the rust-examples job (Issue #888), but the
 // gate must stay fail-safe: the skip needs a positive "docs only"
 // verdict, and a cancelled run must not proceed.
-Deno.test("quality workflow — examples job is skipped only on a positive docs-only verdict", async () => {
+Deno.test("quality workflow — rust-examples job is skipped only on a positive docs-only verdict", async () => {
   const wf = await loadWorkflow(WORKFLOW);
   const jobs = wf.jobs as Record<string, Record<string, unknown>>;
-  const condition = String(jobs["examples"].if ?? "");
+  const condition = String(jobs[RUST_JOB].if ?? "");
   assert(
     condition.includes("!cancelled()"),
-    `examples 'if:' must include '!cancelled()' (got '${condition}')`,
+    `rust-examples 'if:' must include '!cancelled()' (got '${condition}')`,
   );
   assert(
     condition.includes("needs.changes.outputs.changed != 'false'"),
-    `examples 'if:' must skip only when changed is exactly 'false' so a missing verdict still runs it (got '${condition}')`,
+    `rust-examples 'if:' must skip only when changed is exactly 'false' so a missing verdict still runs it (got '${condition}')`,
   );
 });
 
@@ -239,7 +206,7 @@ async function loadJobs(): Promise<Record<string, Job>> {
   return (await loadWorkflow(WORKFLOW)).jobs as Record<string, Job>;
 }
 
-// One job builds the library from `repository`; both jobs that train download
+// One job builds the library from `repository`; the unit tests download
 // it and point `envVar` at the downloaded file.
 async function assertLibraryBuiltOnceAndShared(
   builder: string,
@@ -257,35 +224,32 @@ async function assertLibraryBuiltOnceAndShared(
   assert(upload, `job '${builder}' must upload the library`);
   const file = upload.path.split("/").at(-1);
 
-  for (const key of ["unit-tests", "examples"]) {
-    assert(
-      [jobs[key].needs].flat().includes(builder),
-      `job '${key}' must wait for ${builder}`,
-    );
-    const steps = jobs[key].steps ?? [];
-    const download = steps.findIndex((step) =>
-      !!step.uses?.startsWith("actions/download-artifact@") && step.with?.name === upload.name
-    );
-    assert(download !== -1, `job '${key}' must download the '${upload.name}' artefact`);
+  const key = "unit-tests";
+  assert(
+    [jobs[key].needs].flat().includes(builder),
+    `job '${key}' must wait for ${builder}`,
+  );
+  const steps = jobs[key].steps ?? [];
+  const download = steps.findIndex((step) =>
+    !!step.uses?.startsWith("actions/download-artifact@") && step.with?.name === upload.name
+  );
+  assert(download !== -1, `job '${key}' must download the '${upload.name}' artefact`);
 
-    // A job-level env reaches every step, so the first `run:` step may use it.
-    const ownStep = steps.findIndex((step) => step.env?.[envVar] !== undefined);
-    const value = jobs[key].env?.[envVar] ?? steps[ownStep]?.env?.[envVar];
-    assert(value, `job '${key}' must point ${envVar} at the download`);
-    const user = jobs[key].env?.[envVar] ? steps.findIndex((step) => step.run) : ownStep;
-    assert(download < user, `job '${key}' must download the library before using ${envVar}`);
+  // A job-level env reaches every step, so the first `run:` step may use it.
+  const ownStep = steps.findIndex((step) => step.env?.[envVar] !== undefined);
+  const value = jobs[key].env?.[envVar] ?? steps[ownStep]?.env?.[envVar];
+  assert(value, `job '${key}' must point ${envVar} at the download`);
+  const user = jobs[key].env?.[envVar] ? steps.findIndex((step) => step.run) : ownStep;
+  assert(download < user, `job '${key}' must download the library before using ${envVar}`);
 
-    const path = steps[download].with?.path ?? "";
-    const folder = path.startsWith("${{") || path.startsWith("/")
-      ? path
-      : `\${{ github.workspace }}/${path}`;
-    assertEquals(value, `${folder}/${file}`, `job '${key}' ${envVar} must name the download`);
-  }
+  const path = steps[download].with?.path ?? "";
+  const folder = path.startsWith("${{") || path.startsWith("/")
+    ? path
+    : `\${{ github.workspace }}/${path}`;
+  assertEquals(value, `${folder}/${file}`, `job '${key}' ${envVar} must name the download`);
 }
 
-// Both jobs that train need libneat_ai_backpropagation. Each once built it,
-// so every code pull request paid for the same release build twice
-// (Issue #921).
+// The unit tests need libneat_ai_backpropagation (Issue #921).
 Deno.test("quality workflow — the Rust training library is built once and shared", async () => {
   await assertLibraryBuiltOnceAndShared(
     TRAINING_LIBRARY_JOB,
@@ -465,13 +429,13 @@ Deno.test("quality workflow — rust_scorer build lives only in the unit-tests j
   const jobs = wf.jobs as Record<string, Record<string, unknown>>;
   // The Rust build, scorer/core checkouts, and sibling symlink are only
   // needed by the unit-tests job (the sole consumer of the
-  // NEAT_AI_RUST_SCORER_* env vars). They must not be duplicated into the
-  // examples job, which runs the JS path with Deno alone.
+  // NEAT_AI_RUST_SCORER_* env vars). They must not be duplicated into
+  // another job.
   assert(
     stepNames(jobs["unit-tests"]).includes("Build rust_scorer"),
     "unit-tests job must build rust_scorer",
   );
-  for (const key of ["static-checks", "examples"]) {
+  for (const key of ["static-checks", RUST_JOB]) {
     assert(
       !stepNames(jobs[key]).includes("Build rust_scorer"),
       `job '${key}' must not build rust_scorer — the Rust build belongs only to unit-tests (Issue #582)`,
@@ -553,7 +517,7 @@ Deno.test("quality workflow — unit-tests job caches the cargo build before bui
 Deno.test("quality workflow — the cargo build cache lives only in the unit-tests job", async () => {
   const wf = await loadWorkflow(WORKFLOW);
   const jobs = wf.jobs as Record<string, Record<string, unknown>>;
-  for (const key of ["static-checks", "examples"]) {
+  for (const key of ["static-checks", RUST_JOB]) {
     const steps = (jobs[key].steps ?? []) as Array<Record<string, unknown>>;
     for (const s of steps) {
       const uses = (s.uses as string | undefined) ?? "";

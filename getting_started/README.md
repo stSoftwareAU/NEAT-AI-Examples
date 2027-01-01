@@ -103,8 +103,7 @@ so.
 
 ## 🧭 Where to go next
 
-The other examples each add one idea. Most are still in TypeScript, and
-[👋 Start here](../README.md#-start-here) says what they need. A good order:
+The other examples each add one idea. They too need only Rust and this repository. A good order:
 
 1. [🧠 XOR Classification](../xor_classification/README.md): the same problem, with its data in a
    file, and runs that each carry on where the last one stopped.
@@ -112,8 +111,8 @@ The other examples each add one idea. Most are still in TypeScript, and
    the network controls a cart and is scored on how long it keeps a pole upright.
 3. [📈 Stock Market](../stock_market/README.md): how to find out whether a good result means
    anything.
-4. [🔢 MNIST](../mnist_classification/README.md): a bigger supervised problem, with gradient
-   training (backpropagation) mixed into evolution.
+4. [🔢 MNIST](../mnist_classification/README.md): 60,000 pictures, and the two ways in which a
+   network can learn: trying and calculating.
 5. The technique examples, such as [🔀 Crossover](../crossover/README.md),
    [✂️ Neuron Pruning](../neuron_pruning/README.md) and [🔍 Discovery](../discovery/README.md), each
    isolate one tool from the NEAT-AI family.

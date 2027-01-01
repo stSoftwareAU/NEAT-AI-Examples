@@ -24,7 +24,7 @@ const SERIAL_FILES = [
 // Stands in for the flags each gate builds earlier; enough for the fixture tests.
 const SERIAL_FLAGS = "DENO_TEST_FLAGS=(--no-check --allow-read --allow-write --reporter=dot)";
 const SECTION_START = "EVOLVE_INTEGRATION_FILTERS=(";
-const SECTION_END = "# --- Example Programs ---";
+const SECTION_END = "# Summary";
 const SOURCES = ["quality.sh", "CI workflow"] as const;
 type Source = (typeof SOURCES)[number];
 

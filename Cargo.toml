@@ -4,7 +4,7 @@
 
 [package]
 name = "neat-ai-examples"
-version = "0.1.44"
+version = "0.1.45"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -15,6 +15,9 @@ neat-ai = { git = "https://github.com/stSoftwareAU/NEAT-AI", tag = "v9.1.214" }
 # scorer is at the commit that NEAT-AI takes, so that Cargo builds it once.
 neat_ai_ockham = { git = "https://github.com/stSoftwareAU/NEAT-AI-Ockham", rev = "4953d67d965d5338025570bb7148497347184b4b" }
 rust_scorer = { git = "https://github.com/stSoftwareAU/NEAT-AI-scorer", rev = "e6c804d3580ec9f3154170f1b184e3b04cc02713", default-features = false }
+# For `mnist_classification`, to unpack and check what it downloads. NEAT-AI needs both too.
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+sha2 = "0.10"
 
 [lints.rust]
 missing_docs = "deny"
@@ -134,4 +137,9 @@ test = true
 [[example]]
 name = "stock_market"
 path = "stock_market/stock_market.rs"
+test = true
+
+[[example]]
+name = "mnist_classification"
+path = "mnist_classification/mnist_classification.rs"
 test = true

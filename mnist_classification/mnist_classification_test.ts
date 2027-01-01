@@ -30,7 +30,7 @@ import {
   assertThrows,
 } from "@std/assert";
 import { Costs, Creature } from "@stsoftware/neat-ai";
-import { dirname, join, normalize } from "@std/path";
+import { join } from "@std/path";
 
 import { asCreatureExport } from "../common/legacy_types.ts";
 import { createDeterministicRandom } from "../common/deterministic_random.ts";
@@ -784,69 +784,6 @@ Deno.test("assertNoTargetErrorCliOverride rejects --target-error flags", () => {
 // already covered behaviourally in `common/run_sh_permissions_test.ts`
 // ("example runner preamble grants required Deno flags" and "every run.sh
 // that loads Discovery uses shared Deno flags with --allow-ffi").
-
-Deno.test("every chart embedded in the mnist README resolves to a non-empty asset", async () => {
-  // WHAT-test (replaces the former source-text substring/absence greps,
-  // issue #530). The behaviour the old test stood proxy for is that the
-  // charts the README embeds actually exist and render. Parse the
-  // embedded image targets and assert each local asset is a non-empty
-  // file. This is robust to restructuring the docs tree (move the embed
-  // and the asset together) and catches the real regression — a broken
-  // chart link — instead of failing on a harmless path reformat.
-  const readmePath = "mnist_classification/README.md";
-  const readme = await Deno.readTextFile(readmePath);
-  const readmeDir = dirname(readmePath);
-
-  // Markdown image embeds: ![alt](target). Keep only local asset
-  // references (skip absolute URLs and in-page anchors).
-  const embeds = [...readme.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)]
-    .map((m) => m[1])
-    .filter((target) => !/^[a-z][a-z0-9+.-]*:\/\//i.test(target) && !target.startsWith("#"));
-  assert(embeds.length > 0, "mnist README must embed at least one chart asset");
-
-  for (const ref of embeds) {
-    const path = normalize(join(readmeDir, ref));
-    const stat = await Deno.stat(path).catch(() => null);
-    assert(
-      stat?.isFile && stat.size > 0,
-      `mnist README embeds ${ref} but ${path} is missing or empty`,
-    );
-  }
-
-  // The multi-run charts are the headline artefacts of this example, so
-  // both must remain embedded. Couple only to the chart pipeline's
-  // output filenames (a stable contract), not to the brittle relative
-  // doc path the old test asserted.
-  const basenames = embeds.map((ref) => ref.split("/").pop());
-  for (const chart of ["milestones.svg", "complexity.svg"]) {
-    assert(
-      basenames.includes(chart),
-      `mnist README must embed the multi-run ${chart} chart`,
-    );
-  }
-});
-
-Deno.test("top-level README MNIST entries match the real 784 / 28×28 code (Issue #515)", () => {
-  const readme = Deno.readTextFileSync("README.md");
-  // Stale wording from when MNIST used a 14×14 down-sample must be gone.
-  assert(
-    !readme.includes("196 → 10"),
-    "top-level README must not describe MNIST as a 196 → 10 classifier",
-  );
-  assert(
-    !readme.includes("14×14 down-sample"),
-    "top-level README must not describe MNIST as a 14×14 down-sample",
-  );
-  // The corrected wording must reflect the real 784 / 28×28 full-resolution input.
-  assert(
-    readme.includes("784"),
-    "top-level README MNIST entry must reference the real 784 input features",
-  );
-  assert(
-    readme.includes("28×28"),
-    "top-level README MNIST entry must reference the native 28×28 input",
-  );
-});
 
 Deno.test("readGzippedFile rejects a missing file", async () => {
   await assertRejects(() => readGzippedFile("/no/such/path/data.gz"), Error);

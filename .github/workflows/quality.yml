@@ -27,20 +27,19 @@
 #   - unit-tests     — full test suite + coverage, with the rust_scorer
 #                      build (the only consumer of the
 #                      NEAT_AI_RUST_SCORER_* env vars)
-#   - examples       — MNIST (quick)
+#   - rust-examples  — the examples, with their lints, tests and runs
 #   - coverage-upload — Codecov upload, split out of unit-tests (#747) so
 #                      the CODECOV_TOKEN never shares a runner environment
 #                      with the pull request's own test suite
 #
-# Only the unit-tests job builds rust_scorer; the examples job runs the
-# JS path, so the ~2-minute Rust build is not duplicated. The two Rust
-# libraries both jobs need are each built once: the training library by
-# training-library, and NEAT-AI's own libneat_ai by neat-ai-library, from
+# Only the unit-tests job builds rust_scorer. The two other Rust libraries
+# it needs come from jobs of their own: the training library from
+# training-library, and NEAT-AI's own libneat_ai from neat-ai-library, built from
 # the release neat-ai-release reads out of deno.json.
 #
 # Docs-only pull requests (Issue #888): a cheap `changes` job classifies
-# the changed paths. When every path is documentation, the examples job
-# is skipped and unit-tests skips the rust_scorer build, running the
+# the changed paths. When every path is documentation, the rust-examples
+# job is skipped and unit-tests skips the rust_scorer build, running the
 # suite on the JS scorer instead — many tests read the Markdown docs, so
 # they still gate a docs change. static-checks always runs: it is fast
 # and `deno fmt --check` covers Markdown. Skips use job/step `if:`, never
@@ -126,7 +125,7 @@ jobs:
         # — the new actionlint CI gate (#508) enforces this going forward.
         run: deno check -- **/*.ts
 
-  # The examples that are in Rust already (Issue #930). They take NEAT-AI from
+  # The examples (Issue #930). They take NEAT-AI from
   # its release tag through Cargo, so this job needs no other checkout.
   # It has no cache, and checks out the ref the run started on, not
   # `pr_head_ref`: CodeQL reports a run from the default branch that builds
@@ -224,11 +223,13 @@ jobs:
       - name: Run Stock Market
         run: cargo run --locked --release --example stock_market
 
+      - name: Run MNIST
+        run: cargo run --locked --release --example mnist_classification
+
   # NEAT-AI 9 refuses to start an evolveDir run that trains
   # (trainPerGen > 0) when libneat_ai_backpropagation cannot be loaded
-  # (NEAT-AI #4262), so the unit tests need the library as much as the
-  # examples job does. It is built once here, in a job that checks out only
-  # NEAT-AI-Backpropagation and has no cache, and reaches both as an
+  # (NEAT-AI #4262), so the unit tests need the library. It is built here, in a job
+  # that checks out only NEAT-AI-Backpropagation and has no cache, and reaches them as an
   # artefact (Issue #921). Building it inside unit-tests, after the pull
   # request's own checkout and beside the cargo cache, is what CodeQL reports
   # as cache poisoning.
@@ -255,7 +256,7 @@ jobs:
 
       - name: Build libneat_ai_backpropagation
         # Backpropagation's .cargo/config.toml sets target-cpu=native. This
-        # library runs on other runners (unit-tests, examples), so build it for
+        # library runs on another runner (unit-tests), so build it for
         # the baseline x86-64 target instead; an exported RUSTFLAGS replaces the
         # config's rustflags entirely (Issue #913).
         run: RUSTFLAGS="-D warnings" cargo build --release -p neat_ai_backpropagation
@@ -599,67 +600,6 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
 
-  # Examples — run the JS path of each demo. No Rust build: these run the
-  # JS scorer, and the two Rust libraries arrive as the artefacts the
-  # training-library and neat-ai-library jobs built (Issues #921, #944).
-  # Skipped on docs-only pull requests (Issue #888); `!cancelled()` plus
-  # `!= 'false'` runs it whenever the classification is anything but a
-  # positive "docs only".
-  examples:
-    name: Examples
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    needs: [changes, training-library, neat-ai-library]
-    if: (!cancelled() && needs.changes.outputs.changed != 'false') && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
-    env:
-      NEAT_AI_BACKPROP_LIB_PATH: ${{ github.workspace }}/training-library/libneat_ai_backpropagation.so
-      NEAT_AI_LIB_PATH: ${{ github.workspace }}/neat-ai-library/libneat_ai.so
-
-    steps:
-      # `persist-credentials: false` keeps the job's GITHUB_TOKEN out of
-      # `.git/config` (Issue #815). This job only runs the demo scripts — it
-      # never pushes and fetches no private submodule — so a persisted
-      # credential would only widen the blast radius of a compromised step.
-      - name: Check out repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          ref: ${{ inputs.pr_head_ref || github.ref }}
-          persist-credentials: false
-
-      # Shared Deno setup (install + cache + frozen install) via the local
-      # composite action (Issue #682).
-      - name: Set up Deno environment
-        uses: ./.github/actions/setup-deno-env
-        with:
-          install-deps: "true"
-
-      # Every example runner stops with instructions when the Rust training
-      # library is missing (common/ensure_neat_ai_backpropagation.sh). The
-      # training-library job has already built it, and
-      # NEAT_AI_BACKPROP_LIB_PATH above points the runners at the download
-      # (Issue #921).
-      - name: Download the Rust training library
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: neat-ai-backpropagation-lib
-          path: training-library
-
-      # NEAT_AI_LIB_PATH above points NEAT-AI at this download.
-      - name: Download NEAT-AI's own Rust library
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: neat-ai-lib
-          path: neat-ai-library
-
-      # The last example that is still in TypeScript, so that a change which breaks
-      # the way it starts is noticed here.
-      - name: Run MNIST example
-        # MNIST_QUICK forces a tiny budget (matching quality.sh) so
-        # this blocking step finishes quickly in CI (issue #581).
-        env:
-          MNIST_QUICK: "1"
-        run: ./mnist_classification/run.sh
-
   # Classify the changed paths (Issue #888), through the job every gated
   # workflow shares (Issue #924).
   changes:
@@ -676,12 +616,12 @@ jobs:
   # so the required check still reports. `if: always()` ensures it runs
   # (and therefore reports) even when a dependency fails, and it fails
   # the gate unless all three succeeded. The one tolerated skip is
-  # examples on a positively classified docs-only change (Issue #888).
+  # rust-examples on a positively classified docs-only change (Issue #888).
   quality:
     name: Run quality checks
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [changes, static-checks, rust-examples, unit-tests, examples]
+    needs: [changes, static-checks, rust-examples, unit-tests]
     if: ${{ always() }}
     steps:
       - name: Verify all quality jobs passed
@@ -690,33 +630,24 @@ jobs:
           CODE_CHANGED: ${{ needs.changes.outputs.changed }}
           STATIC_CHECKS_RESULT: ${{ needs.static-checks.result }}
           UNIT_TESTS_RESULT: ${{ needs.unit-tests.result }}
-          EXAMPLES_RESULT: ${{ needs.examples.result }}
           RUST_EXAMPLES_RESULT: ${{ needs.rust-examples.result }}
         run: |
           set -euo pipefail
           echo "changes:       ${CHANGES_RESULT} (changed=${CODE_CHANGED})"
           echo "static-checks: ${STATIC_CHECKS_RESULT}"
           echo "unit-tests:    ${UNIT_TESTS_RESULT}"
-          echo "examples:      ${EXAMPLES_RESULT}"
           echo "rust-examples: ${RUST_EXAMPLES_RESULT}"
-          examples_ok=false
-          if [ "${EXAMPLES_RESULT}" = "success" ]; then
-            examples_ok=true
-          elif [ "${EXAMPLES_RESULT}" = "skipped" ] && [ "${CODE_CHANGED}" = "false" ]; then
-            echo "examples skipped: docs-only change (Issue #888)"
-            examples_ok=true
-          fi
           rust_examples_ok=false
           if [ "${RUST_EXAMPLES_RESULT}" = "success" ]; then
             rust_examples_ok=true
           elif [ "${RUST_EXAMPLES_RESULT}" = "skipped" ] && [ "${CODE_CHANGED}" = "false" ]; then
+            echo "rust-examples skipped: docs-only change (Issue #888)"
             rust_examples_ok=true
           fi
           if [ "${CHANGES_RESULT}" != "success" ] || \
              [ "${STATIC_CHECKS_RESULT}" != "success" ] || \
              [ "${UNIT_TESTS_RESULT}" != "success" ] || \
-             [ "${rust_examples_ok}" != "true" ] || \
-             [ "${examples_ok}" != "true" ]; then
+             [ "${rust_examples_ok}" != "true" ]; then
             echo "One or more quality jobs did not succeed" >&2
             exit 1
           fi
