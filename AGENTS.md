@@ -145,11 +145,8 @@ entire point of the demo, so the no-warm-start policy does not apply:
   structural growth beyond the seed still comes purely from `evolveDir`'s unchanged mutation
   operators; the bare-constructor baseline is retained as `buildRandomSeedCreature` for test /
   resume fixtures.
-- `mcmc_acceptance` — pairs an analytical Metropolis-Hastings sampler over a synthetic fitness
-  landscape (the historical demo from #89) with a minimal-seed `evolveDir` over a binary `.bin`
-  regression task (audited under #215); listed here because the analytical sampler runs outside any
-  NEAT-AI evolution loop, even though the audited second stage seeds NEAT-AI from
-  `new Creature(input, output)`.
+- `mcmc_acceptance` (Rust) — the walk of its first step runs outside any NEAT-AI evolution loop. Its
+  evolution step starts from `Creature::new(3, 1, …)`: random weights and no hidden neurons.
 - `synthetic_synapse` — densify-train-prune on an evolved sparse creature.
 - `evolution_showcase` (Rust) — a long run. **Factory-adoption exception (issue #534,
   factory-adoption tracker #517):** the first network comes from `Creature::for_dataset`, with the

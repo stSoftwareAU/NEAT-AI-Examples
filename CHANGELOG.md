@@ -28,6 +28,9 @@ full rationale is one click away.
 - `crossover/` is a Rust program. Run it with `cargo run --release --example crossover`. It breeds
   with NEAT-AI's own crossover, where the TypeScript had one of its own, and its `run.sh` is gone
   (#933).
+- `mcmc_acceptance/` is a Rust program. Run it with `cargo run --release --example mcmc_acceptance`.
+  Its evolution now turns NEAT-AI's `mcmc` option on, which the TypeScript never did, and its
+  `run.sh` is gone (#933).
 - `common/` has its first code in Rust, which the examples share: `run_chart.rs`, the chart that
   sums up an evolution, `by_hand.rs`, which makes a network from tables of neurons and synapses, and
   `training_data.rs`, which writes the data that such a network answers and makes a first network

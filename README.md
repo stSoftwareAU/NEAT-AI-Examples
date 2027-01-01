@@ -44,9 +44,9 @@ error, generations) in a few minutes, using the smallest complete program in thi
 
 [Getting Started](getting_started/README.md), [Ockham Pruning](ockham_pruning/README.md),
 [Intelligent Design](intelligent_design/README.md),
-[Evolution Showcase](evolution_showcase/README.md), [Discovery](discovery/README.md) and
-[Crossover](crossover/README.md) are in Rust, and need only [Rust](https://rustup.rs/) and this
-repository:
+[Evolution Showcase](evolution_showcase/README.md), [Discovery](discovery/README.md),
+[Crossover](crossover/README.md) and [MCMC Acceptance](mcmc_acceptance/README.md) are in Rust, and
+need only [Rust](https://rustup.rs/) and this repository:
 
 ```bash
 git clone https://github.com/stSoftwareAU/NEAT-AI-Examples
@@ -57,6 +57,7 @@ cargo run --release --example intelligent_design
 cargo run --release --example evolution_showcase
 cargo run --release --example discovery
 cargo run --release --example crossover
+cargo run --release --example mcmc_acceptance
 ```
 
 The other examples are still in TypeScript, and move to Rust one by one
@@ -183,9 +184,9 @@ that exercises it (where one exists).
 - 🧠 **Memetic evolution** — maintain an archive of the fittest weight vectors and re-seed the
   population from it to shrug off mini-batch noise. Demonstrated by
   [🧠 Memetic Evolution](memetic_evolution/README.md).
-- 🌡️ **MCMC mutation acceptance** — adaptive Metropolis-Hastings cooling so the empirical mutation
-  acceptance rate converges on the 23.4% optimum from Roberts/Gelman/Gilks (1997). Demonstrated by
-  [🌡️ MCMC Acceptance](mcmc_acceptance/README.md).
+- 🌡️ **MCMC mutation acceptance** — an option that puts changes of weights and biases to the
+  Metropolis-Hastings rule: one that makes them larger is kept by chance, and less often as the run
+  cools. Demonstrated by [🌡️ MCMC Acceptance](mcmc_acceptance/README.md).
 - 🔬 **GPU-accelerated Discovery** — defect-driven structural mutation that brings _a bit of science
   to the structural changes_: detect saturated, dead, dormant, and bottleneck neurons and target
   mutations at them, with the heavy search loop running through a Rust FFI backed by GPU compute.
@@ -306,7 +307,7 @@ flowchart TB
 | [🧬 CRISPR Injection](crispr_injection/README.md)         | 🛠 technique   | Splice a hand-crafted "edit gene" into a stalled population mid-evolution and visualise the fitness lift.                                                                                                                                                 | `./crispr_injection/run.sh`                        |
 | [📈 Stock Market](stock_market/README.md)                 | 📊 supervised | Evolve a tiny network that predicts next-period S&P 500 direction from a window of recent returns.                                                                                                                                                        | `./stock_market/run.sh`                            |
 | [🔢 MNIST](mnist_classification/README.md)                | 📊 supervised | Evolve a 784 → 10 logistic classifier on the full 28×28 MNIST training set (60 000 images) and render an animated grid of predictions.                                                                                                                    | `./mnist_classification/run.sh`                    |
-| [🌡️ MCMC Acceptance](mcmc_acceptance/README.md)           | 🛠 technique   | Visualise Metropolis-Hastings mutation acceptance cooling toward the 23.4% optimal target.                                                                                                                                                                | `./mcmc_acceptance/run.sh`                         |
+| [🌡️ MCMC Acceptance](mcmc_acceptance/README.md)           | 🛠 technique   | See when a search should take a step down, in a walk that finds the best share by itself and in a real run of NEAT-AI.                                                                                                                                    | `cargo run --release --example mcmc_acceptance`    |
 | [🧠 Memetic Evolution](memetic_evolution/README.md)       | 🛠 technique   | Compare evolutions with and without seeding from an archive of the fittest creatures' weights.                                                                                                                                                            | `./memetic_evolution/run.sh`                       |
 | [🧬 Synthetic Synapse](synthetic_synapse/README.md)       | 🛠 technique   | Densify an evolved sparse creature with zero-weight synthetic synapses, train, then prune the unused edges.                                                                                                                                               | `./synthetic_synapse/run.sh`                       |
 | [✂️ Neuron Pruning](neuron_pruning/README.md)             | 🛠 technique   | Remove neurons whose activations don't vary, folding their bias contribution into downstream neighbours.                                                                                                                                                  | `./neuron_pruning/run.sh`                          |
@@ -328,7 +329,7 @@ Follow the link in each row for the full walkthrough.
 | Size-driven mutation policy        | [🧬 Adaptive Mutation](adaptive_mutation/README.md)   | Topology growth from a minimal seed: NEAT adds hidden neurons / synapses early on, and the analytic policy curve `p(topology)` collapses toward zero as size rises (audited under #212).                                                                      | ![Adaptive Mutation — measured size climbing while the analytic p(topology) collapses toward zero](docs/screenshots/adaptive_mutation.svg)                                                                 |
 | Constant-activation neuron pruning | [✂️ Neuron Pruning](neuron_pruning/README.md)         | Remove neurons whose activations don't vary, folding their bias contribution into downstream neighbours so output is unchanged.                                                                                                                               | ![Neuron Pruning — pruned neurons greyed out, coral arrows indicating the bias-fold contribution to surviving downstream neighbours](docs/screenshots/neuron_pruning.svg)                                  |
 | Hand-crafted gene injection        | [🧬 CRISPR Injection](crispr_injection/README.md)     | Splice a hand-crafted "edit gene" into a stalled population mid-evolution and visualise the fitness lift after injection.                                                                                                                                     | ![CRISPR Injection — gene topology and best-fitness curve with a vertical marker at the injection generation](docs/screenshots/crispr_injection.svg)                                                       |
-| Adaptive Metropolis-Hastings       | [🌡️ MCMC Acceptance](mcmc_acceptance/README.md)       | Cool an MH sampler so the empirical mutation acceptance rate converges on the 23.4% optimum.                                                                                                                                                                  | ![MCMC Acceptance — moving-average acceptance rate cooling toward the 23.4% optimum with an overlaid temperature schedule](docs/screenshots/mcmc_acceptance.svg)                                           |
+| Adaptive Metropolis-Hastings       | [🌡️ MCMC Acceptance](mcmc_acceptance/README.md)       | A walk changes its temperature after every step until it takes 23.4% of them.                                                                                                                                                                                 | ![MCMC Acceptance — moving-average acceptance rate cooling toward the 23.4% optimum with an overlaid temperature schedule](docs/screenshots/mcmc_acceptance.svg)                                           |
 | Archive-seeded memetic evolution   | [🧠 Memetic Evolution](memetic_evolution/README.md)   | Maintain an archive of the fittest weight vectors and re-seed the population from it to shrug off mini-batch noise.                                                                                                                                           | ![Memetic Evolution — memetic vs control fitness curves with green dashed markers at the generations where memetic seeds were applied](docs/screenshots/memetic_evolution.svg)                             |
 
 ## 📸 Screenshots
@@ -419,10 +420,10 @@ the gene's incoming weights are tuned.
 
 ![MCMC mutation acceptance rate cooling toward the 23.4% optimal target with the temperature schedule overlaid](docs/screenshots/mcmc_acceptance.svg)
 
-A dual-axis chart of an adaptive Metropolis-Hastings sampler. The blue line is the moving-average
-acceptance rate, the orange line is the temperature schedule on a log scale, and the green dashed
-line marks the 23.4% optimum from Roberts/Gelman/Gilks (1997). The cooling controller adjusts
-temperature after every proposal so the empirical acceptance rate converges to the target.
+A walk over a hill that decides with the Metropolis-Hastings rule. The blue line is the share of the
+latest 200 steps that it took, the orange line is its temperature on a log scale, and the green
+dashed line is the 23.4% that is best for such a walk (Roberts, Gelman and Gilks, 1997). The walk
+changes its temperature after every step until it takes that share.
 
 ### ✂️ Neuron Pruning — constant-activation removal
 
@@ -481,7 +482,7 @@ flowchart TD
     CRISPR["🧬 CRISPR Injection<br/>Splice a hand-crafted<br/>edit gene into a stalled<br/>population"]
     STOCK["📈 Stock Market<br/>Predict next-period S&P 500<br/>direction from prior returns"]
     MNIST["🔢 MNIST<br/>Classify handwritten digits<br/>from the full 28×28 input"]
-    MCMC["🌡️ MCMC Acceptance<br/>Cool MH acceptance rate<br/>toward the 23.4% optimum"]
+    MCMC["🌡️ MCMC Acceptance<br/>When to keep a change<br/>for the worse"]
     MEME["🧠 Memetic Evolution<br/>Seed future generations<br/>from an archive of the<br/>fittest creatures"]
     SUGGEST["💡 Suggest Improvements<br/>Analyse project &<br/>generate suggestions"]
 
