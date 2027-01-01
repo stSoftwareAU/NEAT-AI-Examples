@@ -195,6 +195,9 @@ full rationale is one click away.
 
 ### Removed
 
+- `snake_game/snake_game.ts`, `snake.ts`, `agent.ts`, `svg.ts` and their 48 tests. The Rust
+  program's ten tests and those of `common/film.rs` replace them. `common/episode_runner.ts`, which
+  no example used any more, is gone too, with its nine tests (#933).
 - `mountain_car/mountain_car.ts`, `physics.ts`, `svg.ts` and their 45 tests. The Rust program's nine
   tests and those of `common/film.rs` replace them (#933).
 - `cart_pole/cart_pole.ts`, `physics.ts`, `svg.ts` and their 41 tests. The Rust program's nine tests
