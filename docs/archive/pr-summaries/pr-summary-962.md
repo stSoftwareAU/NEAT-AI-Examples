@@ -164,9 +164,9 @@ the `contents: write` grant above. Worst on the Standards axis: the unprotected 
 
 New:
 
-- `.github/workflow_credential_policy_test.ts` checks every workflow and composite action, one
-  broken fixture per rule clause with its exact finding, and look-alikes that must give none. It
-  reported the three writer workflows on the base branch and reports nothing at the head.
+- `.github/workflow_credential_policy_test.ts` checks every workflow and composite action. Broken
+  fixtures for each rule assert the exact finding, and look-alikes must give none. It reported the
+  three writer workflows on the base branch and reports nothing at the head.
 - `.github/bot_writer_steps_test.ts` runs the workflows' real scripts: the pin-sync gate and
   comparison, both manifest copies, the bump's outputs, and the push to a local repository. There
   git's own credential lookup must return the App token, hooks stay off, and a failed push opens no
