@@ -138,7 +138,8 @@ rust_examples() {
     cargo run --locked --release --example ockham_pruning &&
     cargo run --locked --release --example intelligent_design &&
     cargo run --locked --release --example discovery &&
-    cargo run --locked --release --example crossover
+    cargo run --locked --release --example crossover &&
+    cargo run --locked --release --example mcmc_acceptance
 }
 run_example "Rust examples" rust_examples
 
@@ -299,7 +300,7 @@ fi
 # --- Example Programs ---
 # Clean up any previous synthetic data
 echo "Cleaning up previous runs..."
-rm -rf .intelligent-design .synthetic-suggest-improvements .synthetic-crispr-injection .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-xor .synthetic-stock .synthetic-mnist .synthetic-mcmc .synthetic-memetic-evolution .synthetic-synapse .synthetic-tsp-constructive .neuron-pruning .adaptive-mutation .discovery-at-scale
+rm -rf .intelligent-design .synthetic-suggest-improvements .synthetic-crispr-injection .synthetic-cart-pole .synthetic-lunar-lander .synthetic-mountain-car .synthetic-snake .synthetic-maze .synthetic-xor .synthetic-stock .synthetic-mnist .synthetic-memetic-evolution .synthetic-synapse .synthetic-tsp-constructive .neuron-pruning .adaptive-mutation .discovery-at-scale
 echo ""
 
 # The NEAT-AI runtime checks disk space with `df` during some discovery
@@ -433,9 +434,6 @@ run_example_with_env "TSP Two-Opt Local Search Example" "./tsp_two_opt/run.sh" "
 run_example_with_env "TSP Two-Opt pcb442 Smoke" \
   "./tsp_two_opt/run.sh --instance=pcb442 --time-seconds=60" \
   "TSP_TWO_OPT_QUICK=1"
-
-# Run the MCMC Mutation Acceptance demo
-run_example "MCMC Mutation Acceptance Demo" "./mcmc_acceptance/run.sh"
 
 # Run the Memetic Evolution demo
 run_example "Memetic Evolution Demo" "./memetic_evolution/run.sh"

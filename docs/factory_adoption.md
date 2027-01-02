@@ -92,15 +92,15 @@ champion, an analytical sampler), and the NEAT seed itself is still a bare
 therefore eligible for `Creature.forDataset(records, { cost })` without breaking the demo's exempt
 rationale.
 
-| Example                | Seed today                                | What is hand-crafted (per `AGENTS.md`)                                      | Decision                                                                                                  |
-| ---------------------- | ----------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `discovery`            | `Creature::new(4, 1, …)` (Rust)           | Reference creature that labels the training set.                            | **`forDataset` candidate.** Seed is downstream of the hand-crafted reference; safe to migrate.            |
-| `suggest_improvements` | `new Creature(INPUT_COUNT, OUTPUT_COUNT)` | _(not exempt — bare-seed demo with a `.bin` set)_                           | **`forDataset` candidate.** Standard supervised pattern — straightforward migration.                      |
-| `crispr_injection`     | `new Creature(INPUT_COUNT, OUTPUT_COUNT)` | The edit gene spliced into the stalled population.                          | **`forDataset` candidate.** Pre-splice seed is bare; spliced gene remains the demo's hand-crafted state.  |
-| `intelligent_design`   | `Creature::new(4, 1, …)` (Rust)           | The squash-improvement scan run on the evolved champion.                    | **`forDataset` candidate.** Hand-crafted state is downstream of the NEAT seed.                            |
-| `neuron_pruning`       | `new Creature(INPUT_COUNT, OUTPUT_COUNT)` | Deliberately-constant neurons injected for pruning to remove.               | **`forDataset` candidate.** Constant-neuron injection happens after evolution; seed is bare.              |
-| `synthetic_synapse`    | `new Creature(INPUT_COUNT, OUTPUT_COUNT)` | The densify-train-prune cycle on an evolved sparse creature.                | **`forDataset` candidate.** Phase-1 NEAT seed is bare.                                                    |
-| `mcmc_acceptance`      | `new Creature(INPUT_COUNT, OUTPUT_COUNT)` | The analytical Metropolis-Hastings sampler (runs outside any NEAT-AI loop). | **`forDataset` candidate for the second stage only.** Analytical sampler is out-of-scope for the factory. |
+| Example                | Seed today                                | What is hand-crafted (per `AGENTS.md`)                        | Decision                                                                                                 |
+| ---------------------- | ----------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `discovery`            | `Creature::new(4, 1, …)` (Rust)           | Reference creature that labels the training set.              | **`forDataset` candidate.** Seed is downstream of the hand-crafted reference; safe to migrate.           |
+| `suggest_improvements` | `new Creature(INPUT_COUNT, OUTPUT_COUNT)` | _(not exempt — bare-seed demo with a `.bin` set)_             | **`forDataset` candidate.** Standard supervised pattern — straightforward migration.                     |
+| `crispr_injection`     | `new Creature(INPUT_COUNT, OUTPUT_COUNT)` | The edit gene spliced into the stalled population.            | **`forDataset` candidate.** Pre-splice seed is bare; spliced gene remains the demo's hand-crafted state. |
+| `intelligent_design`   | `Creature::new(4, 1, …)` (Rust)           | The squash-improvement scan run on the evolved champion.      | **`forDataset` candidate.** Hand-crafted state is downstream of the NEAT seed.                           |
+| `neuron_pruning`       | `new Creature(INPUT_COUNT, OUTPUT_COUNT)` | Deliberately-constant neurons injected for pruning to remove. | **`forDataset` candidate.** Constant-neuron injection happens after evolution; seed is bare.             |
+| `synthetic_synapse`    | `new Creature(INPUT_COUNT, OUTPUT_COUNT)` | The densify-train-prune cycle on an evolved sparse creature.  | **`forDataset` candidate.** Phase-1 NEAT seed is bare.                                                   |
+| `mcmc_acceptance`      | `Creature::new(3, 1, …)` (Rust)           | The walk of its first step (runs outside any NEAT-AI loop).   | **`forDataset` candidate for the evolution step only.** The walk is out-of-scope for the factory.        |
 
 **Group C summary:** all seven NEAT seeds are `forDataset` candidates. The hand-crafted state each
 demo protects lives outside the seed in every case, so adopting the data-derived factory does not

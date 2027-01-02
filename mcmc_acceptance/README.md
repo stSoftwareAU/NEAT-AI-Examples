@@ -1,203 +1,144 @@
-# 🌡️ MCMC Mutation Acceptance — Cooling Toward 23.4%
+# 🌡️ MCMC acceptance: when to keep a change for the worse
 
-**Acronyms.** _MCMC_ = Markov chain Monte Carlo — a family of sampling algorithms that explore a
-target distribution by walking a probability-weighted chain of proposals. _MH_ = Metropolis-Hastings
-— the canonical MCMC accept/reject rule, defined inline below. _NEAT_ = NeuroEvolution of Augmenting
-Topologies (the algorithm whose mutation operator borrows this acceptance pattern). _SVG_ = Scalable
-Vector Graphics.
+A search that only ever takes steps up gets stuck on the first hill it finds. A search that takes
+every step only wanders. The **Metropolis-Hastings rule** is the middle way. It is the heart of a
+family of methods called MCMC, short for Markov chain Monte Carlo, and NEAT-AI has an option that
+uses it.
 
-`mcmc_acceptance.ts` runs end-to-end in two stages:
+This example shows the rule by itself first, and then in a real run of NEAT-AI.
 
-1. **Analytical Metropolis-Hastings sampler** — walks a synthetic high-dimensional fitness landscape
-   so the temperature controller's "cooling toward 23.4%" trajectory can be visualised on its own.
-   This is the historical demo from issue #89.
-2. **Minimal-seed NEAT-AI evolution** — per audit #215, an oracle-labelled `.bin` regression task
-   evolved by `Creature.evolveDir(...)` from a minimal `new Creature(3, 1)` seed. Under telemetry
-   rewire #303 the per-generation `onTrainingEvent` hook was removed; the run is now summarised via
-   a single milestone SVG sourced from `evolveDir`'s return value (the canonical milestone-only
-   telemetry surface — see issue #298).
+If you have not run any example yet, start with [Getting Started](../getting_started/README.md).
 
-## 🔬 Stage 1 — Analytical MH sampler
+## The rule
 
-The temperature is updated after every proposal so that the empirical acceptance rate converges to
-the canonical **23.4%** optimum from Roberts, Gelman & Gilks (1997).
+For every step that the search could take:
 
-![MCMC acceptance cooling toward 23.4%](../docs/screenshots/mcmc_acceptance.svg)
+- If the step leads up, take it.
+- If it leads down by `d`, take it with a chance of `exp(-d / T)`. A long way down is taken less
+  often than a short one.
 
-This chart is driven by the analytical Metropolis-Hastings sampler — **not** by NEAT-AI
-per-generation telemetry — so it survives the #303 telemetry rewire unchanged.
+`T` is the **temperature**, and says how daring the search is. When it is high, almost every step is
+taken. When it is close to zero, only steps up are.
 
-### 🧠 Why 23.4%?
+## What happens
 
-Roberts, Gelman & Gilks (1997, _Annals of Applied Probability_) studied Gaussian random-walk
-Metropolis-Hastings on high-dimensional targets and proved that, as the dimension `d → ∞`, the
-asymptotically optimal acceptance rate is **0.234**. Below that rate the chain is stuck — proposal
-steps are too large and almost always rejected. Above it the chain takes tiny steps and explores
-slowly. The 23.4% sweet spot maximises expected squared jumping distance.
+1. **Walk** over a hill in ten dimensions, whose top is at zero. All of it is written out in the
+   example, in about 30 lines. What is the right temperature? For a walk like this one it is known
+   to be the one at which 23.4% of all steps are taken (Roberts, Gelman and Gilks, 1997, _Annals of
+   Applied Probability_). With more, the steps are too timid. With fewer, the walk mostly stands
+   still.
 
-In NEAT-AI, the same logic governs mutation acceptance: heavy mutations should not all be rejected
-(no learning) nor all accepted (random drift). Tuning the cooling schedule so the moving-average
-acceptance rate sits near 23.4% keeps the search efficient.
-
-### 🔧 How the sampler works
+   So the walk finds its own temperature. After a step that it took, it gets a little cooler, and
+   after one that it didn't take, a little warmer. The two balance when it takes 23.4%.
+2. **Make the data.** A network made by hand, the _teacher_, answers 256 random questions.
+3. **Evolve** a network for the same data, from three inputs and an output with nothing between
+   them, with the option `mcmc` turned on. It stops when the mean squared error is at most 0.02, or
+   after five minutes.
+4. **Save** the champion and two charts.
 
 ```mermaid
 flowchart LR
-    INIT["🎲 Random initial state x"]
-    PROPOSE["🧬 Propose x' = x + ε·N(0,σ²)"]
-    DELTA["📏 Δ = f(x') - f(x)"]
-    ACCEPT{"Δ ≥ 0?"}
-    MH{"random() &lt; exp(Δ/T)?"}
-    ACC["✅ Accept: x ← x'"]
-    REJ["❌ Reject"]
-    UPDATE["🌡️ Update T<br/>(Robbins-Monro toward 23.4%)"]
-    RECORD["📋 Record proposal"]
-
-    INIT --> PROPOSE
-    PROPOSE --> DELTA
-    DELTA --> ACCEPT
-    ACCEPT -- yes --> ACC
-    ACCEPT -- no --> MH
-    MH -- yes --> ACC
-    MH -- no --> REJ
-    ACC --> RECORD
-    REJ --> RECORD
-    RECORD --> UPDATE
-    UPDATE --> PROPOSE
+    P["🎲 Try a step"] --> Q{"Up?"}
+    Q -- yes --> T["✅ Take it<br/>and cool down a little"]
+    Q -- no --> C{"Lucky?<br/>exp(-d / T)"}
+    C -- yes --> T
+    C -- no --> S["⛔ Stay<br/>and warm up a little"]
+    T --> P
+    S --> P
 ```
 
-### The MH accept rule
+## Run it
 
-For each proposal `x'` drawn from a symmetric Gaussian kernel, the acceptance probability is
-
-```
-A(x → x') = min(1, exp(Δ/T))
-```
-
-where `Δ = f(x') - f(x)` and `T` is the current temperature. Improving moves (`Δ ≥ 0`) are always
-accepted; worsening moves are accepted with probability `exp(Δ/T)`, which falls off exponentially as
-`T` cools.
-
-### Adaptive cooling (Robbins-Monro)
-
-Rather than committing to a fixed cooling schedule, the temperature is nudged after every step so
-that the realised acceptance rate tracks the 0.234 target:
-
-```
-on accept:  T ← T · (1 − η · (1 − 0.234))
-on reject:  T ← T · (1 + η · 0.234)
-```
-
-Higher `T` makes worsening proposals more likely to be accepted, so the controller cools (shrinks
-`T`) on accepts and warms (grows `T`) on rejects. The expected log-multiplier is zero exactly when
-the realised acceptance rate equals the target, so this is a stochastic-approximation solution to
-the equation `E[A] = 0.234`.
-
-## 🌱 Stage 2 — Minimal-seed NEAT-AI evolution (audit #215, telemetry rewire #303)
-
-```mermaid
-flowchart LR
-    ORACLE["🧬 Hand-crafted oracle creature<br/>(only used to label the .bin set)"]
-    DATA["📦 Binary .bin training set<br/>3-input → 1-output (256 records)"]
-    SEED["🌱 new Creature(3, 1)<br/>minimal seed — no hidden hint"]
-    EVOLVE["🧪 Creature.evolveDir(...)<br/>forward-only, targetError=0.02,<br/>timeoutMinutes=20"]
-    SUM["📈 EvolveDirSummary<br/>(error, score, time, generation<br/>+ seed/final topology)"]
-    SVG["renderEvolveDirSummarySvg<br/>→ evolution_summary.svg"]
-    ORACLE --> DATA
-    DATA --> EVOLVE
-    SEED --> EVOLVE
-    EVOLVE --> SUM
-    SUM --> SVG
-```
-
-The audit replaces the previous "no NEAT-AI evolution at all" framing with a minimal-seed
-`evolveDir` run on top of the analytical demo. Under #303 the per-generation `onTrainingEvent` hook
-was removed; the run is summarised via a single milestone SVG sourced from `evolveDir`'s return
-value plus the seed and final creature's topology.
-
-![evolveDir milestone summary](../docs/screenshots/mcmc_acceptance/evolution_summary.svg)
-
-### Latest Measured Run
-
-| Metric                   | Value                                           |
-| ------------------------ | ----------------------------------------------- |
-| Generations              | 884                                             |
-| Wall-clock               | 6.9 s (converged early under the 20 min budget) |
-| Final per-record error   | 0.0183 (target 0.02 — reached)                  |
-| Final score              | 0.9817                                          |
-| Seed neurons / synapses  | 4 / 3                                           |
-| Final neurons / synapses | 8 / 15                                          |
-| `targetError` / timeout  | 0.02 / 20 min                                   |
-
-Issue [#381](https://github.com/stSoftwareAU/NEAT-AI-Examples/issues/381) raised the wall-clock
-backstop from 5 → 20 minutes for the `Refresh-2026-05` milestone (+15 minutes of additional
-evolution budget) and lifted `maxIterations` from 1 000 → 4 000 in lock-step so wall-clock remains
-the genuine limiter. On this run NEAT-AI reached `targetError` well inside the new backstop — the
-extra budget was made available but not consumed.
-
-### Why `evolveDir` rather than per-step `activate()`?
-
-The training task is a pre-generated binary `(input, target)` regression set — the canonical
-"binary-data + `evolveDir`" categorisation from the parent audit (#203). `evolveDir` exercises
-NEAT-AI's full feature set (back-propagation, structure discovery, WASM / SIMD / GPU parallelism)
-and is orders of magnitude faster than per-call `activate()` for supervised regression.
-
-## 🚀 How to Run
+You need [Rust](https://rustup.rs/) and a clone of this repository, nothing else. From the
+repository's root folder, run:
 
 ```bash
-./mcmc_acceptance/run.sh
+cargo run --release --example mcmc_acceptance
 ```
 
-The runner prints summary statistics for both stages and writes:
+The first time, Cargo downloads and builds NEAT-AI, which takes a few minutes. After that a run
+takes a few seconds.
 
-- `docs/screenshots/mcmc_acceptance.svg` — Stage 1's analytical dual-axis acceptance chart.
-- `docs/screenshots/mcmc_acceptance/evolution_summary.svg` — Stage 2's milestone summary SVG sourced
-  from the single `evolveDir` call.
-- `.synthetic-mcmc/creatures/oracle.json` — The hand-crafted oracle creature (label oracle only).
-- `.synthetic-mcmc/creatures/evolved.json` — The evolved champion produced from the minimal seed.
+## What you will see
 
-## 📤 Stage 1 Output
+```text
+🌡️ MCMC acceptance: when to keep a change for the worse
 
-- `docs/screenshots/mcmc_acceptance.svg` — dual-axis chart showing:
-  - **Blue** moving-average acceptance rate (left axis).
-  - **Orange** temperature schedule on a log scale (right axis).
-  - **Green dashed line** at the 23.4% target.
+Walking over a hill...
+  Steps    1 to  200: it took  6.0% of them
+  Steps  201 to 1000: it took 16.2% of them
+  Steps 2001 to 4000: it took 23.2% of them
 
-## 🧪 Tests
+Evolving a network...
+  Generations:  287
+  Error:        0.0199
+  Changes of weights and biases that it kept
+    In the first 50 generations: 98%
+    In the last 50 generations:  66%
 
-`mcmc_acceptance_test.ts` verifies:
+The network and the charts are in .mcmc-acceptance.
+```
 
-- The analytical sampler emits one proposal record per iteration with finite, positive temperature
-  and finite delta-fitness values.
-- The moving-average acceptance rate is finite and lies in `[0, 1]` at every iteration.
-- Late-run windowed acceptance rates are closer to 23.4% than early-run ones (i.e. the cooling
-  schedule actually pulls the chain toward the target).
-- The same seed produces identical proposals (determinism).
-- The rendered SVG is well-formed and embeds the 23.4% target line.
-- `createOracleCreature` returns a valid 3-input / 1-output topology.
-- `runMinimalSeedEvolution` evolves from a minimal `new Creature(input, output)` seed and returns a
-  milestone `EvolveDirSummary` with finite finalError / finalScore and finalNeurons / finalSynapses
-  matching the in-place creature.
-- `renderEvolveDirSummarySvg` renders the milestone summary derived from `runMinimalSeedEvolution`.
+The walk starts much too cold, and hardly moves. It warms up, and from then on it takes close to
+23.4% of its steps. This is its chart, `.mcmc-acceptance/walk.svg`. Blue is the share of the latest
+200 steps that it took, and orange is the temperature:
 
-## 🧰 NEAT-AI Features Used
+![The share of steps taken rises to 23.4% and stays around it, while the temperature rises and levels off](../docs/screenshots/mcmc_acceptance.svg)
 
-- **MCMC mutation acceptance** — Metropolis-Hastings acceptance test on candidate mutations, tuned
-  for the ~23.4% acceptance ratio that minimises autocorrelation.
-- **Minimal NEAT seed** — `new Creature(input, output)` with no hidden hint, no pre-built
-  `network.json` seed; NEAT-AI random-initialises the rest.
-- **`Creature.evolveDir`** over the binary `.bin` training stream (per
-  [`docs/binary_training_stream.md`](../docs/binary_training_stream.md)) — orders of magnitude
-  faster than per-call `activate()`.
-- **Forward-only mutation** — `evolveDir` defaults to forward-only when `feedbackLoop` is not set,
-  matching the audit's stop-condition + topology contract.
-- **Milestone-only telemetry** — the run's `EvolveDirSummary` (final error / score, generations,
-  wall-clock plus seed/final topology) is captured from the call's return value; no per-generation
-  hook is used (#303).
+In the evolution NEAT-AI becomes more choosy as it cools. It starts by keeping nearly every change,
+and ends by keeping two in three.
 
-Features exercised (links go to upstream
-[`COMPARISON.md`](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md)):
+## What the option does in NEAT-AI, and what it doesn't
 
-- **[MCMC Mutation Acceptance](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#9--mcmc-mutation-acceptance)**
-  — Metropolis-Hastings acceptance test on candidate mutations, tuned for the ~23.4% acceptance
-  ratio that minimises autocorrelation.
+`mcmc` is off unless you turn it on. Then the rule decides about each mutation that changes only
+weights and biases. Two things are different from the walk:
+
+- **It looks at the size of the numbers, not at the error.** A network's score goes down a little
+  when it has large weights and biases, because those make it touchy. Only numbers above 1 cost
+  something. When a change makes that cost lower, or leaves it the same, it is kept. When the cost
+  rises, the rule decides. Whether the change makes better answers is seen later, when the network
+  is scored like all others.
+- **It doesn't get down to 23.4%.** NEAT-AI aims for that share too, but about half of all changes
+  cost nothing, and those are always kept. With the seeds 1 to 8 the last generations kept between
+  66% and 92%.
+
+Changes of the structure, such as a new neuron, aren't put to the rule.
+
+The costs are small. At the temperatures that NEAT-AI starts with, from 1.0 down to 0.01, it keeps
+almost everything, so this example starts at 0.05 and may go down to 0.00001.
+
+**Don't expect too much of it.** With the seeds 1 to 8 this problem took between 90 and 853
+generations with the option, and between 39 and 795 without it. Six of the eight were quicker
+without it, and the weights didn't come out smaller with it. Measure it on your own problem before
+you rely on it.
+
+The run is summed up in a chart, `.mcmc-acceptance/evolution_summary.svg`. This is the one from the
+run above:
+
+![What evolution started with and what it came to](../docs/screenshots/mcmc_acceptance/evolution_summary.svg)
+
+On the same computer every run gives the same network. Another kind of processor rounds some numbers
+differently, and can take evolution another way.
+
+## The files
+
+Everything is in `.mcmc-acceptance`, which git ignores:
+
+- `walk.svg`: the chart of the walk.
+- `data/training.bin`: the questions and answers, in the
+  [binary format](../docs/binary_training_stream.md) that every NEAT-AI tool reads.
+- `champion.json`: the network that evolution found.
+- `evolution_summary.svg`: the chart of the evolution.
+
+The example is in two files. [`mcmc_acceptance.rs`](mcmc_acceptance.rs) is the program, and
+[`chart.rs`](chart.rs) draws the walk.
+
+## Things to try
+
+- Start the walk at a temperature of 100 in place of 0.01. Does it still find 23.4%?
+- Make the steps of the walk shorter: change the 0.5 in `walk` to 0.1. The share is the same in the
+  end, but what has happened to the temperature?
+- Turn `mcmc` off in `OPTIONS`. How many generations does it take then, and with other seeds?
+- Set `initialTemperature` to 1, as NEAT-AI does by itself. How many changes does it keep now?
+- After this, run [Crossover](../crossover/README.md), the other way in which NEAT-AI makes new
+  networks.

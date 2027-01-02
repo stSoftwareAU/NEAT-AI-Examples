@@ -58,8 +58,8 @@ the missing edges, then pruning removes the ones the gradient signal decided wer
 >   — hybrid evolution + backpropagation that lets every generation refine its weights with gradient
 >   descent rather than waiting for evolution alone to find them.
 > - **[MCMC mutation acceptance](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#9--mcmc-mutation-acceptance)**
->   — Markov chain Monte Carlo (MCMC) Metropolis-Hastings acceptance keeps occasional structural
->   worsening so the population can escape local optima that pure greedy NEAT gets stuck on.
+>   — an option that keeps a change that makes weights and biases larger only by chance, and less
+>   often as the run cools.
 > - **[Adaptive mutation policy](https://github.com/stSoftwareAU/NEAT-AI/blob/Develop/COMPARISON.md#what-weve-implemented)**
 >   — hyperparameter self-adaptation rebalances structural-vs-weight mutation rates per generation
 >   based on how the population is actually progressing.
