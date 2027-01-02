@@ -801,7 +801,12 @@ payload crosses the boundary as an artefact — inert data rather than an enviro
 flowchart LR
     subgraph OUT["deno-outdated.yml"]
         AB["auto-bump<br/>runs PR bump-deps.sh<br/>no secrets"]
-        AB -->|artefact: deno.json + deno.lock| PB["push-bump<br/>checkout only, no PR code<br/>secrets.ACTIONS_PUSH"]
+        AB -->|artefact: deno.json + deno.lock| PB["push-bump<br/>checkout only, no PR code<br/>push App secrets"]
+    end
+
+    subgraph SU["deno-security-update.yml"]
+        AU["security-update<br/>audits and runs bump-deps.sh<br/>no secrets"]
+        AU -->|artefact: deno.json + deno.lock| OP["open-pull-request<br/>checkout only, runs nothing the update produced<br/>push App secrets"]
     end
 
     subgraph QC["quality.yml"]
@@ -811,13 +816,63 @@ flowchart LR
 
     style AB fill:#e67e22,stroke:#333,color:#fff
     style UT fill:#e67e22,stroke:#333,color:#fff
+    style AU fill:#e67e22,stroke:#333,color:#fff
+    style OP fill:#2ecc71,stroke:#333,color:#fff
     style PB fill:#2ecc71,stroke:#333,color:#fff
     style CU fill:#2ecc71,stroke:#333,color:#fff
 ```
 
-`workflow_secret_job_isolation_test.ts` enforces the invariant: no job in either workflow may
+`workflow_secret_job_isolation_test.ts` enforces the invariant: no job in these three workflows may
 contain both a step that executes workspace code (a local `./` composite action, `bump-deps.sh`,
 `deno test`, a `run.sh`) and a step that references `secrets.`.
+
+### Bot push credentials
+
+No workflow pushes with a long-lived shared token, and none falls back to `GITHUB_TOKEN`, whose
+pushes leave a pull request's checks waiting for approval or not started (#651). A workflow that has
+something to push mints a short-lived GitHub App token for this repository only, from the
+`ACTIONS_PUSH_APP_CLIENT_ID` and `ACTIONS_PUSH_APP_PRIVATE_KEY` secrets. The token expires within an
+hour and is revoked when the job ends. Each run mints its own, so nothing needs renewing by hand.
+
+| Workflow                                                                 | What it writes                                    | Token permissions                  | With no App                                                                                   |
+| ------------------------------------------------------------------------ | ------------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------- |
+| [`deno-outdated.yml`](.github/workflows/deno-outdated.yml)               | The dependency bump, onto the pull request branch | `contents: write`                  | `push-bump` fails when a bump needs pushing; the required `auto-bump` check still reports     |
+| [`deno-security-update.yml`](.github/workflows/deno-security-update.yml) | A `security/` branch and its pull request         | `contents`, `pull-requests`: write | `open-pull-request` fails when there is a patch; nothing is pushed                            |
+| [`deno-pin-sync.yml`](.github/workflows/deno-pin-sync.yml)               | The Deno pin files, onto the pull request branch  | `contents: write`                  | Fails on a stale pin file (Dependabot runs only warn) or one it cannot read from NEAT-AI-core |
+
+Without the App, `deno-pin-sync.yml` does not call NEAT-AI-core's reusable sync. It compares
+`.deno-version` and `scripts/check-deno-pin.sh` with NEAT-AI-core `Develop` itself. If one is stale,
+copy both files unchanged from there onto the branch.
+
+The job that calls the reusable sync still grants it `contents: write` on `GITHUB_TOKEN`, because
+the pinned core workflow asks for it.
+[NEAT-AI-core#1161](https://github.com/stSoftwareAU/NEAT-AI-core/issues/1161) is open to remove that
+need.
+
+```mermaid
+flowchart LR
+    NEED{Something to push?} -->|no| DONE[Nothing minted]
+    NEED -->|yes| SET{App secrets set?}
+    SET -->|yes| MINT[Mint a token for<br/>this repository] --> PUSH[Push] --> CHECKS[Checks start]
+    SET -->|no| FAIL[Nothing pushed<br/>job fails, except a Dependabot<br/>pin sync, which only warns]
+
+    style DONE fill:#7f8c8d,stroke:#333,color:#fff
+    style MINT fill:#3498db,stroke:#333,color:#fff
+    style PUSH fill:#9b59b6,stroke:#333,color:#fff
+    style CHECKS fill:#2ecc71,stroke:#333,color:#fff
+    style FAIL fill:#e74c3c,stroke:#333,color:#fff
+```
+
+[`.github/workflow_credential_policy_test.ts`](.github/workflow_credential_policy_test.ts) holds
+every workflow and local composite action to these rules, and
+[`.github/bot_writer_steps_test.ts`](.github/bot_writer_steps_test.ts) runs the real step scripts
+against fixtures.
+
+**One-off setup by an organisation admin:**
+
+1. Install the push App on this repository, with Contents and Pull requests set to read and write.
+2. Store `ACTIONS_PUSH_APP_CLIENT_ID` and `ACTIONS_PUSH_APP_PRIVATE_KEY` as Actions secrets that
+   this repository can see.
 
 <details>
 <summary>🧪 Running tests, lint, fmt, and benchmarks independently</summary>

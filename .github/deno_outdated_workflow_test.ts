@@ -7,14 +7,14 @@
 //    automatically (#362) — not just warned about;
 //  * skip the auto-bump for PRs from forks (push would fail without a
 //    privileged token);
-//  * request `contents: write` so the push succeeds; and
-//  * push with the org `ACTIONS_PUSH` PAT so the bumped commit
-//    re-triggers the `pull_request` checks automatically instead of
-//    leaving them held in `action_required` (#651). Because the PAT push
-//    is a write-access event, no `workflow_dispatch` re-dispatch and no
-//    `actions: write` are needed — both removed under #651. The PAT is
-//    scoped to the push step alone and never persisted in the workspace
-//    while PR-controlled `bump-deps.sh` runs (#678).
+//  * grant GITHUB_TOKEN read-only contents (#679); and
+//  * push with a token minted from the push App (#962), never
+//    GITHUB_TOKEN, so the bumped commit re-triggers the `pull_request`
+//    checks automatically instead of leaving them held in
+//    `action_required` (#651). Because the App push is a write-access
+//    event, no `workflow_dispatch` re-dispatch and no `actions: write`
+//    are needed. The credential reaches the push step alone and is never
+//    persisted while PR-controlled `bump-deps.sh` runs (#678).
 
 import { assert, assertEquals, assertExists } from "@std/assert";
 import { isBotPush, loadWorkflow, triggers } from "./workflow_test_utils.ts";
@@ -23,7 +23,7 @@ const WORKFLOW = "deno-outdated.yml";
 
 // Since #747 the bump and the secret-bearing push live in separate jobs
 // (`auto-bump` / `push-bump`) so no PR-authored `$GITHUB_PATH` mutation is
-// in scope when the PAT is used. The invariants below are about the
+// in scope when the App's key is used. The invariants below are about the
 // workflow as a whole, so they sweep every job's steps rather than one.
 // deno-lint-ignore no-explicit-any
 function allSteps(wf: any): Array<Record<string, unknown>> {
@@ -51,8 +51,8 @@ Deno.test("deno-outdated workflow — does NOT run on a weekly cron schedule (#3
 });
 
 Deno.test("deno-outdated workflow — auto-bump job grants GITHUB_TOKEN read-only contents", async () => {
-  // Business-logic change (#679): the bump commit is pushed with the org
-  // ACTIONS_PUSH PAT via an explicit remote URL (#651), never with
+  // Business-logic change (#679): the bump commit is pushed with the push
+  // App's token (#651, #962), never with
   // GITHUB_TOKEN, so the old `contents: write` grant was capability handed
   // to PR-authored `bump-deps.sh` for zero functional benefit. This test
   // previously asserted "write"; it now pins the least-privilege grant.
@@ -69,7 +69,7 @@ Deno.test("deno-outdated workflow — auto-bump job grants GITHUB_TOKEN read-onl
 });
 
 Deno.test("deno-outdated workflow — does NOT request actions:write (re-dispatch removed, #651)", async () => {
-  // Business-logic change (#651): the ACTIONS_PUSH PAT push re-triggers the
+  // Business-logic change (#651): the App push re-triggers the
   // `pull_request` checks by itself, so the `workflow_dispatch` re-dispatch
   // step is gone and the `actions: write` permission it required must not be
   // granted (principle of least privilege).
@@ -112,7 +112,7 @@ async function autoBumpRuns(actor: string, headRepo = "org/repo"): Promise<boole
   );
 }
 
-Deno.test("deno-outdated workflow — skips Dependabot-triggered runs, which get no ACTIONS_PUSH", async () => {
+Deno.test("deno-outdated workflow — skips Dependabot-triggered runs, which get no push App secrets", async () => {
   assertEquals(await autoBumpRuns("dependabot[bot]"), false);
   // A maintainer's push to the same Dependabot branch has the secret again.
   assertEquals(await autoBumpRuns("maintainer"), true);
@@ -161,7 +161,7 @@ Deno.test("deno-outdated workflow — auto-bump runs bump-deps.sh and commits th
 
   // The changes must be committed and pushed (signals the auto-update, not
   // just a warning). Since Issue #747 the bump and the commit/push live in
-  // separate jobs: the PAT-bearing job runs on a fresh runner once the
+  // separate jobs: the secret-bearing job runs on a fresh runner once the
   // PR-controlled bump script has finished, so the credential is never
   // readable from the workspace nor reachable via `$GITHUB_PATH`.
   const push = steps.find(isBotPush);
@@ -214,8 +214,8 @@ Deno.test("deno-outdated workflow — commits both deno.json and deno.lock (#418
   );
 });
 
-Deno.test("deno-outdated workflow — does NOT re-dispatch checks (PAT push re-triggers them, #651)", async () => {
-  // Business-logic change (#651): pushing the bump with the ACTIONS_PUSH PAT
+Deno.test("deno-outdated workflow — does NOT re-dispatch checks (App push re-triggers them, #651)", async () => {
+  // Business-logic change (#651): pushing the bump with the App's token
   // is a write-access event, so the `pull_request` checks re-run on the
   // bumped commit automatically. The old `workflow_dispatch` re-dispatch
   // workaround (#485) was unreliable (Semgrep/Gitleaks/Dependency Review
@@ -229,23 +229,23 @@ Deno.test("deno-outdated workflow — does NOT re-dispatch checks (PAT push re-t
   assertEquals(
     redispatch,
     undefined,
-    "the re-dispatch step must be removed — the ACTIONS_PUSH push re-triggers checks (#651)",
+    "the re-dispatch step must be removed — the App push re-triggers checks (#651)",
   );
 });
 
-// Business-logic change (#678): the PAT is no longer handed to
-// `actions/checkout` — that persisted it in `.git/config` for the whole
-// job, including while PR-authored `bump-deps.sh` ran. The #651 guarantee
-// is unchanged (the push is still a PAT push, so the checks re-trigger);
-// only the step that holds the credential moved.
-Deno.test("deno-outdated workflow — pushes with the ACTIONS_PUSH PAT so the bump re-triggers checks (#651)", async () => {
+// Business-logic change (#678, #962): no credential is handed to
+// `actions/checkout`, and the push step holds the push App's secrets, not a
+// PAT. The push still re-triggers the checks (#651).
+Deno.test("deno-outdated workflow — pushes with the push App so the bump re-triggers checks (#651)", async () => {
   const wf = await loadWorkflow(WORKFLOW);
   const steps = allSteps(wf);
 
   const push = steps.find(isBotPush);
   assertExists(push, "must push the bump commit");
   const inputs = push.with as Record<string, unknown>;
-  assertEquals(inputs["push-pat"], "${{ secrets.ACTIONS_PUSH }}");
+  assertEquals(inputs["app-client-id"], "${{ secrets.ACTIONS_PUSH_APP_CLIENT_ID }}");
+  assertEquals(inputs["app-private-key"], "${{ secrets.ACTIONS_PUSH_APP_PRIVATE_KEY }}");
+  assertEquals(inputs["push-pat"], undefined, "no long-lived PAT may back up the App (#962)");
   assertEquals(
     inputs["allow-github-token"],
     "false",
@@ -261,7 +261,7 @@ Deno.test("deno-outdated workflow — pushes with the ACTIONS_PUSH PAT so the bu
     assertEquals(
       cwith.token,
       undefined,
-      "checkout must not receive the PAT — it would be persisted while PR code runs (#678)",
+      "checkout must not receive a token — it would be persisted while PR code runs (#678)",
     );
   }
 });

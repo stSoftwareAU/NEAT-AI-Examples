@@ -2,13 +2,15 @@ name: Deno Pin Sync
 
 # NEAT-AI-core#1059 — the family's Deno pin has one home, NEAT-AI-core's
 # `.deno-version`, checked by NEAT-AI-core's `scripts/check-deno-pin.sh`. This
-# repository carries byte-for-byte copies of both. The reusable workflow
-# called below refreshes them from NEAT-AI-core `Develop` on every PR, commits
-# any change onto the PR branch, and runs the checker, so a Deno upgrade is one
-# change in NEAT-AI-core. Never edit either copy here; change core instead.
+# repository carries byte-for-byte copies of both. When the push App is
+# available, the reusable workflow called below refreshes them from NEAT-AI-core
+# `Develop` on a PR, commits any change onto the PR branch, and runs the checker,
+# so a Deno upgrade is one change in NEAT-AI-core. Without the App,
+# `push-credentials` only compares the copies. Never edit either copy here;
+# change core instead.
 #
 # The workflow is pinned to a core commit SHA because it receives this
-# repository's push credentials: a change to it must be reviewed here first
+# repository's push App secrets: a change to it must be reviewed here first
 # (NEAT-AI#4404). Pinning does not freeze the Deno pin. The called workflow names
 # core's `Develop` itself when it fetches the two files, so they stay current
 # whichever commit is pinned. The trailing comment names the core release that
@@ -26,13 +28,75 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deno-pin-sync:
+  # The pinned core workflow pushes with GITHUB_TOKEN when it gets no App token,
+  # so it is called only when the push App's secrets are set (#962). Without them
+  # this job compares the two copies itself, read-only, and fails when one is
+  # stale: a pull request whose copies are current needs no push and passes.
+  push-credentials:
+    name: Check the push App is available
+    # The same pull requests the sync runs on: same repository, not a draft.
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
+      contents: read
+    outputs:
+      available: ${{ steps.app.outputs.available }}
+    steps:
+      - name: Look for the push App's secrets
+        id: app
+        env:
+          # Only whether both are set reaches the step, never a value.
+          AVAILABLE: ${{ secrets.ACTIONS_PUSH_APP_CLIENT_ID != '' && secrets.ACTIONS_PUSH_APP_PRIVATE_KEY != '' }}
+        run: |
+          set -euo pipefail
+          echo "available=${AVAILABLE}" >>"$GITHUB_OUTPUT"
+
+      - name: Check out repository
+        if: steps.app.outputs.available != 'true'
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Require current copies when nothing can be pushed
+        if: steps.app.outputs.available != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          stale=""
+          for path in .deno-version scripts/check-deno-pin.sh; do
+            copy="${RUNNER_TEMP}/pin-sync-${path##*/}"
+            if ! gh api -H "Accept: application/vnd.github.raw" \
+              "repos/stSoftwareAU/NEAT-AI-core/contents/${path}?ref=Develop" >"$copy" || [ ! -s "$copy" ]; then
+              echo "::error::Could not read ${path} from NEAT-AI-core Develop."
+              exit 1
+            fi
+            cmp -s "$copy" "$path" || stale="${stale} ${path}"
+          done
+          if [ -z "$stale" ]; then
+            echo "The copies match NEAT-AI-core Develop."
+            exit 0
+          fi
+          # GitHub withholds Actions secrets from runs Dependabot starts.
+          if [ "$GITHUB_ACTOR" = "dependabot[bot]" ]; then
+            echo "::warning title=Deno pin not synced::Stale:${stale}. This Dependabot run has no Actions secrets to push with."
+            exit 0
+          fi
+          echo "::error title=Deno pin not synced::Stale:${stale}. Pushing them needs the secrets ACTIONS_PUSH_APP_CLIENT_ID and ACTIONS_PUSH_APP_PRIVATE_KEY (README, 'Bot push credentials'). Or copy them unchanged from NEAT-AI-core Develop."
+          exit 1
+
+  deno-pin-sync:
+    needs: push-credentials
+    if: needs.push-credentials.outputs.available == 'true'
+    permissions:
+      # The pinned core workflow asks for it, and GitHub refuses a caller that
+      # grants less. NEAT-AI-core#1161 is the open issue that removes the need:
+      # when the pin moves past it, lower this to `read` and drop the gate.
       contents: write
     uses: stSoftwareAU/NEAT-AI-core/.github/workflows/deno-pin-sync.yml@925d6e7427fe8ea59a5459f4a9debf388b15ec46 # v0.50.5
-    # Only the push credentials the reusable workflow declares, never every
-    # repository secret (Semgrep secrets-inherit).
+    # Only the push App's secrets, never every repository secret (Semgrep
+    # secrets-inherit).
     secrets:
       ACTIONS_PUSH_APP_CLIENT_ID: ${{ secrets.ACTIONS_PUSH_APP_CLIENT_ID }}
       ACTIONS_PUSH_APP_PRIVATE_KEY: ${{ secrets.ACTIONS_PUSH_APP_PRIVATE_KEY }}
-      ACTIONS_PUSH: ${{ secrets.ACTIONS_PUSH }}

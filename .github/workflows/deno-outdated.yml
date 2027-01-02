@@ -15,17 +15,18 @@
 # The bump runs in `auto-bump` and the push in a separate `push-bump`
 # job (#747). A fresh job gets a fresh runner environment, so nothing
 # PR-authored `bump-deps.sh` appended to `$GITHUB_PATH` or `$GITHUB_ENV`
-# is in scope when the org PAT is handed to the push — closing the last
+# is in scope when the push token is handed to the push — closing the last
 # step-boundary-crossing primitive left after #678. The bumped manifests
 # cross the boundary as an artefact.
 #
 # The bump commit is pushed by NEAT-AI-core's shared `bot-push` action
-# (NEAT-AI-core#1105) with the push App's token or the org `ACTIONS_PUSH`
-# PAT, never `GITHUB_TOKEN` (#651). A `GITHUB_TOKEN` push is attributed to
-# `github-actions[bot]`, which has no write access, so GitHub held the
-# resulting `pull_request` check runs in `action_required` state awaiting
-# a maintainer's "Approve and run". An App or PAT push is a write-access event,
-# so the `synchronize` runs of the required checks start automatically.
+# (NEAT-AI-core#1105) with a token it mints from the push App on each run, for
+# this repository only, with `contents: write` only (#962). A `GITHUB_TOKEN`
+# push is attributed to `github-actions[bot]`, which has no write access, so
+# GitHub held the resulting `pull_request` check runs in `action_required`
+# state awaiting a maintainer's "Approve and run" (#651). An App push is a
+# write-access event, so the `synchronize` runs of the required checks start
+# automatically. Without the App the push job fails.
 # This replaces the old #485 `workflow_dispatch` re-dispatch workaround,
 # which was unreliable — Semgrep, Gitleaks and Dependency Review fail
 # when dispatched outside PR context.
@@ -33,11 +34,11 @@
 # There is deliberately no weekly cron: dependency refreshes only
 # happen when a PR is raised, never as scheduled bot noise (#364).
 #
-# Forked PRs are skipped: the PAT is scoped to this repo and must not
-# push to a fork, so external contributions still require approval.
+# Forked PRs are skipped: the push token is scoped to this repository and
+# cannot push to a fork, so external contributions still require approval.
 #
 # Runs triggered by Dependabot are skipped: they receive no Actions
-# secrets, so there is no PAT to push with.
+# secrets, so no push token can be minted.
 
 name: Deno Dependency Auto-Bump
 
@@ -68,8 +69,8 @@ concurrency:
   cancel-in-progress: false
 
 # Least privilege (#679): `GITHUB_TOKEN` is only ever used to read — the
-# checkout fetch. Every write rides the org `ACTIONS_PUSH` PAT by design
-# (#651), so no write scope is granted. This matters here because the job
+# checkout fetch. The one write, the bump push, uses the push App's token
+# (#962), so no write scope is granted. This matters here because the job
 # executes PR-authored `bump-deps.sh`; an unused write grant would be
 # capability handed to that script for zero functional benefit.
 permissions:
@@ -80,7 +81,7 @@ jobs:
     name: Auto-bump Deno dependencies on PR
     # Run for same-repo PRs (forks cannot be pushed to) or for a manual
     # emergency dispatch (#603). Runs Dependabot triggers are skipped too:
-    # GitHub gives them no Actions secrets, so `ACTIONS_PUSH` is empty and
+    # GitHub gives them no Actions secrets, so the push App's are empty and
     # the push would fail. Anyone else's push to that branch runs the bump.
     if: github.actor != 'dependabot[bot]' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository) && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     runs-on: ubuntu-latest
@@ -105,10 +106,10 @@ jobs:
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           # Do NOT persist a credential in `.git/config` (#678): this job
           # executes `bump-deps.sh` from the PR branch, and a persisted
-          # PAT is one `git config --get
+          # token is one `git config --get
           # http.https://github.com/.extraheader` away from any PR author.
-          # The org ACTIONS_PUSH PAT is supplied only to the push step
-          # below, which runs after the PR-authored script has finished.
+          # The push token is minted in `push-bump`, which runs after the
+          # PR-authored script has finished.
           persist-credentials: false
 
       # Deno runtime only — `bump-deps.sh` runs its own `deno install`, so
@@ -152,7 +153,7 @@ jobs:
   # Secret-bearing job (#747). It runs on a fresh runner, so nothing the
   # PR-authored `bump-deps.sh` appended to `$GITHUB_PATH` or `$GITHUB_ENV`
   # in `auto-bump` is in scope here — a planted `git` shim cannot execute
-  # alongside the org PAT. This job checks the PR head out (files only)
+  # alongside the push App's key. This job checks the PR head out (files only)
   # and applies the bumped manifests from the artefact; it never executes
   # any pull-request-authored code.
   push-bump:
@@ -199,6 +200,7 @@ jobs:
       # off, rebases when the branch has moved on, and fails the job when
       # GitHub is unreachable or refuses the push.
       - name: Push the bump commit
+        id: push
         uses: stSoftwareAU/NEAT-AI-core/.github/actions/bot-push@6cecdd36dbd6706e423c9ab640fc34e14858c074 # v0.50.0
         with:
           branch: ${{ github.event.pull_request.head.ref || github.ref_name }}
@@ -208,7 +210,13 @@ jobs:
             deno.lock
           app-client-id: ${{ secrets.ACTIONS_PUSH_APP_CLIENT_ID }}
           app-private-key: ${{ secrets.ACTIONS_PUSH_APP_PRIVATE_KEY }}
-          push-pat: ${{ secrets.ACTIONS_PUSH }}
           # Never GITHUB_TOKEN: its push would leave the required checks waiting
           # for approval in action_required (#651).
           allow-github-token: "false"
+
+      # The action's own error does not say which secrets the push needs (#962).
+      - name: Explain a push that failed
+        if: failure() && steps.push.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          echo "::error title=Dependency bump not pushed::The step above says why. The push needs the push App and its secrets ACTIONS_PUSH_APP_CLIENT_ID and ACTIONS_PUSH_APP_PRIVATE_KEY (README, 'Bot push credentials'). Or run ./bump-deps.sh and push the result to this branch."

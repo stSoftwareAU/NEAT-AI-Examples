@@ -20,7 +20,8 @@
 //   * pins VIBE_BUMP_QUARANTINE_HOURS to "0" so security fixes are
 //     fast-tracked past the routine 24h quarantine;
 //   * opens a PR via `gh pr create` so the patch lands out-of-band; and
-//   * runs on `ubuntu-latest` with contents:write + pull-requests:write.
+//   * runs on `ubuntu-latest` with a read-only GITHUB_TOKEN; the writes use
+//     the push App's token (#962).
 //
 // The 40-character SHA-pin policy is asserted for every workflow at once
 // in `workflow_pin_policy_test.ts` (Issue #744).
@@ -133,12 +134,10 @@ Deno.test("deno-security-update workflow — opens a PR so the patch lands out-o
 });
 
 Deno.test("deno-security-update workflow — runs on ubuntu-latest with read-only GITHUB_TOKEN permissions", async () => {
-  // Business-logic change (#679): both writes in this job ride the org
-  // ACTIONS_PUSH PAT — the branch push uses a PAT-bearing remote URL and
-  // `gh pr create` runs with `GH_TOKEN: secrets.ACTIONS_PUSH` (#651). The
-  // old `contents: write` / `pull-requests: write` grants were therefore
-  // never exercised. This test previously asserted both were "write"; it
-  // now pins the least-privilege grant.
+  // Business-logic change (#679, #962): both writes use a token minted from the
+  // push App, so `contents: write` / `pull-requests: write` were never
+  // exercised. This test previously asserted both were "write"; it now pins the
+  // least-privilege grant.
   const wf = await loadWorkflow(WORKFLOW);
   const job = firstJob(wf);
   const jobPerms = (job.permissions ?? {}) as Record<string, string>;
@@ -148,16 +147,15 @@ Deno.test("deno-security-update workflow — runs on ubuntu-latest with read-onl
   assertEquals(
     contents,
     "read",
-    "the branch is pushed with the ACTIONS_PUSH PAT, so GITHUB_TOKEN needs read only",
+    "the branch is pushed with the App's token, so GITHUB_TOKEN needs read only",
   );
   assertEquals(
     pulls,
     undefined,
-    "gh pr create authenticates with the PAT, so pull-requests: write is unused",
+    "gh pr create authenticates with the App's token, so pull-requests: write is unused",
   );
-  assertEquals(
-    job["runs-on"],
-    "ubuntu-latest",
-    "job must run on ubuntu-latest",
-  );
+  for (const each of Object.values(wf.jobs as Record<string, Record<string, unknown>>)) {
+    assertEquals(each["runs-on"], "ubuntu-latest", "every job must run on ubuntu-latest");
+    assertEquals(each.permissions, undefined, "no job may widen the workflow permissions");
+  }
 });

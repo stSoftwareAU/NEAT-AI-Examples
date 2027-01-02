@@ -4,9 +4,9 @@ import { assert } from "@std/assert";
  * Verify the repository ships a CODEOWNERS file covering its privileged
  * surfaces (Issue #654).
  *
- * The ten workflows under `.github/workflows/` run with secrets beyond the
- * default `GITHUB_TOKEN` — the write-capable `ACTIONS_PUSH` PAT plus the
- * Semgrep and Codecov tokens. Without a CODEOWNERS rule covering that path,
+ * The workflows under `.github/workflows/` run with secrets beyond the
+ * default `GITHUB_TOKEN` — the push App's id and private key, and the Codecov
+ * token. Without a CODEOWNERS rule covering that path,
  * a self-approving account can merge a workflow edit that then executes with
  * those secrets in scope. CODEOWNERS is the mechanism GitHub branch
  * protection uses to *require* a designated owner's review on exactly these
@@ -75,7 +75,7 @@ Deno.test("CODEOWNERS covers the privileged .github/workflows/ path", () => {
 // Issue #682 moved the shared Deno setup out of the four workflow bodies
 // and into a local composite action. That action runs inside every one of
 // those jobs, so it executes with exactly the same secrets in scope
-// (ACTIONS_PUSH, CODECOV_TOKEN). Leaving `.github/actions/` unowned would
+// (the push App's secrets, CODECOV_TOKEN). Leaving `.github/actions/` unowned would
 // reopen the poisoned-pipeline path the `/.github/workflows/` rule closes,
 // by letting privileged CI code be edited one directory across.
 Deno.test("CODEOWNERS covers the privileged .github/actions/ path", () => {
@@ -118,7 +118,7 @@ Deno.test("CODEOWNERS covers the supply-chain scripts", () => {
 Deno.test("CODEOWNERS covers local composite actions (Issue #682)", () => {
   // A local action under `.github/actions/` runs inside the same
   // privileged jobs as the workflows that call it — including the ones
-  // holding ACTIONS_PUSH and CODECOV_TOKEN — so it carries the same blast
+  // holding the push App's secrets and CODECOV_TOKEN — so it carries the same blast
   // radius and must be owned too.
   const rule = ruleFor(readCodeowners(), "/.github/actions/");
   assert(

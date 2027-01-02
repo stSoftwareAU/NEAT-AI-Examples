@@ -20,6 +20,10 @@
 # The patch is pushed to a fresh branch and a PR is opened, so the fix
 # lands out-of-band, independently of the PR-time bumper.
 #
+# The patch is made in `security-update` and raised in `open-pull-request`,
+# a fresh runner that holds the push App's key and runs nothing the update
+# produced; the manifests cross between them as an artefact (#962).
+#
 # It complements — does not replace — the other two channels:
 #   detect (deno-audit) → patch (this) → routine freshness (deno-outdated)
 #
@@ -35,16 +39,16 @@ on:
     - cron: "0 4 * * *"
   workflow_dispatch:
 
-# Never cancel in progress: this job pushes a branch and opens a PR, and
+# Never cancel in progress: this workflow pushes a branch and opens a PR, and
 # interrupting it mid-commit could leave a half-written branch behind.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 # Least privilege (#679): `GITHUB_TOKEN` only reads here — the checkout
-# fetch. The advisory branch is pushed with the `ACTIONS_PUSH` PAT and the
-# PR is opened with `GH_TOKEN: secrets.ACTIONS_PUSH` (#651), so neither
-# `contents: write` nor `pull-requests: write` is ever exercised.
+# fetch. The advisory branch is pushed and the PR opened with a token minted
+# from the push App in `open-pull-request` (#962), so neither
+# `contents: write` nor `pull-requests: write` is granted.
 permissions:
   contents: read
 
@@ -53,6 +57,9 @@ jobs:
     name: Fast-track advisory-driven dependency patches
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      patched: ${{ steps.bump.outputs.patched }}
+      base: ${{ steps.bump.outputs.base }}
     env:
       # Security fixes bypass the routine 24h quarantine (#441): a
       # disclosed advisory means the currently-pinned version is the
@@ -66,8 +73,8 @@ jobs:
           ref: Develop
           # Do not persist a credential in `.git/config` (#678). This job
           # only runs trusted `Develop` code, so it is the secondary
-          # call-site, but it keeps the same shape as deno-outdated: the
-          # PAT is scoped to the push step alone.
+          # call-site, but it keeps the same shape as deno-outdated: no job
+          # that runs the update holds a credential that can write.
           persist-credentials: false
 
       - name: Verify Ubuntu advisory package floors
@@ -113,48 +120,107 @@ jobs:
             # reach yet (e.g. no fixed version published). Surface it via
             # the failing weekly audit rather than opening an empty PR.
             echo "No newer published version clears the advisory yet."
-            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            echo "patched=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          branch="security/deno-advisory-${GITHUB_RUN_ID}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
-          git add deno.json deno.lock
-          git commit -m "fix(security): fast-track advisory-driven dependency patch (#601)"
-          echo "pushed=true" >> "$GITHUB_OUTPUT"
-          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          git diff --stat deno.json deno.lock
+          echo "patched=true" >> "$GITHUB_OUTPUT"
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      # Separate, secret-bearing step (#678): the PAT lives only in this
-      # step's env, never in the checked-out workspace. NEAT-AI-core's shared
-      # `bot-push` action adds a commit to a branch that already exists; this
-      # step creates one, so it keeps its own push (NEAT-AI-core#1105). A refused
-      # push fails the job.
-      - name: Push the advisory branch
-        if: steps.bump.outputs.pushed == 'true'
-        env:
-          # A PAT push is a write-access event, so the daily security PR's
-          # checks run automatically instead of stalling (#651).
-          ACTIONS_PUSH: ${{ secrets.ACTIONS_PUSH }}
-          BRANCH: ${{ steps.bump.outputs.branch }}
+      - name: Upload the patched manifests
+        if: steps.bump.outputs.patched == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: deno-security-manifests
+          path: |
+            deno.json
+            deno.lock
+          if-no-files-found: error
+          retention-days: 1
+
+  # A fresh runner. It holds the App's key and runs nothing the update
+  # produced. NEAT-AI-core's shared `bot-push` action only adds a commit to a
+  # branch that already exists; this job creates one, so it keeps its own push
+  # (NEAT-AI-core#1105). A refused push fails the job.
+  open-pull-request:
+    name: Open the security-update pull request
+    needs: security-update
+    if: needs.security-update.outputs.patched == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the patched commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          # The commit the patch was made from, so a Develop that has moved on
+          # is not reverted.
+          ref: ${{ needs.security-update.outputs.base }}
+          persist-credentials: false
+
+      - name: Verify Ubuntu advisory package floors
+        id: ubuntu_security_floors
+        timeout-minutes: 4
+        shell: bash
+        run: bash .github/scripts/ensure-ubuntu-security-floors.sh
+
+      - name: Download the patched manifests
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: deno-security-manifests
+          path: .bump-artefact
+
+      - name: Copy the two manifests into place
         run: |
           set -euo pipefail
-          git config --unset-all core.hooksPath || true
-          rm -rf .git/hooks
-          git push \
-            "https://x-access-token:${ACTIONS_PUSH}@github.com/${GITHUB_REPOSITORY}.git" \
-            "HEAD:refs/heads/${BRANCH}"
+          # Copy exactly the two expected manifests out of the artefact.
+          # An allowlist, not an overlay: nothing else the artefact may
+          # contain can land in the workspace, least of all under `.git/`.
+          cp .bump-artefact/deno.json deno.json
+          cp .bump-artefact/deno.lock deno.lock
+          rm -rf .bump-artefact
 
-      - name: Open security-update PR
-        if: steps.bump.outputs.pushed == 'true'
-        env:
-          # Open the PR with the ACTIONS_PUSH PAT so its checks trigger
-          # automatically — a GITHUB_TOKEN-opened PR does not (#651).
-          GH_TOKEN: ${{ secrets.ACTIONS_PUSH }}
+      # Minted on each run for this repository alone; it expires within the hour
+      # and is revoked when the job ends. GitHub starts the pull request's checks
+      # for the App, which it does not do for GITHUB_TOKEN (#651). Without the
+      # App's secrets this step fails and nothing is pushed: there is no other
+      # credential to fall back to (#962).
+      - name: Mint the pull request token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ secrets.ACTIONS_PUSH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.ACTIONS_PUSH_APP_PRIVATE_KEY }}
+          repositories: NEAT-AI-Examples
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Explain a token that could not be minted
+        if: failure() && steps.app-token.outcome == 'failure'
         run: |
           set -euo pipefail
+          echo "::error title=Security update not raised::The step above says why. The pull request needs the push App with Contents and Pull requests (read and write) and its secrets ACTIONS_PUSH_APP_CLIENT_ID and ACTIONS_PUSH_APP_PRIVATE_KEY (README, 'Bot push credentials')."
+
+      - name: Push the advisory branch and open its pull request
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BRANCH: security/deno-advisory-${{ github.run_id }}
+          GIT_AUTHOR_NAME: "github-actions[bot]"
+          GIT_AUTHOR_EMAIL: "41898282+github-actions[bot]@users.noreply.github.com"
+          GIT_COMMITTER_NAME: "github-actions[bot]"
+          GIT_COMMITTER_EMAIL: "41898282+github-actions[bot]@users.noreply.github.com"
+        run: |
+          set -euo pipefail
+          git_c() { git -c core.hooksPath=/dev/null "$@"; }
+          git_c checkout -b "$BRANCH"
+          git_c add deno.json deno.lock
+          git_c commit -m "fix(security): fast-track advisory-driven dependency patch (#601)"
+          # Git asks gh for the token over a pipe, so it is never in git's
+          # arguments, on disk or in the log.
+          git_c -c credential.helper= \
+            -c credential.https://github.com.helper='!gh auth git-credential' \
+            push origin "HEAD:refs/heads/${BRANCH}"
           gh pr create \
             --base Develop \
-            --head "${{ steps.bump.outputs.branch }}" \
+            --head "$BRANCH" \
             --title "fix(security): advisory-driven dependency patch (#601)" \
             --body "Automated out-of-band security update. \`deno audit\` reported an advisory against a pinned dependency, so \`bump-deps.sh\` was run with \`VIBE_BUMP_QUARANTINE_HOURS=0\` to fast-track the patch past the routine 24h quarantine (#441). Review the \`deno.json\` / \`deno.lock\` diff and the audit output before merging. Closes the advisory raised by the scheduled \`Deno Audit\` workflow (#572)."

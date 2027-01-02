@@ -6,9 +6,9 @@
 # closes the poisoned-pipeline / secret-exfiltration path where a workflow
 # edit runs with privileged secrets the moment CI fires — before a human
 # necessarily notices the workflow diff. The workflows here reference
-# secrets beyond the default GITHUB_TOKEN: the write-capable ACTIONS_PUSH
-# PAT (deno-security-update.yml, deno-outdated.yml) and CODECOV_TOKEN
-# (quality.yml).
+# secrets beyond the default GITHUB_TOKEN: the push App's id and private key
+# (deno-security-update.yml, deno-outdated.yml, deno-pin-sync.yml) and
+# CODECOV_TOKEN (quality.yml).
 #
 # Owner teams MUST have write (push) access to this repository, otherwise
 # GitHub silently ignores the rule. @stSoftwareAU/developers is the

@@ -60,6 +60,12 @@ flowchart LR
     style M fill:#d4edda,stroke:#28a745,color:#333
 ```
 
+## 🔑 Bot push credentials
+
+No workflow pushes with a long-lived shared token: bots push only with a short-lived GitHub App
+token for this repository (see [Bot push credentials](README.md#bot-push-credentials)). The CI
+fast-lane above needs that App to push its bump. Without it, use the local procedure above.
+
 ## 🔗 Related documents
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) — contribution workflow and the quality gate.
