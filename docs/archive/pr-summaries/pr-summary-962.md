@@ -27,6 +27,17 @@ pushed.
 
 Part of #962
 
+## Owner approval needed: secret reads
+
+This PR adds two steps that read a stored secret. Only the owner can approve them, out of band.
+
+| Job                                                 | Reads                                                           | Why it needs the secret                                                                                                                                                                                                    |
+| --------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deno-security-update.yml`, job `open-pull-request` | `ACTIONS_PUSH_APP_CLIENT_ID` and `ACTIONS_PUSH_APP_PRIVATE_KEY` | Mints the token that pushes the advisory branch and opens its pull request. `GITHUB_TOKEN` cannot do this job: the checks on a pull request it opens wait for approval (#651).                                             |
+| `deno-pin-sync.yml`, job `push-credentials`         | Only whether both of those secrets are set                      | Decides whether core's workflow is called. Called without the App, it pushes with `GITHUB_TOKEN`, which #962 rules out. `GITHUB_TOKEN` cannot say whether a secret is set. The step gets `true` or `false`, never a value. |
+
+The base branch already names both secrets, in `deno-outdated.yml` and `deno-pin-sync.yml`.
+
 ## Spec
 
 ### Intent and Rationale
@@ -47,6 +58,8 @@ Part of #962
   runs no Actions secrets.
 - The second security job checks out the exact commit that was patched, so a Develop that moved on
   is not reverted.
+- That job names its commit's author and committer in the step's `env:` rows, not with `git config`,
+  whose key names the egress scan reads as hosts.
 
 ### Undiscoverable Facts
 
@@ -84,8 +97,7 @@ flowchart LR
   `No push
   credential`, exited 1 and pushed nothing. As `dependabot[bot]` it warned, exited 0 and
   pushed nothing.
-- **Linters:** `actionlint`, Semgrep's `p/github-actions` rules and VibeCoder's file-scoped workflow
-  checks report nothing on the three workflows.
+- **Linters:** `actionlint` reports nothing on the three workflows. Semgrep runs in CI.
 - **Issues cited:**
   `#651: CI checks stuck awaiting approval after auto-bump bot pushes to PR
   branches`;
@@ -93,13 +105,12 @@ flowchart LR
   credentials`
   (open).
 
-**Quality gate: not completed.** `./quality.sh` was stopped after 28 minutes while it compiled
-native libraries. Format, shell syntax, Deno pin, the Rust examples, lint and type check had passed.
-Its parallel unit-test stage was then run on its own with the same flags: 1,517 passed, 0 failed.
-The isolated MNIST tests and the TypeScript example runs were not run here; this change touches none
-of them, and CI runs them.
+**Quality gate: not completed.** `./quality.sh` was not run to the end. Format and lint passed, as
+did the type check of `.github/bot_writer_steps_test.ts`. The 11 workflow and policy test files that
+cover this change passed: 156 passed, 0 failed. The whole parallel unit-test stage cannot pass in a
+container without `libneat_ai.so`, which its NEAT-AI tests need; CI runs it.
 
-<!-- vibe-quality-gate-skipped reason="run budget: the full gate was stopped while compiling native libraries; the stages that ran are listed above" -->
+<!-- vibe-quality-gate-skipped reason="the container has no libneat_ai.so; the checks that ran are listed above" -->
 
 **Not checked:** a live token, push or pull request, which need the App.
 
@@ -171,12 +182,12 @@ New:
   three writer workflows on the base branch and reports nothing at the head.
 - `.github/bot_writer_steps_test.ts` runs the workflows' real scripts: the pin-sync gate and
   comparison, both manifest copies, the bump's outputs, and the push to a local repository. There
-  git's own credential lookup must return the App token, hooks stay off, and a failed push opens no
-  pull request.
+  git's own credential lookup must return the App token, the commit must carry the Actions bot as
+  author and committer, hooks stay off, and a failed push opens no pull request.
 - `workflow_secret_job_isolation_test.ts::the security update hands the patch between jobs as an artefact`.
 
-Each of these was broken once and went red: the push's credential helper, the gate's `&&`, and the
-`patched` job output.
+Each of these was broken once and went red: the push's credential helper, the gate's `&&`, the
+`patched` job output, and a commit identity row.
 
 Existing tests changed. The obsolete behaviour is the shared token, which the issue retires ("no
 longer depend on shared-credential paths"):

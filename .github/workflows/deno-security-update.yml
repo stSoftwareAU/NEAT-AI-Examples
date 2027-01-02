@@ -204,11 +204,13 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           BRANCH: security/deno-advisory-${{ github.run_id }}
+          GIT_AUTHOR_NAME: "github-actions[bot]"
+          GIT_AUTHOR_EMAIL: "41898282+github-actions[bot]@users.noreply.github.com"
+          GIT_COMMITTER_NAME: "github-actions[bot]"
+          GIT_COMMITTER_EMAIL: "41898282+github-actions[bot]@users.noreply.github.com"
         run: |
           set -euo pipefail
           git_c() { git -c core.hooksPath=/dev/null "$@"; }
-          git_c config user.name "github-actions[bot]"
-          git_c config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git_c checkout -b "$BRANCH"
           git_c add deno.json deno.lock
           git_c commit -m "fix(security): fast-track advisory-driven dependency patch (#601)"

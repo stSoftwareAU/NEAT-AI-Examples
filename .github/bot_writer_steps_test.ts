@@ -250,7 +250,12 @@ exec "${GIT}" \${options[@]+"\${options[@]}"} "$@"`,
     const base = await ok("git rev-parse HEAD", work);
     await prepare(work, dir);
     const branch = "security/deno-advisory-42";
-    const result = await bash(raise.run, work, { GH_TOKEN: TOKEN, BRANCH: branch }, `${dir}/bin`);
+    // The step's literal `env:` rows, as the runner would set them.
+    const literal = Object.fromEntries(
+      Object.entries(raise.env as Env).filter(([, value]) => !value.includes("${{")),
+    );
+    const env = { ...literal, GH_TOKEN: TOKEN, BRANCH: branch };
+    const result = await bash(raise.run, work, env, `${dir}/bin`);
     const recorded = (name: string) => {
       try {
         return Deno.readTextFileSync(`${dir}/${name}`);
@@ -266,6 +271,7 @@ exec "${GIT}" \${options[@]+"\${options[@]}"} "$@"`,
       return [
         await ok(`${git} log --format=%P "${base}..${branch}"`, dir),
         await ok(`${git} diff --name-only "${base}" "${branch}"`, dir),
+        await ok(`${git} log --format='%an <%ae>, %cn <%ce>' "${base}..${branch}"`, dir),
       ];
     };
     await check({ ...result, base, branch, call, credential, pushed });
@@ -274,8 +280,10 @@ exec "${GIT}" \${options[@]+"\${options[@]}"} "$@"`,
 
 async function assertRaised(push: Push): Promise<void> {
   assertEquals(push.code, 0, push.output);
-  // One new commit, its parent the base, holding the two manifests alone.
-  assertEquals(await push.pushed(), [push.base, "deno.json\ndeno.lock"]);
+  // One new commit by the Actions bot, its parent the base, holding the two
+  // manifests alone.
+  const bot = "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>";
+  assertEquals(await push.pushed(), [push.base, "deno.json\ndeno.lock", `${bot}, ${bot}`]);
   assertExists(push.call, "gh pr create was not called");
   assert(push.call.includes(`--base\nDevelop\n--head\n${push.branch}\n`), push.call);
   assert(push.call.startsWith(`GH_TOKEN=${TOKEN}\n`), push.call);
