@@ -114,8 +114,10 @@ of them, and CI runs them.
 - **partial** — minimum job rights — evidence: `deno_workflow_permission_scope_test.ts` and
   `.github/workflow_credential_policy.ts` — reviewer: met — reason: blocked:
   stSoftwareAU/NEAT-AI-core#1161 — the job that calls core's pin sync must still grant
-  `contents: write`, because the pinned core workflow asks for it; the reviewer accepted this as the
-  least GitHub allows, but it can drop to read once that issue ships
+  `contents: write`, because core's workflow asks for it at the pinned commit and on `Develop`; the
+  reviewer accepted this as the least GitHub allows. The fix, stSoftwareAU/NEAT-AI-core#1170, asks
+  only for `contents: read` but is open and waiting for an owner. Once it is merged, move the pin
+  past it and lower this grant to `read`
 - **met** — successful scoped credential handling — evidence:
   `.github/bot_writer_steps_test.ts::the security update pushes only the manifests and opens its pull request`
   — reviewer: met
