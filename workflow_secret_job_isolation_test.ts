@@ -6,15 +6,15 @@ import { isBotPush } from "./.github/workflow_test_utils.ts";
  * Verify no workflow job both executes pull-request-authored code and holds a
  * repository secret (Issue #747).
  *
- * Root cause: Issue #678 closed the direct path — the org `ACTIONS_PUSH` PAT
- * is no longer persisted into `.git/config` while PR code runs — but one
+ * Root cause: Issue #678 closed the direct path — no push credential is
+ * persisted into `.git/config` while PR code runs — but one
  * step-boundary-crossing primitive survived. Anything an earlier step appends
  * to `$GITHUB_PATH` (or `$GITHUB_ENV`) is applied to *every subsequent step in
  * the same job*, and neither file is on the runner's blocked list. PR code
  * could therefore prepend a directory holding a shim named `git` (auto-bump)
  * or `node` (the `node20` Codecov action), and that shim would execute inside
- * the later, secret-bearing step with `ACTIONS_PUSH` / `CODECOV_TOKEN` in its
- * own process environment.
+ * the later, secret-bearing step with its credential (the push App's key, or
+ * `CODECOV_TOKEN`) in its own process environment.
  *
  * The fix breaks the shared-job boundary rather than patching the same job: a
  * fresh job gets a fresh runner environment, so neither `$GITHUB_PATH` nor
@@ -26,6 +26,7 @@ import { isBotPush } from "./.github/workflow_test_utils.ts";
  */
 
 const OUTDATED_PATH = ".github/workflows/deno-outdated.yml";
+const SECURITY_PATH = ".github/workflows/deno-security-update.yml";
 const QUALITY_PATH = ".github/workflows/quality.yml";
 
 // deno-lint-ignore no-explicit-any
@@ -62,7 +63,9 @@ const WORKSPACE_CODE_MARKERS = [
 function runsPullRequestCode(step: Step): boolean {
   // A local `./…` composite action is loaded from the PR head checkout.
   if (typeof step.uses === "string" && step.uses.startsWith("./")) return true;
-  const run = String(step.run ?? "");
+  // A file named in a message or a PR body is not run. Only a literal that can
+  // expand nothing is dropped.
+  const run = String(step.run ?? "").replace(/(\becho |--body )"(?:[^"$`\\]|\\.)*"/g, '$1""');
   return WORKSPACE_CODE_MARKERS.some((marker) => run.includes(marker));
 }
 
@@ -79,7 +82,7 @@ function namesOf(steps: Step[]): string[] {
   return steps.map((s) => String(s.name ?? s.uses ?? "<unnamed>"));
 }
 
-for (const path of [OUTDATED_PATH, QUALITY_PATH]) {
+for (const path of [OUTDATED_PATH, SECURITY_PATH, QUALITY_PATH]) {
   Deno.test(`${path}: no job runs PR code and a secret-bearing step together`, () => {
     for (const [id, job] of jobsOf(path)) {
       const steps = stepsOf(job);
@@ -105,11 +108,11 @@ Deno.test("deno-outdated pushes from a job that never runs PR code", () => {
   assertEquals(
     stepsOf(pushJob).filter(runsPullRequestCode).map((s) => String(s.name ?? s.uses)),
     [],
-    `The PAT-bearing job "${pushId}" must not execute any pull-request-authored code`,
+    `The secret-bearing job "${pushId}" must not execute any pull-request-authored code`,
   );
   assert(
     stepsOf(pushJob).some((s) => referencesSecret(s)),
-    "The push job must still authenticate with the org ACTIONS_PUSH PAT (#651)",
+    "The push job must still authenticate with the push App (#651, #962)",
   );
 });
 
@@ -180,7 +183,7 @@ Deno.test("quality uploads coverage from a job that never runs the PR test suite
 });
 
 Deno.test("every secret-bearing checkout keeps credentials out of the workspace", () => {
-  for (const path of [OUTDATED_PATH, QUALITY_PATH]) {
+  for (const path of [OUTDATED_PATH, SECURITY_PATH, QUALITY_PATH]) {
     for (const [id, job] of jobsOf(path)) {
       const steps = stepsOf(job);
       if (!steps.some(referencesSecret)) continue;

@@ -6,9 +6,8 @@ import { parse } from "@std/yaml";
  * read-only scopes (Issue #679).
  *
  * Root cause: both workflows declared write scopes that no step ever
- * exercises. Every write in these jobs rides the org `ACTIONS_PUSH` PAT by
- * design (#651) — the push authenticates via a PAT-bearing remote URL and
- * `gh pr create` runs with `GH_TOKEN: secrets.ACTIONS_PUSH`. An unused
+ * exercises. Every write in these jobs uses a token minted from the push App
+ * (#651, #962), by `bot-push` or by the security update's own step. An unused
  * `contents: write` / `pull-requests: write` grant widens the blast radius
  * of any compromised step (in `deno-outdated.yml` the job runs PR-authored
  * `bump-deps.sh`) for zero functional benefit.
@@ -49,7 +48,7 @@ Deno.test("deno-outdated grants GITHUB_TOKEN read-only contents", () => {
   assertEquals(
     perms.contents,
     "read",
-    "The bump commit is pushed with the ACTIONS_PUSH PAT, so GITHUB_TOKEN needs read only",
+    "The bump commit is pushed with the App's token, so GITHUB_TOKEN needs read only",
   );
 });
 
@@ -70,7 +69,7 @@ Deno.test("deno-security-update grants GITHUB_TOKEN read-only contents", () => {
   assertEquals(
     perms.contents,
     "read",
-    "The advisory branch is pushed with the ACTIONS_PUSH PAT, so GITHUB_TOKEN needs read only",
+    "The advisory branch is pushed with the App's token, so GITHUB_TOKEN needs read only",
   );
 });
 
@@ -78,7 +77,7 @@ Deno.test("deno-security-update no longer requests pull-requests: write", () => 
   const perms = readWorkflow(SECURITY_PATH).permissions as Record<string, string>;
   assert(
     !("pull-requests" in perms),
-    "gh pr create authenticates with GH_TOKEN: secrets.ACTIONS_PUSH, so the grant is unused",
+    "gh pr create authenticates with the App's token, so the grant is unused",
   );
   const writes = Object.entries(perms).filter(([, v]) => v === "write");
   assertEquals(writes, [], `No write scope may be granted: ${JSON.stringify(writes)}`);
@@ -92,7 +91,7 @@ Deno.test("no step in either workflow uses GITHUB_TOKEN for a write", () => {
       const run = String(step.run ?? "");
       assert(
         !run.includes("git push") && !run.includes("gh pr create"),
-        `${path}: writes must ride the ACTIONS_PUSH PAT, found GITHUB_TOKEN in: ${step.name}`,
+        `${path}: writes must use the App's token, found GITHUB_TOKEN in: ${step.name}`,
       );
     }
   }

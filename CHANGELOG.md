@@ -177,6 +177,9 @@ full rationale is one click away.
 
 ### Security
 
+- Bots push only with a short-lived GitHub App token for this repository. The shared `ACTIONS_PUSH`
+  token and the `GITHUB_TOKEN` fallback are gone, so without the App a run that has something to
+  push fails (#962).
 - **CodeQL scans PRs into milestone branches (NEAT-AI-Discovery#2651).** `codeql.yml` ran only on
   PRs into `Develop`, so a milestone's sub-issue PRs were first scanned at the rollup. Its filter
   now includes `milestone/*`. (#936)

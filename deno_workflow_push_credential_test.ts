@@ -3,15 +3,14 @@ import { parse } from "@std/yaml";
 import { isBotPush } from "./.github/workflow_test_utils.ts";
 
 /**
- * Verify the auto-bump and security-update workflows push to PR branches
- * with the org `ACTIONS_PUSH` PAT rather than `GITHUB_TOKEN` (Issue #651).
+ * Verify the auto-bump and security-update workflows write with the push App's
+ * token rather than `GITHUB_TOKEN` (Issues #651, #962).
  *
- * Root cause: a `GITHUB_TOKEN` push is attributed to `github-actions[bot]`,
- * which has no write access, so GitHub holds the resulting `pull_request`
- * check runs in `action_required` state until a maintainer clicks
- * "Approve and run". Pushing with a write-access PAT makes the
- * `synchronize` runs start automatically, matching the other stSoftwareAU
- * repos.
+ * Root cause of #651: a `GITHUB_TOKEN` push is attributed to
+ * `github-actions[bot]`, which has no write access, so GitHub holds the
+ * resulting `pull_request` check runs in `action_required` state until a
+ * maintainer clicks "Approve and run". An App push starts the `synchronize`
+ * runs automatically.
  *
  * These are "what" tests — the workflow YAML is the deliverable, so they
  * parse it and assert on its structure rather than grepping source text.
@@ -34,26 +33,21 @@ function allSteps(wf: any): any[] {
 }
 
 // deno-lint-ignore no-explicit-any
-function stepByRun(steps: any[], needle: string): any {
-  return steps.find((s) => typeof s.run === "string" && s.run.includes(needle));
-}
-
-// deno-lint-ignore no-explicit-any
 function stepByName(steps: any[], needle: string): any {
   return steps.find((s) => typeof s.name === "string" && s.name.includes(needle));
 }
 
-// Issue #678 narrowed where the PAT lives: it is no longer handed to
-// `actions/checkout` (which would persist it in the workspace while
-// PR-authored `bump-deps.sh` runs) but supplied to the push step alone.
-// The #651 guarantee is unchanged — the push is still a PAT push, never a
-// GITHUB_TOKEN one — so this test now asserts it on the push step.
-Deno.test("deno-outdated pushes the bump commit with the ACTIONS_PUSH PAT", () => {
+// Issue #678 keeps the credential out of `actions/checkout`; #962 replaced the
+// PAT with a token `bot-push` mints from the push App. The #651 guarantee is
+// unchanged: the push is never a GITHUB_TOKEN one.
+Deno.test("deno-outdated pushes the bump commit with the push App", () => {
   const wf = readWorkflow(OUTDATED_PATH);
   const steps = allSteps(wf);
   const push = steps.find(isBotPush);
   assert(push, "Expected a step that pushes the bump commit");
-  assertEquals(push.with["push-pat"], "${{ secrets.ACTIONS_PUSH }}");
+  assertEquals(push.with["app-client-id"], "${{ secrets.ACTIONS_PUSH_APP_CLIENT_ID }}");
+  assertEquals(push.with["app-private-key"], "${{ secrets.ACTIONS_PUSH_APP_PRIVATE_KEY }}");
+  assertEquals(push.with["push-pat"], undefined, "No long-lived PAT may back up the App (#962)");
   assertEquals(
     push.with["allow-github-token"],
     "false",
@@ -67,12 +61,12 @@ Deno.test("deno-outdated drops the unreliable re-dispatch workaround", () => {
   assertEquals(
     stepByName(steps, "Re-dispatch required checks"),
     undefined,
-    "The workflow_dispatch re-dispatch step must be removed — a PAT push triggers checks directly",
+    "The workflow_dispatch re-dispatch step must be removed — an App push triggers checks directly",
   );
 });
 
 // Issue #679 narrowed the GITHUB_TOKEN grant further. The #651 push moved
-// entirely onto the ACTIONS_PUSH PAT, so `contents: write` was never
+// off GITHUB_TOKEN, so `contents: write` was never
 // exercised by any step and is now `contents: read`. The original intent of
 // this test — no `actions: write` after the re-dispatch step was removed —
 // is unchanged; the contents assertion tracks the least-privilege grant.
@@ -83,7 +77,7 @@ Deno.test("deno-outdated no longer requests actions: write", () => {
   assertEquals(
     perms.contents,
     "read",
-    "The bump commit is pushed with the PAT, so GITHUB_TOKEN needs read only (#679)",
+    "The bump commit is pushed with the App's token, so GITHUB_TOKEN needs read only (#679)",
   );
   assert(
     !("actions" in perms),
@@ -100,34 +94,28 @@ Deno.test("deno-outdated keeps the same-repo fork guard", () => {
   );
 });
 
-// See the #678 note above — the PAT moved from checkout to the push step.
-Deno.test("deno-security-update pushes the advisory branch with the ACTIONS_PUSH PAT", () => {
-  const wf = readWorkflow(SECURITY_PATH);
-  const steps = wf.jobs["security-update"].steps;
-  const push = stepByRun(steps, "git push");
-  assert(push, "Expected a step that pushes the advisory branch");
-  const token = JSON.stringify(push.env ?? {}) + String(push.run);
-  assert(
-    token.includes("ACTIONS_PUSH"),
-    `Expected the push to use the ACTIONS_PUSH PAT, got: ${token}`,
+// The advisory branch and its PR are raised by one step of `open-pull-request`.
+function raiseStep() {
+  const step = stepByName(
+    readWorkflow(SECURITY_PATH).jobs["open-pull-request"].steps,
+    "Push the advisory branch and open its pull request",
   );
+  assert(step, "Expected the step that pushes the branch and opens the PR");
+  return step;
+}
+
+Deno.test("deno-security-update pushes the advisory branch with the App token", () => {
+  const push = raiseStep();
+  assertEquals(push.env.GH_TOKEN, "${{ steps.app-token.outputs.token }}");
+  assert(/\bpush origin\b/.test(push.run), "Expected the step to push the advisory branch");
   assert(
-    !token.includes("GITHUB_TOKEN"),
+    !(JSON.stringify(push.env) + push.run).includes("GITHUB_TOKEN"),
     "The push must not use GITHUB_TOKEN — the advisory branch push must trigger checks",
   );
 });
 
-Deno.test("deno-security-update opens its PR with the ACTIONS_PUSH PAT", () => {
-  const wf = readWorkflow(SECURITY_PATH);
-  const prStep = stepByName(wf.jobs["security-update"].steps, "Open security-update PR");
-  assert(prStep, "Expected the Open security-update PR step");
-  const ghToken = String(prStep.env.GH_TOKEN);
-  assert(
-    ghToken.includes("ACTIONS_PUSH"),
-    `Expected gh pr create to authenticate with ACTIONS_PUSH, got: ${ghToken}`,
-  );
-  assert(
-    !ghToken.includes("GITHUB_TOKEN"),
-    "A GITHUB_TOKEN-opened PR does not trigger its own checks",
-  );
+Deno.test("deno-security-update opens its PR with the App token", () => {
+  const prStep = raiseStep();
+  assert(prStep.run.includes("gh pr create"), "Expected the step to open the PR");
+  assertEquals(prStep.env.GH_TOKEN, "${{ steps.app-token.outputs.token }}");
 });
