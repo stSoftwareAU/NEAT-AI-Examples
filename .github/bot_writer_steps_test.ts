@@ -7,6 +7,10 @@ import { loadWorkflow, type Workflow } from "./workflow_test_utils.ts";
 const APP_SECRETS = ["ACTIONS_PUSH_APP_CLIENT_ID", "ACTIONS_PUSH_APP_PRIVATE_KEY"];
 const CORE_FILES = [".deno-version", "scripts/check-deno-pin.sh"];
 const TOKEN = "test-app-token-value";
+/** The git on PATH, found once, for the wrapper that stands in front of it. */
+const GIT = new TextDecoder().decode(
+  new Deno.Command("bash", { args: ["-c", "command -v git"] }).outputSync().stdout,
+).trim();
 
 type Env = Record<string, string>;
 
@@ -82,6 +86,11 @@ Deno.test("pin sync reports whether the push App's secrets are set", async () =>
       assertEquals(Deno.readTextFileSync(output), `available=${available}\n`);
     }
   });
+});
+
+Deno.test("pin sync compares the copies only when the App is unavailable", async () => {
+  const later = (await steps("deno-pin-sync.yml", "push-credentials")).slice(1);
+  assertEquals(later.map((s) => s.if), Array(2).fill("steps.app.outputs.available != 'true'"));
 });
 
 /**
@@ -179,6 +188,8 @@ interface Push extends Result {
   branch: string;
   /** The stub `gh pr create` call, if one was made. */
   call: string | undefined;
+  /** What git's credential helpers answered for github.com as it pushed. */
+  credential: string;
   /** The one-line log and file list of the pushed branch. */
   pushed: () => Promise<string[]>;
 }
@@ -199,22 +210,57 @@ async function pushAdvisory(
     for (const file of ["deno.json", "deno.lock", "other.txt"]) {
       Deno.writeTextFileSync(`${work}/${file}`, "after\n");
     }
+    // `auth git-credential get` answers as the real one does (observed; cli/cli
+    // pkg/cmd/auth/gitcredential/helper.go).
     stub(
       `${dir}/bin`,
       "gh",
-      `[[ "$1 $2" == "pr create" ]] || exit 0
-printf '%s\\n' "GH_TOKEN=$GH_TOKEN" "$@" >"${dir}/call"`,
+      `if [[ "$*" == "auth git-credential get" ]]; then
+  cat >/dev/null
+  printf 'protocol=https\\nhost=github.com\\nusername=x-access-token\\npassword=%s\\n' "$GH_TOKEN"
+elif [[ "$1 $2" == "pr create" ]]; then
+  printf '%s\\n' "GH_TOKEN=$GH_TOKEN" "$@" >"${dir}/call"
+else
+  echo "stub gh: unexpected call: $*" >&2
+  exit 1
+fi`,
+    );
+    // The push goes to a local remote, which asks for no credential, so the
+    // wrapper asks for github.com's with the push's own options first.
+    stub(
+      `${dir}/bin`,
+      "git",
+      `options=()
+while [[ "\${1-}" == -* ]]; do
+  if [[ "$1" == "-c" || "$1" == "-C" ]]; then
+    options+=("$1" "$2")
+    shift 2
+  else
+    options+=("$1")
+    shift
+  fi
+done
+if [[ "\${1-}" == "push" ]]; then
+  printf 'protocol=https\\nhost=github.com\\n\\n' |
+    GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=false "${GIT}" \${options[@]+"\${options[@]}"} \\
+      credential fill >"${dir}/credential" 2>&1
+fi
+exec "${GIT}" \${options[@]+"\${options[@]}"} "$@"`,
     );
     const base = await ok("git rev-parse HEAD", work);
     await prepare(work, dir);
     const branch = "security/deno-advisory-42";
     const result = await bash(raise.run, work, { GH_TOKEN: TOKEN, BRANCH: branch }, `${dir}/bin`);
-    let call: string | undefined;
-    try {
-      call = Deno.readTextFileSync(`${dir}/call`);
-    } catch (error) {
-      if (!(error instanceof Deno.errors.NotFound)) throw error;
-    }
+    const recorded = (name: string) => {
+      try {
+        return Deno.readTextFileSync(`${dir}/${name}`);
+      } catch (error) {
+        if (!(error instanceof Deno.errors.NotFound)) throw error;
+        return undefined;
+      }
+    };
+    const call = recorded("call");
+    const credential = recorded("credential") ?? "";
     const pushed = async () => {
       const git = `git --git-dir="${origin}"`;
       return [
@@ -222,7 +268,7 @@ printf '%s\\n' "GH_TOKEN=$GH_TOKEN" "$@" >"${dir}/call"`,
         await ok(`${git} diff --name-only "${base}" "${branch}"`, dir),
       ];
     };
-    await check({ ...result, base, branch, call, pushed });
+    await check({ ...result, base, branch, call, credential, pushed });
   });
 }
 
@@ -234,6 +280,9 @@ async function assertRaised(push: Push): Promise<void> {
   assert(push.call.includes(`--base\nDevelop\n--head\n${push.branch}\n`), push.call);
   assert(push.call.startsWith(`GH_TOKEN=${TOKEN}\n`), push.call);
   assert(!push.output.includes(TOKEN), push.output);
+  const answer = push.credential.split("\n");
+  assert(answer.includes("username=x-access-token"), push.credential);
+  assert(answer.includes(`password=${TOKEN}`), push.credential);
 }
 
 Deno.test("the security update pushes only the manifests and opens its pull request", async () => {
@@ -281,6 +330,28 @@ Deno.test("the security update reports whether bump-deps.sh changed a manifest",
     });
   }
 });
+
+for (const [file, job] of [[SECURITY, "open-pull-request"], ["deno-outdated.yml", "push-bump"]]) {
+  Deno.test(`${file} takes only the two manifests out of the artefact`, async () => {
+    const copy = await step(file, job, "Copy the two manifests into place");
+    await inTempDir(async (dir) => {
+      const work = await makeRepository(dir);
+      const artefact = `${work}/.bump-artefact`;
+      stub(`${artefact}/.git/hooks`, "pre-commit", "exit 1");
+      for (const name of ["deno.json", "deno.lock", "other.txt"]) {
+        Deno.writeTextFileSync(`${artefact}/${name}`, "after\n");
+      }
+      const result = await bash(copy.run, work);
+      assertEquals(result.code, 0, result.output);
+      // Untracked files are listed too, so the artefact directory must be gone.
+      assertEquals(
+        await ok("git status --porcelain --untracked-files=all", work),
+        "M deno.json\n M deno.lock",
+      );
+      await ok("test ! -e .bump-artefact && test ! -e .git/hooks/pre-commit", work);
+    });
+  });
+}
 
 /** [workflow, job, writer step id, explain step name] */
 const EXPLAINED: Array<[string, string, string, string]> = [

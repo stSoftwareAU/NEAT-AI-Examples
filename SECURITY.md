@@ -62,9 +62,9 @@ flowchart LR
 
 ## 🔑 Bot push credentials
 
-No workflow uses a long-lived shared token: bots push only with a short-lived GitHub App token for
-this repository (see [Bot push credentials](README.md#bot-push-credentials)). The CI fast-lane above
-needs that App to push its bump. Without it, use the local procedure above.
+No workflow pushes with a long-lived shared token: bots push only with a short-lived GitHub App
+token for this repository (see [Bot push credentials](README.md#bot-push-credentials)). The CI
+fast-lane above needs that App to push its bump. Without it, use the local procedure above.
 
 ## 🔗 Related documents
 

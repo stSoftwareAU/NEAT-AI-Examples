@@ -147,6 +147,36 @@ Deno.test("deno-outdated hands the bump between jobs as an artefact", () => {
   );
 });
 
+Deno.test("the security update hands the patch between jobs as an artefact", () => {
+  const jobs = jobsOf(SECURITY_PATH);
+  const bumpJob = jobs.find(([, job]) =>
+    stepsOf(job).some((s) => String(s.run ?? "").includes("bump-deps.sh"))
+  );
+  assert(bumpJob, "Expected a job that runs bump-deps.sh");
+  const raiseJob = jobs.find(([, job]) =>
+    stepsOf(job).some((s) => String(s.uses ?? "").startsWith("actions/create-github-app-token@"))
+  );
+  assert(raiseJob, "Expected a job that mints the pull request token");
+  const [bumpId, bump] = bumpJob;
+  const [raiseId, raise] = raiseJob;
+  assert(bumpId !== raiseId, "The patch and the pull request must be made in separate jobs");
+  assert([raise.needs ?? []].flat().includes(bumpId), `"${raiseId}" must need "${bumpId}"`);
+  assertEquals(raise.if, "needs.security-update.outputs.patched == 'true'");
+  assertEquals(bump.outputs, {
+    patched: "${{ steps.bump.outputs.patched }}",
+    base: "${{ steps.bump.outputs.base }}",
+  });
+  const using = (job: Job, action: string) =>
+    stepsOf(job).find((s) => String(s.uses ?? "").startsWith(`actions/${action}@`));
+  const upload = using(bump, "upload-artifact");
+  const download = using(raise, "download-artifact");
+  assert(upload && download, "Expected the manifests to be uploaded and downloaded");
+  assertEquals(upload.if, "steps.bump.outputs.patched == 'true'");
+  assertEquals(String(upload.with.path).trim().split(/\s+/), ["deno.json", "deno.lock"]);
+  assertEquals(download.with.name, upload.with.name);
+  assertEquals(using(raise, "checkout")?.with?.ref, "${{ needs.security-update.outputs.base }}");
+});
+
 Deno.test("quality uploads coverage from a job that never runs the PR test suite", () => {
   const jobs = jobsOf(QUALITY_PATH);
   const codecovJobs = jobs.filter(([, job]) =>

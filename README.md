@@ -806,7 +806,7 @@ flowchart LR
 
     subgraph SU["deno-security-update.yml"]
         AU["security-update<br/>audits and runs bump-deps.sh<br/>no secrets"]
-        AU -->|artefact: deno.json + deno.lock| OP["open-pull-request<br/>checkout only, runs no repository scripts<br/>push App secrets"]
+        AU -->|artefact: deno.json + deno.lock| OP["open-pull-request<br/>checkout only, runs nothing the update produced<br/>push App secrets"]
     end
 
     subgraph QC["quality.yml"]
@@ -834,11 +834,11 @@ something to push mints a short-lived GitHub App token for this repository only,
 `ACTIONS_PUSH_APP_CLIENT_ID` and `ACTIONS_PUSH_APP_PRIVATE_KEY` secrets. The token expires within an
 hour and is revoked when the job ends. Each run mints its own, so nothing needs renewing by hand.
 
-| Workflow                                                                 | What it writes                                    | Token permissions                  | With no App                                                                                  |
-| ------------------------------------------------------------------------ | ------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------- |
-| [`deno-outdated.yml`](.github/workflows/deno-outdated.yml)               | The dependency bump, onto the pull request branch | `contents: write`                  | `push-bump` fails when a bump needs pushing; the required `auto-bump` check still reports    |
-| [`deno-security-update.yml`](.github/workflows/deno-security-update.yml) | A `security/` branch and its pull request         | `contents`, `pull-requests`: write | `open-pull-request` fails when there is a patch; nothing is pushed                           |
-| [`deno-pin-sync.yml`](.github/workflows/deno-pin-sync.yml)               | The Deno pin files, onto the pull request branch  | `contents: write`                  | Fails only when a pin file is stale (a run Dependabot started only warns); nothing is pushed |
+| Workflow                                                                 | What it writes                                    | Token permissions                  | With no App                                                                                   |
+| ------------------------------------------------------------------------ | ------------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------- |
+| [`deno-outdated.yml`](.github/workflows/deno-outdated.yml)               | The dependency bump, onto the pull request branch | `contents: write`                  | `push-bump` fails when a bump needs pushing; the required `auto-bump` check still reports     |
+| [`deno-security-update.yml`](.github/workflows/deno-security-update.yml) | A `security/` branch and its pull request         | `contents`, `pull-requests`: write | `open-pull-request` fails when there is a patch; nothing is pushed                            |
+| [`deno-pin-sync.yml`](.github/workflows/deno-pin-sync.yml)               | The Deno pin files, onto the pull request branch  | `contents: write`                  | Fails on a stale pin file (Dependabot runs only warn) or one it cannot read from NEAT-AI-core |
 
 Without the App, `deno-pin-sync.yml` does not call NEAT-AI-core's reusable sync. It compares
 `.deno-version` and `scripts/check-deno-pin.sh` with NEAT-AI-core `Develop` itself. If one is stale,
@@ -854,7 +854,7 @@ flowchart LR
     NEED{Something to push?} -->|no| DONE[Nothing minted]
     NEED -->|yes| SET{App secrets set?}
     SET -->|yes| MINT[Mint a token for<br/>this repository] --> PUSH[Push] --> CHECKS[Checks start]
-    SET -->|no| FAIL[Job fails<br/>nothing pushed]
+    SET -->|no| FAIL[Nothing pushed<br/>job fails, except a Dependabot<br/>pin sync, which only warns]
 
     style DONE fill:#7f8c8d,stroke:#333,color:#fff
     style MINT fill:#3498db,stroke:#333,color:#fff

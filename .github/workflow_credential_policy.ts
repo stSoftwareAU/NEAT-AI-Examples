@@ -2,7 +2,16 @@
 //
 // Routine writes use only a short-lived token minted from the push App for this
 // repository. `credentialFindings` reads a parsed workflow or composite action
-// and names every place that breaks that, job and step included.
+// and names every place that breaks that, job and step included. The rules:
+//
+//  1. Only the allowed secrets are read, each by name.
+//  2. No job passes `secrets: inherit`.
+//  3. A `bot-push` uses the push App, with no PAT or GITHUB_TOKEN fallback.
+//  4. A minted App token is narrowed to this repository and its permissions.
+//  5. `GITHUB_TOKEN` is not granted a write.
+//  6. NEAT-AI-core's pin sync is called only when the push App is available.
+//  7. A `run:` that pushes or opens a pull request uses a minted token.
+//  8. No job names an environment.
 
 import { isBotPush, type Workflow } from "./workflow_test_utils.ts";
 
@@ -16,6 +25,8 @@ const ALLOWED_SECRETS = [
 
 const CLIENT_ID = "${{ secrets.ACTIONS_PUSH_APP_CLIENT_ID }}";
 const PRIVATE_KEY = "${{ secrets.ACTIONS_PUSH_APP_PRIVATE_KEY }}";
+const BOTH_SECRETS_SET = "${{ secrets.ACTIONS_PUSH_APP_CLIENT_ID != '' && " +
+  "secrets.ACTIONS_PUSH_APP_PRIVATE_KEY != '' }}";
 const APP_TOKEN_ACTION = "actions/create-github-app-token@";
 const PIN_SYNC_WORKFLOW = "stSoftwareAU/NEAT-AI-core/.github/workflows/deno-pin-sync.yml@";
 const REPOSITORY = "NEAT-AI-Examples";
@@ -223,20 +234,38 @@ const SHELL_PREFIXES = new Set([
   ..."if while until then else elif do ! { time command exec env".split(" "),
 ]);
 
-/** Does this command push, or open a pull request? */
+/** The options of each program whose value is the next word. */
+const TIMEOUT_VALUE_OPTIONS = ["-k", "--kill-after", "-s", "--signal"];
+const GH_VALUE_OPTIONS = ["-R", "--repo"];
+const GIT_VALUE_OPTIONS = ["-c", "-C", "--git-dir", "--work-tree", "--namespace"];
+
+/** The index, from `i`, of the first word that is no option or option's value. */
+function skipOptions(words: string[], i: number, takesValue: string[]): number {
+  while (i < words.length && words[i].startsWith("-")) i += takesValue.includes(words[i]) ? 2 : 1;
+  return i;
+}
+
+/**
+ * Does this command push, or open a pull request? A command hidden in
+ * `bash -c "…"` or in a called script is not seen; rule 5, which grants
+ * `GITHUB_TOKEN` no write, covers that.
+ */
 function isWriteCommand(words: string[]): boolean {
   let i = 0;
-  while (
-    i < words.length && (SHELL_PREFIXES.has(words[i]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]))
-  ) i++;
-  const program = words[i]?.split("/").at(-1);
-  if (program === "gh") return words[i + 1] === "pr" && words[i + 2] === "create";
-  if (program !== "git" && program !== "git_c") return false;
-  // Skip git's own options to reach the subcommand.
-  for (i++; i < words.length && words[i].startsWith("-"); i++) {
-    if (words[i] === "-c" || words[i] === "-C") i++;
+  while (i < words.length) {
+    if (SHELL_PREFIXES.has(words[i]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i])) i++;
+    // `timeout` takes its options, then a duration, then the command.
+    else if (words[i] === "timeout") i = skipOptions(words, i + 1, TIMEOUT_VALUE_OPTIONS) + 1;
+    else break;
   }
-  return words[i] === "push";
+  const program = words[i]?.split("/").at(-1);
+  if (program === "gh") {
+    const group = skipOptions(words, i + 1, GH_VALUE_OPTIONS);
+    const verb = skipOptions(words, group + 1, GH_VALUE_OPTIONS);
+    return words[group] === "pr" && words[verb] === "create";
+  }
+  if (program !== "git" && program !== "git_c") return false;
+  return words[skipOptions(words, i + 1, GIT_VALUE_OPTIONS)] === "push";
 }
 
 /** Rule 7: a `run:` that writes must use a token minted earlier in its job. */
@@ -275,14 +304,30 @@ function permissionFindings(permissions: unknown): string[] {
     .map((scope) => `grants GITHUB_TOKEN ${scope}: write`);
 }
 
+/** The gate's `available` output must say whether both App secrets are set. */
+function gateFindings(id: string, gate: Mapping): string[] {
+  const output = String(mapping(gate.outputs).available ?? "").replace(/\s+/g, "");
+  const source = /^\$\{\{steps\.([A-Za-z0-9_-]+)\.outputs\.available\}\}$/.exec(output)?.[1];
+  if (source === undefined) {
+    return [`gate job '${id}' must take its available output from a step's available output`];
+  }
+  const step = stepsOf(gate).find((candidate) => candidate.id === source);
+  if (!isExpression(mapping(step?.env).AVAILABLE, BOTH_SECRETS_SET)) {
+    return [`gate job '${id}' step '${source}' must set env AVAILABLE to ${BOTH_SECRETS_SET}`];
+  }
+  return [];
+}
+
 /** Rule 6: the pinned core workflow falls back to GITHUB_TOKEN without the App. */
-function pinSyncFindings(job: Mapping): string[] {
+function pinSyncFindings(job: Mapping, jobs: Mapping): string[] {
   const findings: string[] = [];
   const condition = String(job.if ?? "").trim().replace(/^\$\{\{/, "").replace(/\}\}$/, "").trim();
   const gate = /^needs\.([A-Za-z0-9_-]+)\.outputs\.available\s*==\s*'true'$/.exec(condition)?.[1];
   const needs = [job.needs ?? []].flat().map(String);
   if (gate === undefined || !needs.includes(gate)) {
     findings.push("must be gated on needs.<job>.outputs.available == 'true'");
+  } else {
+    findings.push(...gateFindings(gate, mapping(jobs[gate])));
   }
   const secrets = mapping(job.secrets);
   if (
@@ -312,12 +357,14 @@ export function credentialFindings(doc: Workflow): string[] {
     const job = mapping(raw);
     const owner = `job '${id}'`;
     const add = (finding: string) => findings.push(`${owner}: ${finding}`);
+    // Rule 2.
     if (job.secrets === "inherit") add("passes secrets: inherit");
     const pinSync = String(job.uses ?? "").startsWith(PIN_SYNC_WORKFLOW);
-    if (pinSync) pinSyncFindings(job).forEach(add);
+    if (pinSync) pinSyncFindings(job, mapping(mapping(doc).jobs)).forEach(add);
     permissionFindings(job.permissions ?? mapping(doc).permissions)
       .filter((finding) => !(pinSync && finding === "grants GITHUB_TOKEN contents: write"))
       .forEach(add);
+    // Rule 8.
     if (job.environment !== undefined) {
       add("names an environment, which can wait for manual approval");
     }

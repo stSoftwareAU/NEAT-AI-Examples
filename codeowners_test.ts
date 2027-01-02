@@ -4,9 +4,9 @@ import { assert } from "@std/assert";
  * Verify the repository ships a CODEOWNERS file covering its privileged
  * surfaces (Issue #654).
  *
- * The ten workflows under `.github/workflows/` run with secrets beyond the
- * default `GITHUB_TOKEN` — the push App's id and private key plus the
- * Semgrep and Codecov tokens. Without a CODEOWNERS rule covering that path,
+ * The workflows under `.github/workflows/` run with secrets beyond the
+ * default `GITHUB_TOKEN` — the push App's id and private key, and the Codecov
+ * token. Without a CODEOWNERS rule covering that path,
  * a self-approving account can merge a workflow edit that then executes with
  * those secrets in scope. CODEOWNERS is the mechanism GitHub branch
  * protection uses to *require* a designated owner's review on exactly these

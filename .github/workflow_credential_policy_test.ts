@@ -66,6 +66,8 @@ jobs:
       available: \${{ steps.app.outputs.available }}
     steps:
       - id: app
+        env:
+          AVAILABLE: \${{ secrets.ACTIONS_PUSH_APP_CLIENT_ID != '' && secrets.ACTIONS_PUSH_APP_PRIVATE_KEY != '' }}
         run: echo "available=true"
   sync:
     needs: probe
@@ -99,6 +101,12 @@ const GATE = "if: needs.probe.outputs.available == 'true'";
 const ECHO = 'run: echo "available=true"';
 const PROBE = "job 'probe' step 'app'";
 const RAISE_ENV = "GH_TOKEN: ${{ steps.app-token.outputs.token }}";
+const BOTH_SET = "${{ secrets.ACTIONS_PUSH_APP_CLIENT_ID != '' && " +
+  "secrets.ACTIONS_PUSH_APP_PRIVATE_KEY != '' }}";
+const OUTPUT = "available: ${{ steps.app.outputs.available }}";
+const notBoth = (step: string) =>
+  `job 'sync': gate job 'probe' step '${step}' must set env AVAILABLE to ${BOTH_SET}`;
+const UNSEEN = `${PROBE}: writes without GH_TOKEN from an earlier create-github-app-token step`;
 
 /** [what is broken, the text replaced, its replacement, the findings] */
 const BROKEN: Array<[string, string, string, string[]]> = [
@@ -229,6 +237,17 @@ const BROKEN: Array<[string, string, string, string[]]> = [
   ["a pull request in a substitution", ECHO, 'run: url="$(gh pr create)"', [
     `${PROBE}: writes without GH_TOKEN from an earlier create-github-app-token step`,
   ]],
+  ["a pull request with gh's repository option", ECHO, "run: gh -R o/r pr create", [UNSEEN]],
+  ["a push after git's --git-dir", ECHO, "run: git --git-dir .git push", [UNSEEN]],
+  ["a push under timeout", ECHO, "run: timeout 60 git push", [UNSEEN]],
+  ["a gate open to one secret", "'' && secrets", "'' || secrets", [notBoth("app")]],
+  ["a gate that is hard-coded", `AVAILABLE: ${BOTH_SET}`, "AVAILABLE: true", [notBoth("app")]],
+  ["a gate output mapped to another step", OUTPUT, "available: ${{ steps.x.outputs.available }}", [
+    notBoth("x"),
+  ]],
+  ["a hard-coded gate output", OUTPUT, "available: true", [
+    "job 'sync': gate job 'probe' must take its available output from a step's available output",
+  ]],
   ["a manual approval", "  bot:\n", "  bot:\n    environment: release\n", [
     "job 'bot': names an environment, which can wait for manual approval",
   ]],
@@ -274,11 +293,11 @@ const LOOK_ALIKES: Array<[string, string, string]> = [
   ["the words secrets.PAT outside an expression", ECHO, "run: echo secrets.PAT"],
   ["a quoted string in an expression", ECHO, "run: echo ${{ format('secrets.PAT') }}"],
   ["a boolean false", 'allow-github-token: "false"', "allow-github-token: false"],
-  ["github.token for a read", ECHO, `env:\n          T: \${{ github.token }}\n        ${ECHO}`],
+  ["github.token for a read", "AVAILABLE:", "T: ${{ github.token }}\n          AVAILABLE:"],
   ["a property called secrets", ECHO, "run: echo ${{ needs.x.outputs.secrets }}"],
   ["a wrapped gate", GATE, "if: ${{ needs.probe.outputs.available == 'true' }}"],
   ["a git command that reads", ECHO, "run: git -c push.default=current log"],
-  ["a null step", "      - id: app\n", "      - null\n      - id: app\n        env:\n"],
+  ["a null step", "      - id: app\n", "      - null\n      - id: app\n"],
 ];
 
 for (const [what, from, to] of LOOK_ALIKES) {
